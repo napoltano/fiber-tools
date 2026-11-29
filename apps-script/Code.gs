@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 20;
+const SCRIPT_VERSION = 21;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -645,7 +645,9 @@ function readRib_(viewer) {
   return data;
 }
 
-function readPos_() {
+/** Il bollino “verificata” lo vedono tutti (con la data); chi l'ha verificata solo gli amministratori. */
+const verFor_ = (admin, v) => { v = String(v || ''); return admin ? v : v.split(' · ')[0]; };
+function readPos_(admin) {
   const out = {};
   allPosSheets_().forEach(sh => {
   const values = sh.getDataRange().getValues();
@@ -654,7 +656,7 @@ function readPos_() {
     const pfs = norm_(row[1]);
     const lat = Number(String(row[2]).replace(',', '.')), lng = Number(String(row[3]).replace(',', '.'));
     if (!pfs || !isFinite(lat) || !isFinite(lng)) continue;
-    out[pfs] = { anello: norm_(row[0]), pfs: pfs, lat: lat, lng: lng, note: String(row[4] || ''), tecnico: String(row[5] || ''), updatedAt: String(row[6] || ''), fotoId: String(row[7] || ''), verificata: String(row[10] || '') };
+    out[pfs] = { anello: norm_(row[0]), pfs: pfs, lat: lat, lng: lng, note: String(row[4] || ''), tecnico: String(row[5] || ''), updatedAt: String(row[6] || ''), fotoId: String(row[7] || ''), verificata: verFor_(admin, row[10]) };
   }
   });
   return out;
@@ -671,7 +673,7 @@ function history_(pfs, splitter, viewer) {
 }
 
 /* ------------------------------------------------------------------ notifiche agli amministratori */
-const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Uso anomalo', 'Richiesta di accesso', 'Nota aggiunta'];
+const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Verifica rimossa', 'Uso anomalo', 'Richiesta di accesso', 'Nota aggiunta'];
 /** Contenuti aggiunti o modificati dagli altri utenti dopo la riga «since» dello Storico (le più recenti per prime). */
 function activity_(ad, since) {
   const sh = logSheet_(), last = sh.getLastRow();
@@ -1027,6 +1029,49 @@ function deleteComment_(b) {
 /* ------------------------------------------------------------------ correzioni dal campo */
 const FIX_HEADER = ['ID', 'DATA', 'PFS', 'LAT', 'LNG', 'PRECISIONE_M', 'DISTANZA_M', 'TECNICO', 'EMAIL', 'SOCIETA', 'NOTA', 'STATO', 'DECISO_DA', 'DECISO_IL', 'LAT_PRIMA', 'LNG_PRIMA'];
 const F = { ID: 0, DATA: 1, PFS: 2, LAT: 3, LNG: 4, ACC: 5, DIST: 6, TEC: 7, EMAIL: 8, SOC: 9, NOTA: 10, STATO: 11, BY: 12, AT: 13, LAT0: 14, LNG0: 15 };
+
+/** Le righe già verificate ricevono una nuova revisione: i telefoni le riscaricano senza il nome di chi ha verificato. */
+function privacyVerMigrate_() {
+  const rev = nextPosRev_(); let n = 0;
+  allPosSheets_().forEach(sh => {
+    const last = sh.getLastRow(); if (last < 2 || sh.getLastColumn() < POS_VER_COL) return;
+    const vals = sh.getRange(2, POS_REV_COL, last - 1, 2).getValues();
+    let touched = false;
+    vals.forEach(r => { if (String(r[1] || '').indexOf(' · ') >= 0) { r[0] = String(rev); touched = true; n++; } });
+    if (touched) sh.getRange(2, POS_REV_COL, last - 1, 1).setNumberFormat('@').setValues(vals.map(r => [String(r[0])]));
+  });
+  if (n) props_().setProperty('REV_POS', String(rev));
+  return n;
+}
+const VERIFY_MAX_DIST = 50;   // metri: per confermare una posizione bisogna essere lì
+/** “Verificato”: conferma che la posizione salvata è giusta, senza spostarla. I tecnici devono essere sul posto (GPS). */
+function verifyPos_(b) {
+  const me = b._me, pfs = norm_(b.pfs), admin = ROLE_LEVEL[ruolo_(me)] >= 2, nome = norm_(me[U.NOME] || me[U.EMAIL]);
+  const f = findPosRow_(pfs); if (!f) return err_('input', 'Questo codice non è nell’archivio');
+  const old = { lat: Number(String(f.vals[2]).replace(',', '.')), lng: Number(String(f.vals[3]).replace(',', '.')) };
+  const lat = Number(b.lat), lng = Number(b.lng), acc = Math.round(Number(b.acc) || 0), gps = isFinite(lat) && isFinite(lng) && lat !== 0 && acc > 0;
+  let dist = '';
+  if (gps) dist = Math.round(distM_(old, { lat: lat, lng: lng }));
+  if (!admin) {
+    if (!gps) return err_('input', 'Serve il GPS: vai sul posto per verificare la posizione');
+    if (acc > FIX_MAX_ACC) return err_('input', 'Il GPS non è abbastanza preciso (±' + acc + ' m): spostati all’aperto e riprova');
+    if (dist > VERIFY_MAX_DIST + Math.min(acc, 30)) return Object.assign(err_('far', 'Sei a ' + dist + ' m dalla posizione salvata: avvicinati, oppure usa «Sono qui» per correggerla'), { dist: dist });
+  }
+  ensureRevHeader_(f.sh);
+  const ts = nowIt_(), how = gps ? 'sul posto, a ' + dist + ' m, GPS ±' + acc + ' m' : 'da amministratore, senza GPS';
+  f.sh.getRange(f.row, POS_REV_COL, 1, 2).setNumberFormat('@').setValues([[String(nextPosRev_()), ts.slice(0, 10) + ' · ' + nome + ' (' + how + ')']]);
+  log_('Posizione verificata', pfs, '', nome, 'Confermata ' + how);
+  return { status: 'success', verificata: ts.slice(0, 10), dist: dist };
+}
+/** Solo amministratori: toglie il bollino (es. verifica sbagliata). */
+function unverifyPos_(b) {
+  const pfs = norm_(b.pfs), f = findPosRow_(pfs); if (!f) return err_('input', 'Questo codice non è nell’archivio');
+  ensureRevHeader_(f.sh);
+  f.sh.getRange(f.row, POS_REV_COL, 1, 2).setNumberFormat('@').setValues([[String(nextPosRev_()), '']]);
+  log_('Verifica rimossa', pfs, '', b.tecnico, '');
+  return { status: 'success' };
+}
+
 const fixSheet_ = () => sheet_(SH_FIX, FIX_HEADER);
 const FIX_MAX_ACC = 60, FIX_MAX_DAY = 60;
 /** Sposta una posizione nel punto controllato sul campo e la segna come verificata. */
@@ -1211,12 +1256,13 @@ function readAction_(b) {
   if (!Number(props_().getProperty('REV_POS') || 0)) bumpRev_('pos');
   allPosSheets_();   // crea i fogli che mancano prima di calcolare le revisioni
   if (props_().getProperty('PRIVACY_TECH') !== '1') { bumpRev_('rib'); props_().setProperty('PRIVACY_TECH', '1'); }
+  if (props_().getProperty('PRIVACY_VER') !== '1') { privacyVerMigrate_(); props_().setProperty('PRIVACY_VER', '1'); }
   const rr = revToken_('rib'), rp = revToken_('pos');
   const out = { status: 'success', version: SCRIPT_VERSION, revRib: rr, revPos: rp };
   if (b.revRib && b.revRib === rr) out.ribUnchanged = true; else out.data = readRib_(viewerOf_(a));
   if (b.revPos && b.revPos === rp) out.posUnchanged = true;
-  else if (Number(b.posFmt) === 2) { Object.assign(out, readPosCompact_(b)); if (!out.posDelta) countFullDownload_(a); }
-  else { out.positions = readPos_(); countFullDownload_(a); }
+  else if (Number(b.posFmt) === 2) { Object.assign(out, readPosCompact_(b, ROLE_LEVEL[ruolo_(a.user.row)] >= 2)); if (!out.posDelta) countFullDownload_(a); }
+  else { out.positions = readPos_(ROLE_LEVEL[ruolo_(a.user.row)] >= 2); countFullDownload_(a); }
   return out;
 }
 
@@ -1225,7 +1271,7 @@ function readAction_(b) {
  * [pfs, lat, lng, iAnello, iNote, iTecnico, iData, fotoId, iVerificata?]. Se il telefono indica l'ultima revisione che ha,
  * manda solo le righe cambiate dopo e i PFS eliminati (sincronizzazione leggera).
  */
-function readPosCompact_(b) {
+function readPosCompact_(b, admin) {
   const p = props_(), epoch = p.getProperty('POS_EPOCH') || '1';
   const cur = Number(p.getProperty('REV_POS') || 0);
   const since = Number(b.posSince) || 0;
@@ -1241,7 +1287,7 @@ function readPosCompact_(b) {
     const lat = Number(String(row[2]).replace(',', '.')), lng = Number(String(row[3]).replace(',', '.'));
     if (!pfs || !isFinite(lat) || !isFinite(lng)) continue;
     const x = [pfs, Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, S(norm_(row[0])), S(row[4]), S(row[5]), S(row[6]), String(row[7] || '')];
-    if (row[10]) x.push(S(row[10]));   // verificata sul campo
+    if (row[10]) x.push(S(verFor_(admin, row[10])));   // verificata sul campo (il nome solo agli amministratori)
     rows.push(x);
   }
   });
@@ -1317,7 +1363,7 @@ function doPost(e) {
     if (action === 'users') return json_(listUsers_(b));
     if (action === 'manageUser') return json_(manageUser_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
-    const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2],
+    const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
     const w = WRITE[action];
     if (!w) return json_({ status: 'error', message: 'Azione sconosciuta: ' + action });

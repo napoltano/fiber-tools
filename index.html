@@ -1028,6 +1028,31 @@
     .privacy-note { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); background: color-mix(in srgb, #16a34a 8%, transparent); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
     .privacy-note svg { width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; margin-top: 2px; } .privacy-note a { color: var(--primary, #0284c7); font-weight: 600; }
     .privacy-link { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; } .privacy-link svg { width: 18px; height: 18px; }
+    .ps-verify { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #16a34a; background: color-mix(in srgb, #16a34a 6%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .ps-verify > svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; color: #16a34a; background: color-mix(in srgb, #16a34a 16%, transparent); flex-shrink: 0; }
+    .ps-verify span { display: flex; flex-direction: column; } .ps-verify b { font-size: .92rem; color: #15803d; } .ps-verify small { font-size: .74rem; color: var(--muted); }
+    .ps-verify.done { border-style: solid; } .ps-verify.done > svg { color: #fff; background: #16a34a; }
+    html[data-theme="dark"] .ps-verify b { color: #4ade80; }
+    .my-pfs { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .my-pfs[hidden] { display: none; }
+    .my-pfs-h { display: flex; align-items: center; justify-content: space-between; font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .my-pfs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .my-pfs-row::-webkit-scrollbar { display: none; }
+    .my-chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .my-chip svg { width: 14px; height: 14px; flex-shrink: 0; } .my-chip.fav svg { color: #f59e0b; fill: #f59e0b; } .my-chip.rec svg { color: var(--muted); }
+    .my-chip small { color: var(--muted); font-weight: 600; font-size: .72rem; }
+    .ps-fav { float: right; display: inline-flex; align-items: center; gap: 5px; margin: -2px 0 6px 8px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+    .ps-fav svg { width: 16px; height: 16px; fill: none; stroke: #f59e0b; stroke-width: 2; stroke-linejoin: round; }
+    .ps-fav.on { background: #fef3c7; border-color: #fcd34d; color: #92400e; } .ps-fav.on svg { fill: #f59e0b; }
+    /* Modalità pieno sole: contrasto massimo e testi più grossi, per leggere all'aperto */
+    html.sun-mode { --bg: #ffffff; --card: #ffffff; --text: #000000; --muted: #1f2937; --border: #111827; font-size: 107%; color-scheme: light; }
+    html.sun-mode body { background: #fff !important; color: #000; }
+    html.sun-mode body, html.sun-mode input, html.sun-mode textarea, html.sun-mode select, html.sun-mode button { font-weight: 600; }
+    html.sun-mode .controls-card, html.sun-mode .btn-main, html.sun-mode .custom-input, html.sun-mode .my-chip, html.sun-mode .pfs-folder, html.sun-mode .modal, html.sun-mode .ps-row, html.sun-mode .ottico-row { border-width: 2px !important; border-color: #111827 !important; box-shadow: none !important; background-image: none !important; }
+    html.sun-mode .btn-main, html.sun-mode .controls-card, html.sun-mode .modal, html.sun-mode .pfs-folder { background: #fff !important; }
+    html.sun-mode .btn-desc, html.sun-mode small, html.sun-mode .field-label, html.sun-mode .small { color: #111827 !important; }
+    html.sun-mode .custom-input, html.sun-mode .ottico-row { background: #fff !important; color: #000 !important; }
+    html.sun-mode .custom-input::placeholder { color: #4b5563; }
+    html.sun-mode header { background: #fff !important; border-bottom: 2px solid #111827; }
     .gem-steps-plain { margin: 0; padding-left: 20px; font-size: .88rem; line-height: 1.5; } .gem-steps-plain li { margin-bottom: 6px; }
     .gem-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
     .gem-steps li { display: flex; gap: 10px; align-items: flex-start; } .gem-steps .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; color: #fff; background: linear-gradient(135deg, #1a73e8, #8e44ec); flex-shrink: 0; }
@@ -1639,6 +1664,7 @@
           <button type="button" class="hs-glove" data-glove hidden title="Modalità guanti: pulsanti più grandi" aria-label="Modalità guanti" aria-pressed="false"><svg><use href="#i-expand"/></svg><span>Guanti</span></button>
         </div>
         <div class="hs-results" id="homeResults" hidden></div>
+        <div class="my-pfs" id="myPfs" hidden></div>
       </div>
 
       <div class="install-card" id="installCard" hidden>
@@ -2669,6 +2695,7 @@
       window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
       updateWakeLock();
       if (typeof paintGemFab === 'function') try { paintGemFab(); } catch (e) {}
+      if (id === 'homeScreen' && typeof renderMyPfs === 'function') try { renderMyPfs(); } catch (e) {}
     }
 
     function openScreen(screenId, title, subtitle, fromHistory = false) {
@@ -2725,6 +2752,7 @@
       $('themeToggleBtn').setAttribute('aria-label', theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'); $('themeToggleBtn').title = theme === 'dark' ? 'Tema chiaro' : 'Tema scuro';
     }
     function toggleTheme() {
+      if (typeof sunOn === 'function' && sunOn()) { setSun(false); toast('Modalità pieno sole disattivata.', 'info', 2000); }
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       applyTheme(next);
       try { localStorage.setItem('theme', next); } catch (e) {}
@@ -4637,6 +4665,11 @@
           </div>${BETA ? '' : '-->'}
           <hr>
           <div class="field-group">
+            <span class="field-label">Lettura all’aperto</span>
+            <label class="check-row big"><input type="checkbox" id="setSun" ${sunOn() ? 'checked' : ''}> <span>Modalità pieno sole<small>Contrasto massimo, sfondo bianco e testi più grossi per leggere lo schermo sotto il sole</small></span></label>
+          </div>
+          <hr>
+          <div class="field-group">
             <span class="field-label">Google Sheets</span>
             <div class="status-line ${status[0]}"><span class="dot"></span>${status[1]}</div>
             ${v < 4 ? `<p class="small">Installa lo script v4: <a href="${REPO_URL}#script-google-sheets" target="_blank" rel="noopener">istruzioni</a>.</p>` : ''}
@@ -4665,6 +4698,7 @@
           $('setNews').addEventListener('click', () => { closeModal(false); setTimeout(openNews, 50); });
           $('setGuide').addEventListener('click', () => { closeModal(false); setTimeout(() => openOnboarding(true), 50); });
           renderPushSettings();
+          $('setSun').addEventListener('change', e => { setSun(e.target.checked); toast(e.target.checked ? 'Modalità pieno sole attiva.' : 'Modalità pieno sole disattivata.', 'info', 2200); });
           if (GEM_BETA) renderGemSettings();
           if (BETA) {
             $('setGlove').addEventListener('change', e => { lsSet(FIELD_KEY, e.target.checked ? '1' : '0'); applyFieldMode(); });
@@ -6224,9 +6258,14 @@
       $('modalOk').hidden = true;
       const done = openModal({
         title: posFullName(it),
-        bodyHtml: `<div class="ps-tags">${isSpecial(it) ? `<span class="pos-kind-tag ${kind}">${KIND_TAG[kind]}</span>` : `<span class="pos-kind-tag pfsk">${/^[A-Z]\d{3}_/.test(pfs) ? 'CNO' : 'PFS'}</span>`}
-            ${it.verificata ? `<span class="ver-badge"><svg><use href="#i-check"/></svg>verificata ${escapeHtml(it.verificata)}</span>` : ''}</div>
+        bodyHtml: `<button type="button" class="ps-fav ${isFav(pfs) ? 'on' : ''}" id="psFav" aria-pressed="${isFav(pfs)}" title="Aggiungi ai preferiti"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>${isFav(pfs) ? 'Nei preferiti' : 'Preferito'}</span></button>
+          <div class="ps-tags">${isSpecial(it) ? `<span class="pos-kind-tag ${kind}">${KIND_TAG[kind]}</span>` : `<span class="pos-kind-tag pfsk">${/^[A-Z]\d{3}_/.test(pfs) ? 'CNO' : 'PFS'}</span>`}
+            ${it.verificata ? `<span class="ver-badge" title="Posizione controllata sul campo"><svg><use href="#i-check"/></svg>verificata ${escapeHtml(it.verificata)}</span>` : ''}</div>
           <div id="psMap" class="ps-map"></div>
+          <button type="button" class="ps-verify ${it.verificata ? 'done' : ''}" data-ps="verify">
+            <svg><use href="#i-check"/></svg>
+            <span><b>${it.verificata ? 'Posizione verificata' : 'Verificato'}</b><small>${it.verificata ? (isAdminRole() ? 'Tocca per verificare di nuovo o togliere il bollino' : 'Sei qui e la posizione è giusta? Tocca per riconfermarla') : 'Sei qui e la posizione è giusta? Tocca per confermarla'}</small></span>
+          </button>
           <div class="ps-actions">
             <button type="button" class="btn-nav" data-ps="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
             <button type="button" class="btn-xs" data-ps="fix" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg> Sono qui</button>
@@ -6266,6 +6305,7 @@
             choice = a; arg = b.dataset.arg || null; closeModal(true);
           }));
           loadComments(pfs);
+          $('psFav').addEventListener('click', () => { const on = toggleFav(pfs); const b = $('psFav'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Nei preferiti' : 'Preferito'; toast(on ? `${posFullName(it)} aggiunto ai preferiti.` : 'Tolto dai preferiti.', on ? 'success' : 'info', 2200); });
           if ($('psComSend')) $('psComSend').addEventListener('click', () => sendComment(pfs));
           $('psCom').addEventListener('click', async e => {
             const d = e.target.closest('[data-com-del]'); if (!d) return;
@@ -6288,6 +6328,7 @@
       $('modalOk').hidden = false;
       switch (choice) {
         case 'fix': correctPosition(it); break;
+        case 'verify': verifyPosition(it); break;
         case 'share': chooseSharePosition(it); break;
         case 'edit': openPosKind(kind); setTimeout(() => editPosition(pfs), 300); break;
         case 'history': showHistory(pfs, '', 'PFS'); break;
@@ -7010,7 +7051,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
       { name: 'attivita', description: 'Ribattiture salvate in un giorno (di serie: del tecnico che usa l’app).', parameters: { type: 'OBJECT', properties: { giorno: { type: 'STRING', description: 'oggi, ieri o data GG/MM/AAAA' }, tutti: { type: 'BOOLEAN', description: 'anche dei colleghi' } } } },
       { name: 'colore', description: 'Calcola il colore di una fibra (cavo, con tubetti) o di una permuta in cartolina PFS. Usa sempre questo strumento, non andare a memoria.', parameters: { type: 'OBJECT', properties: {
         numero: { type: 'INTEGER' }, sistema: { type: 'STRING', enum: ['cavo', 'pfs_enel', 'pfs_16'] }, operatore: { type: 'STRING', enum: Object.keys(baseColors) }, fibre_per_tubetto: { type: 'INTEGER' } }, required: ['numero'] } },
-      { name: 'imposta', description: 'Cambia tema o modalità guanti.', parameters: { type: 'OBJECT', properties: { tema: { type: 'STRING', enum: ['chiaro', 'scuro'] }, guanti: { type: 'BOOLEAN' } } } },
+      { name: 'imposta', description: 'Cambia tema, modalità guanti o modalità pieno sole.', parameters: { type: 'OBJECT', properties: { tema: { type: 'STRING', enum: ['chiaro', 'scuro'] }, guanti: { type: 'BOOLEAN' }, pieno_sole: { type: 'BOOLEAN' } } } },
       { name: 'controlla_modulo', description: 'Controlla la ribattitura: ID o permute ripetuti, valori incerti, ottici saltati, ID già usati altrove.', parameters: { type: 'OBJECT', properties: {} } }
     ];
     const GEM_SYSTEM_APP = `
@@ -7040,6 +7081,7 @@ Sei anche l'assistente di tutta l'app Fiber Tools: puoi aprire sezioni (apri_sch
       if (name === 'imposta') {
         if (a.tema) { const want = a.tema === 'scuro' ? 'dark' : 'light'; if ((document.documentElement.getAttribute('data-theme') || 'light') !== want) toggleTheme(); }
         if (typeof a.guanti === 'boolean') { lsSet(FIELD_KEY, a.guanti ? '1' : '0'); applyFieldMode(); }
+        if (typeof a.pieno_sole === 'boolean') setSun(a.pieno_sole);
         return { ok: true };
       }
       if (name === 'controlla_modulo') { const w = gemCheckForm(); return { avvisi: w, tutto_ok: !w.length }; }
@@ -7132,6 +7174,95 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       lsSet('fiber_tools_donate_ask', String(Date.now()));
       setTimeout(() => openModal({ title: 'Grazie! 🙌', okText: '☕ Offrimi un caffè', cancelText: 'Magari più tardi', bodyHtml: `<p style="margin:0">Hai già salvato <b>${n} ribattiture</b> con Fiber Tools. L’app è gratis e lo resterà: se ti fa risparmiare tempo, un caffè con PayPal aiuta a farla crescere.</p>` })
         .then(ok => { if (ok) window.open(DONATE_URL, '_blank', 'noopener'); }), 1200);
+    }
+
+
+    /* ---------- “Verificato”: conferma che la posizione salvata è giusta (bollino per tutti, chi l'ha fatto solo agli amministratori) ---------- */
+    const VERIFY_MAX = 50;
+    async function verifyPosition(it) {
+      if (!canWrite()) { toast('Accedi con un account approvato per verificare le posizioni.', 'info'); return; }
+      const admin = isAdminRole();
+      if (admin && it.verificata) {
+        const c = await openModal({ title: 'Posizione già verificata', okText: 'Verifica di nuovo', cancelText: 'Annulla',
+          bodyHtml: `<p style="margin:0 0 10px">${escapeHtml(posFullName(it))}: <b>verificata ${escapeHtml(it.verificata)}</b>.</p>
+            <button type="button" class="btn-secondary" id="verUnBtn" style="width:100%;color:#b91c1c">Togli il bollino</button>`,
+          onOpen: () => { $('verUnBtn').onclick = () => closeModal('unverify'); } });
+        if (c === 'unverify') {
+          if (!await confirmBox('Togliere il bollino?', `${posFullName(it)} non risulterà più verificata per nessuno.`, 'Togli', true)) return;
+          try { const d = await accountCall({ action: 'unverifyPos', token: account.token, pfs: it.pfs }); if (d.status !== 'success') throw new Error(d.message);
+            const all = getPositions(); if (all[it.pfs]) { delete all[it.pfs].verificata; savePositions(all); renderPositions(); }
+            toast('Bollino tolto.', 'info'); openPosSheet(it.pfs);
+          } catch (e) { toast(accountError(e), 'error'); }
+          return;
+        }
+        if (c !== true) return;
+      }
+      let best = null, watch = null;
+      const render = () => {
+        const box = $('verGps'); if (!box) return;
+        if (!best) { box.innerHTML = '<span class="fix-wait">Cerco la tua posizione… resta accanto all’armadio o al pozzetto.</span>'; if (!admin) $('modalOk').disabled = true; return; }
+        const d = Math.round(distanceM(it, best)), acc = Math.round(best.acc), near = d <= VERIFY_MAX + Math.min(acc, 30);
+        box.innerHTML = `<div class="fix-acc ${acc <= FIX_GOOD ? 'ok' : acc <= FIX_MAX ? 'mid' : 'bad'}">Precisione GPS: <b>±${acc} m</b></div>
+          <div class="fix-dist">${near ? `✓ Sei a <b>${fmtDist(d)}</b> dalla posizione salvata.` : `Sei a <b>${fmtDist(d)}</b> dalla posizione salvata: per verificarla devi essere entro ${VERIFY_MAX} m.${admin ? '' : ' Se la posizione è sbagliata usa «Sono qui».'}`}</div>`;
+        if (!admin) $('modalOk').disabled = !(near && acc <= FIX_MAX);
+      };
+      const done = openModal({ title: `Verifica: ${posFullName(it)}`, okText: 'Confermo: è qui', cancelText: 'Annulla',
+        bodyHtml: `<p class="small" style="margin-top:0">Conferma che <b>${escapeHtml(posFullName(it))}</b> si trova davvero nel punto salvato. Tutti vedranno il bollino <b>verificata</b>${admin ? '' : '; il tuo nome lo vedono solo gli amministratori'}.</p>
+          ${admin ? '<p class="small" style="color:var(--muted)">Come amministratore puoi verificare anche senza essere sul posto: se il GPS è disponibile viene registrata la distanza.</p>' : ''}
+          <div id="verGps" class="fix-gps"></div>`,
+        onOpen: () => render() });
+      if (navigator.geolocation) watch = navigator.geolocation.watchPosition(p => {
+        const c = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 999 };
+        if (!best || c.acc <= best.acc) best = c; render();
+      }, err => { const box = $('verGps'); if (box) box.innerHTML = `<span class="fix-bad">${err.code === 1 ? 'Permesso di posizione negato: attivalo nelle impostazioni del browser.' : 'GPS non disponibile: riprova all’aperto.'}</span>`; },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+      const ok = await done;
+      if (watch !== null) navigator.geolocation.clearWatch(watch);
+      $('modalOk').disabled = false;
+      if (ok !== true) return;
+      try {
+        const payload = { action: 'verifyPos', token: account.token, pfs: it.pfs };
+        if (best) Object.assign(payload, { lat: +best.lat.toFixed(6), lng: +best.lng.toFixed(6), acc: Math.round(best.acc) });
+        const d = await accountCall(payload);
+        if (d.status !== 'success') { toast(d.message || 'Verifica non riuscita.', 'error', 6000); return; }
+        const all = getPositions(), p = all[it.pfs];
+        if (p) { p.verificata = admin ? `${d.verificata} · ${(account.nome || '').toUpperCase()}` : d.verificata; savePositions(all); renderPositions(); }
+        toast(`✓ ${posFullName(it)} verificata${d.dist !== '' && d.dist != null ? ` (a ${fmtDist(d.dist)})` : ''}.`, 'success', 4500);
+        openPosSheet(it.pfs);
+      } catch (e) { toast(e instanceof NetError ? 'Serve la connessione per verificare.' : accountError(e), 'error'); }
+    }
+
+
+    /* ---------- Preferiti e recenti (“I miei PFS”) ---------- */
+    const FAV_KEY = 'fiber_tools_favs';
+    const getFavs = () => { try { const a = JSON.parse(lsGet(FAV_KEY, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const isFav = k => getFavs().includes(k);
+    function toggleFav(k) {
+      const a = getFavs(), on = !a.includes(k);
+      lsSet(FAV_KEY, JSON.stringify(on ? [k, ...a].slice(0, 30) : a.filter(x => x !== k)));
+      renderMyPfs(); return on;
+    }
+    function renderMyPfs() {
+      const box = $('myPfs'); if (!box) return;
+      const pos = getPositions(), favs = getFavs().filter(k => pos[k]);
+      const rec = getRecent().filter(x => x.p && pos[x.p] && !favs.includes(x.p)).map(x => x.p).filter((k, i, a) => a.indexOf(k) === i).slice(0, 6);
+      if (!favs.length && !rec.length) { box.hidden = true; return; }
+      const star = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+      const chip = (k, cls) => { const np = splitPosNote(pos[k].note); return `<button type="button" class="my-chip ${cls}" data-my="${escapeHtml(k)}">${cls === 'fav' ? star : '<svg><use href="#i-clock"/></svg>'}${escapeHtml(posFullName(pos[k]))}${np.comune ? `<small>${escapeHtml(np.comune.replace(/\s*\(.*\)$/, ''))}</small>` : ''}</button>`; };
+      box.innerHTML = `<div class="my-pfs-h"><span>I miei PFS</span></div>
+        <div class="my-pfs-row">${favs.map(k => chip(k, 'fav')).join('')}${rec.map(k => chip(k, 'rec')).join('')}</div>`;
+      box.hidden = false;
+    }
+    /* ---------- Modalità pieno sole ---------- */
+    const SUN_KEY = 'fiber_tools_sun';
+    const sunOn = () => lsGet(SUN_KEY, '0') === '1';
+    function setSun(on) { lsSet(SUN_KEY, on ? '1' : '0'); applySun(); }
+    function applySun() {
+      const on = sunOn();
+      document.documentElement.classList.toggle('sun-mode', on);
+      // al sole sempre tema chiaro; spegnendo torna il tema scelto
+      if (on) applyTheme('light');
+      else { let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} applyTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); }
     }
 
     /* ---------- File condivisibile delle posizioni (KML) ---------- */
@@ -8970,9 +9101,10 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-11-27b';
+    const NEWS_ID = '2026-11-29a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#16a34a', i: 'i-check', t: 'Verificato, preferiti e pieno sole', d: 'Nella scheda di un PFS o CNO tocca “Verificato” quando sei sul posto e la posizione è giusta: tutti vedranno il bollino verde. Con la stellina aggiungi i PFS ai preferiti: li ritrovi in “I miei PFS” sotto la ricerca, insieme agli ultimi aperti. In Impostazioni c’è la modalità pieno sole, con il massimo contrasto per leggere all’aperto.' },
       { c: '#8e44ec', i: 'i-mic', t: 'Gemini in tutta l’app', d: 'Tocca il tasto viola Gemini accanto alla ricerca e parla: apri schede, avvia Naviga, chiedi il colore di una fibra, cerca «i PFS vicino a me senza ribattiture» o «cosa ho fatto ieri». In Ribattitura detti PFS, splitter, permute e ID e Gemini scrive e ripete le cifre; prima di salvare ti avvisa di ottici saltati o ID ripetuti. Con «Da foto» fotografi il foglio e i 16 ottici si compilano da soli. Si collega in un minuto con una chiave gratuita di Google, che resta solo sul tuo telefono.' },
       { c: '#dc2626', i: 'i-bell', t: 'Link, note e notifiche', d: 'Nella scheda di un PFS tocca “Link” per mandarlo su WhatsApp: chi lo apre arriva dritto alla scheda (serve l’account). Sotto trovi le “Note dei colleghi”: chiavi, accessi, attenzioni, con nome e data. In Impostazioni → Notifiche sul telefono attiva gli avvisi: correzioni approvate e nuove note sui PFS dove hai scritto, anche ad app chiusa (su iPhone serve l’app aggiunta alla schermata Home).' },
       { c: '#d97706', i: 'i-sun', t: 'Più comoda sul campo', d: 'In ribattitura Permuta e ID aprono il tastierino numerico (il tasto 123 / ABC torna alle lettere) e con Invio passi al campo dopo. Lo schermo resta acceso durante ribattitura e schema di giunzione. Con i guanti? Tocca “Guanti” in alto nella ribattitura o vai in Impostazioni → Sul campo: pulsanti e testi più grandi.' },
@@ -9122,6 +9254,9 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       initRibAutocomplete();
       initGemini();
       initDonate();
+      applySun();
+      renderMyPfs();
+      $('myPfs').addEventListener('click', e => { const b = e.target.closest('[data-my]'); if (b) openPosSheet(b.dataset.my); });
       initGemini2();
       maybeShowNews();
       initUsersCount();

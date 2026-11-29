@@ -6708,7 +6708,7 @@
     const gemState = (t, talk) => { if ($('gemState')) $('gemState').textContent = t; $('gemPanel').classList.toggle('talk', !!talk); };
 
     const GEM_TOOLS = [
-      { name: 'imposta_pfs', description: 'Imposta il PFS (armadio) della ribattitura. Accetta il codice anche detto a voce in modo approssimativo: cerca nell’archivio.', parameters: { type: 'OBJECT', properties: { codice: { type: 'STRING', description: 'Codice PFS, es. NA_05/08E22, oppure parte del codice' } }, required: ['codice'] } },
+      { name: 'imposta_pfs', description: 'SOLO per il modulo di Ribattitura: scrive il PFS nel campo del modulo. NON usarlo per aprire, cercare o navigare verso un PFS (per quello usa apri_scheda, cerca o naviga).', parameters: { type: 'OBJECT', properties: { codice: { type: 'STRING', description: 'Codice PFS, es. NA_05/08E22, oppure parte del codice' } }, required: ['codice'] } },
       { name: 'imposta_splitter', description: 'Imposta il nome dello splitter, es. SPLITTER 1, PRIMARY.', parameters: { type: 'OBJECT', properties: { nome: { type: 'STRING' } }, required: ['nome'] } },
       { name: 'scrivi_ottico', description: 'Scrive permuta e/o ID di un ottico (1-16) nel modulo.', parameters: { type: 'OBJECT', properties: { ottico: { type: 'INTEGER', description: 'Numero ottico da 1 a 16' }, permuta: { type: 'STRING', description: 'Codice permuta esatto (cifre/lettere, maiuscolo)' }, id: { type: 'STRING', description: 'Codice ID esatto' } }, required: ['ottico'] } },
       { name: 'cancella_ottico', description: 'Svuota permuta e ID di un ottico.', parameters: { type: 'OBJECT', properties: { ottico: { type: 'INTEGER' } }, required: ['ottico'] } },
@@ -6716,7 +6716,7 @@
       { name: 'leggi_modulo', description: 'Legge cosa c’è nel modulo adesso (PFS, splitter, ottici compilati, note).', parameters: { type: 'OBJECT', properties: {} } },
       { name: 'salva', description: 'Salva la ribattitura. Solo quando il tecnico chiede esplicitamente di salvare.', parameters: { type: 'OBJECT', properties: { confermato: { type: 'BOOLEAN', description: 'true se il tecnico ha confermato dopo gli avvisi' } } } }
     ];
-    const GEM_SYSTEM = `Sei l'assistente vocale di Fiber Tools e aiuti un tecnico di fibra ottica italiano a fare la ribattitura degli ottici di un PFS. Il tecnico ha le mani occupate: tu ascolti e scrivi nel modulo con gli strumenti.
+    const GEM_SYSTEM = `Sei l'assistente vocale di Fiber Tools e aiuti un tecnico di fibra ottica italiano. In Ribattitura scrivi nel modulo gli ottici che detta (ha le mani occupate).
 Regole:
 - Quando senti un ottico (da 1 a 16) con permuta e/o ID chiama subito scrivi_ottico. Esempi: "ottico 3 permuta 12 ID 4567"; "tre, dodici, quattromilacinquecentosessantasette"; "prossimo: 14 e 220" (prossimo = l'ottico dopo l'ultimo scritto); "il 5 è libero" = cancella_ottico.
 - Permuta e ID sono codici: trascrivili esatti, cifre e lettere maiuscole, senza spazi. Lettere dettate tipo "A come Ancona" diventano A. Non inventare mai: se non hai capito chiedi di ripetere.
@@ -6737,7 +6737,9 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
       a = a || {};
       // all'avvio Gemini non deve aprire sezioni o scrivere da solo: aspetta che il tecnico parli
       if (!gem.userSpoke && name !== 'leggi_modulo' && name !== 'controlla_modulo') return { ok: false, motivo: 'Il tecnico non ha ancora chiesto nulla: aspetta che parli.' };
-      if (GEM2 && ['imposta_pfs', 'imposta_splitter', 'scrivi_ottico', 'cancella_ottico', 'aggiungi_nota', 'salva'].includes(name) && !$('ribattituraScreen').classList.contains('active')) { gemOpen('ribattitura'); await new Promise(r => setTimeout(r, 350)); }
+      // fuori dalla Ribattitura gli strumenti del modulo non aprono nulla da soli: Gemini deve prima chiedere/aprire la sezione
+      if (GEM2 && GEM_RIB_TOOLS.includes(name) && !$('ribattituraScreen').classList.contains('active'))
+        return { ok: false, motivo: 'Il tecnico NON è in Ribattitura e non hai aperto nulla. Se voleva aprire o cercare un PFS usa apri_scheda o cerca. Solo se sta chiaramente dettando una ribattitura (ottici, permute, ID, splitter) chiama prima apri_schermata con nome "ribattitura", poi ripeti questo strumento.' };
       if (name === 'imposta_pfs') {
         const raw = String(a.codice || '').trim(), pos = getPositions(), db = getRibattitureData();
         const exact = [raw.toUpperCase(), canonPfs(raw)].find(k => k && (db[k] || (pos[k] && posKindOf(pos[k]) === 'pfs')));
@@ -6893,9 +6895,9 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
           const sc = d.serverContent; if (!sc) { if (d.goAway) gemLog('e', 'Google chiuderà la sessione tra poco: riapri Gemini se serve.'); return; }
           if (sc.interrupted) gemHush();
           (sc.modelTurn && sc.modelTurn.parts || []).forEach(pt => { if (pt.inlineData && pt.inlineData.data) gemPlay(pt.inlineData.data); });
-          if (sc.inputTranscription && sc.inputTranscription.text) { gem.userSpoke = true; gem.gLine = null; if (!gem.uLine) gemLog('u', 'Tu: '); gemLog('u', sc.inputTranscription.text, true); }
+          if (sc.inputTranscription && sc.inputTranscription.text) { gem.userSpoke = true; if (gem.turnDone) { gem.userText = ''; gem.turnDone = false; } gem.userText = (gem.userText || '') + sc.inputTranscription.text; gem.gLine = null; if (!gem.uLine) gemLog('u', 'Tu: '); gemLog('u', sc.inputTranscription.text, true); }
           if (sc.outputTranscription && sc.outputTranscription.text) { gem.uLine = null; if (!gem.gLine) gemLog('g', 'Gemini: '); gemLog('g', sc.outputTranscription.text, true); }
-          if (sc.turnComplete) { gem.uLine = null; gem.gLine = null; }
+          if (sc.turnComplete) { gem.uLine = null; gem.gLine = null; gem.turnDone = true; }
         };
         ws.onerror = () => {};
         ws.onclose = ev => {
@@ -7039,6 +7041,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
       rows.forEach(r => { if (r.permuta && !r.id) w.push(`Ottico ${r.ottico}: c’è la permuta ma manca l’ID`); });
       return w;
     }
+    const GEM_RIB_TOOLS = ['imposta_pfs', 'imposta_splitter', 'scrivi_ottico', 'cancella_ottico', 'aggiungi_nota', 'salva'];
     const GEM_TOOLS_APP = [
       { name: 'apri_schermata', description: 'Apre una sezione dell’app.', parameters: { type: 'OBJECT', properties: { nome: { type: 'STRING', enum: Object.keys(GEM_SCREENS) } }, required: ['nome'] } },
       { name: 'apri_scheda', description: 'Apre la scheda di un PFS, CNO, PFP, PD, POP o centrale (mappa, foto, ribattiture).', parameters: { type: 'OBJECT', properties: { codice: { type: 'STRING' } }, required: ['codice'] } },
@@ -7059,10 +7062,16 @@ Sei anche l'assistente di tutta l'app Fiber Tools: puoi aprire sezioni (apri_sch
 - Per i codici colore usa SEMPRE lo strumento colore, mai la memoria. Rispondi con colore e, se serve, tubetto e tacchettato.
 - Risultati di ricerca: leggi al massimo 3 codici con comune e distanza, poi chiedi se aprirne uno o navigare.
 - Prima di salva chiama controlla_modulo: se ci sono avvisi leggili e chiedi conferma, poi chiama salva con confermato=true.
-- Se un comando riguarda la ribattitura e non sei in Ribattitura, aprila con apri_schermata.`;
+- IMPORTANTE: non aprire MAI la Ribattitura di tua iniziativa. "Apri", "cerca", "portami", "dov'è" un PFS/CNO vogliono dire apri_scheda, cerca o naviga, non la ribattitura. Apri la Ribattitura solo se il tecnico la nomina ("apri la ribattitura", "facciamo la ribattitura") o se sta dettando ottici, permute e ID.
+- Se non sei sicuro di cosa vuole, chiediglielo con una frase corta invece di aprire qualcosa.`;
     async function gemRunAppTool(name, a) {
       a = a || {};
-      if (name === 'apri_schermata') return { ok: gemOpen(a.nome) };
+      if (name === 'apri_schermata') {
+        // la Ribattitura si apre solo se il tecnico ne ha parlato davvero
+        if (a.nome === 'ribattitura' && !/ribatt|ottic|permut|splitter|\bi\s?d\b|modulo/i.test(gem.userText || ''))
+          return { ok: false, motivo: 'Il tecnico non ha chiesto la ribattitura: non aprirla. Chiedigli cosa vuole fare.' };
+        return { ok: gemOpen(a.nome) };
+      }
       if (name === 'apri_scheda' || name === 'naviga') {
         const f = gemFind(a.codice);
         if (!f.pick) return f.list.length ? { ok: false, motivo: 'più candidati', candidati: f.list } : { ok: false, motivo: 'non trovato' };

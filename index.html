@@ -1825,42 +1825,40 @@
           <span class="badge-num">07</span>
         </button>
 
-        <button class="btn-main full-width" type="button" style="--i:7" id="pqTile">
+        <button class="btn-main" type="button" style="--i:7" data-open="metroScreen" data-title="Metro GPS" data-sub="Misura tratte a piedi o sulla mappa">
+          <div class="tile-icon t-orange"><svg><use href="#i-ruler"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Metro GPS</span>
+            <span class="btn-desc" id="mtTileDesc">Misura tratte e scorta cavo</span>
+          </div>
+          <span class="badge-num">08</span>
+        </button>
+
+        <button class="btn-main" type="button" style="--i:8" data-open="opsScreen" data-title="Colori operatori" data-sub="Codice colori fibra di tutti gli operatori">
+          <div class="tile-icon t-pink"><svg><use href="#i-grid"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Colori Operatori</span>
+            <span class="btn-desc">16 operatori, tutte le fibre</span>
+          </div>
+          <span class="badge-num">09</span>
+        </button>
+
+        <button class="btn-main full-width" type="button" style="--i:9" id="pqTile">
           <div class="tile-icon t-teal"><svg><use href="#i-nav"/></svg></div>
           <div class="btn-main-content">
             <span class="btn-title">Posizioni PFS</span>
             <span class="btn-desc">Coordinate, mappa e navigazione per anello</span>
           </div>
-          <span class="badge-num">08</span>
+          <span class="badge-num">10</span>
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
 
-        <button class="btn-main full-width" type="button" style="--i:8" data-open="spliceScreen" data-title="Schema giunzione" data-sub="Schema completo del PD / PFS">
+        <button class="btn-main full-width" type="button" style="--i:10" data-open="spliceScreen" data-title="Schema giunzione" data-sub="Schema completo del PD / PFS">
           <div class="tile-icon t-orange"><svg><use href="#i-table"/></svg></div>
           <div class="btn-main-content">
             <span class="btn-title">Schema di Giunzione</span>
             <span class="btn-desc">Più cavi N− / N+ con tubetti, fibre e colori</span>
             <span class="tile-lock" data-locked-only><svg><use href="#i-lock"/></svg> Accesso richiesto</span>
-          </div>
-          <span class="badge-num">09</span>
-          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
-        </button>
-
-        <button class="btn-main full-width" type="button" style="--i:9" data-open="opsScreen" data-title="Colori operatori" data-sub="Codice colori fibra di tutti gli operatori">
-          <div class="tile-icon t-pink"><svg><use href="#i-grid"/></svg></div>
-          <div class="btn-main-content">
-            <span class="btn-title">Colori Operatori</span>
-            <span class="btn-desc">TIM, Open Fiber, Fastweb, Enel, Wind e altri 10: tutte le 12 fibre</span>
-          </div>
-          <span class="badge-num">10</span>
-          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
-        </button>
-
-        <button class="btn-main full-width" type="button" style="--i:10" data-open="metroScreen" data-title="Metro GPS" data-sub="Misura tratte a piedi o sulla mappa">
-          <div class="tile-icon t-orange"><svg><use href="#i-ruler"/></svg></div>
-          <div class="btn-main-content">
-            <span class="btn-title">Metro GPS</span>
-            <span class="btn-desc" id="mtTileDesc">Misura una tratta camminando o toccando la mappa, con la scorta del cavo</span>
           </div>
           <span class="badge-num">11</span>
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
@@ -9598,7 +9596,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('mtSub').innerHTML = sub + (mt.loadedId ? ' · <b>salvata</b>' : '');
       $('mtCable').textContent = d > 0 ? `Cavo consigliato: ${mtFmtM(mtCable(d))} m` : '';
       const td = $('mtTileDesc');
-      if (td) td.textContent = recNow ? `● In registrazione: ${mtFmtM(d)} m` : 'Misura una tratta camminando o toccando la mappa, con la scorta del cavo';
+      if (td) td.textContent = recNow ? `● In registrazione: ${mtFmtM(d)} m` : 'Misura tratte e scorta cavo';
       if (!full) return;
       document.querySelectorAll('#mtTabs [data-mtmode]').forEach(b => b.classList.toggle('on', b.dataset.mtmode === mt.mode));
       $('mtCtrlWalk').hidden = !walk; $('mtCtrlMap').hidden = walk;
@@ -10059,7 +10057,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const NEWS_ID = '2026-12-08a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
-      { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 11 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
+      { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 08 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
       { c: '#16a34a', i: 'i-check', t: 'Verificato, preferiti e pieno sole', d: 'Nella scheda di un PFS o CNO tocca “Verificato” quando sei sul posto e la posizione è giusta: tutti vedranno il bollino verde. Con la stellina aggiungi i PFS ai preferiti: li ritrovi in “I miei PFS” sotto la ricerca, insieme agli ultimi aperti. In Impostazioni c’è la modalità pieno sole, con il massimo contrasto per leggere all’aperto.' },
       { c: '#8e44ec', i: 'i-mic', t: 'Gemini in tutta l’app', d: 'Tocca il tasto viola Gemini accanto alla ricerca e parla: apri schede, avvia Naviga, chiedi il colore di una fibra, cerca «i PFS vicino a me senza ribattiture» o «cosa ho fatto ieri». In Ribattitura detti PFS, splitter, permute e ID e Gemini scrive e ripete le cifre; prima di salvare ti avvisa di ottici saltati o ID ripetuti. Con «Da foto» fotografi il foglio e i 16 ottici si compilano da soli. Si collega in un minuto con una chiave gratuita di Google, che resta solo sul tuo telefono.' },
       { c: '#dc2626', i: 'i-bell', t: 'Link, note e notifiche', d: 'Nella scheda di un PFS tocca “Link” per mandarlo su WhatsApp: chi lo apre arriva dritto alla scheda (serve l’account). Sotto trovi le “Note dei colleghi”: chiavi, accessi, attenzioni, con nome e data. In Impostazioni → Notifiche sul telefono attiva gli avvisi: correzioni approvate e nuove note sui PFS dove hai scritto, anche ad app chiusa (su iPhone serve l’app aggiunta alla schermata Home).' },

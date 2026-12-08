@@ -3855,6 +3855,10 @@
       sq: { n: 'Shqip', f: '🇦🇱', tts: 'sq-AL', loc: 'sq-AL' },
       es: { n: 'Español', f: '🇪🇸', tts: 'es-ES', loc: 'es-ES' }
     };
+    try {   // uscita di sicurezza: aprendo l'app con ?lang=it (o en, ro…) si cambia lingua senza passare dalle Impostazioni
+      const ql = new URLSearchParams(location.search).get('lang');
+      if (ql && LANGS[ql]) { localStorage.setItem(LANG_KEY, ql); history.replaceState(history.state, '', location.pathname + location.hash); }
+    } catch (e) {}
     let LANG = (() => { const l = lsGet(LANG_KEY, 'it'); return LANGS[l] ? l : 'it'; })();
     const I18 = { exact: new Map(), tpls: [], memo: new Map(), on: false };
     const i18Esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -3885,7 +3889,7 @@
           if (!t.includes(tp.key)) continue;
           const m = tp.re.exec(t); if (!m) continue;
           // frasi corte tipo «Punto {0}»: il valore deve essere un dato (numero, codice), non altre parole italiane
-          if (tp.weak && m.slice(1).some(x => /[a-zà-ù]{3,}/.test(x))) continue;
+          if (tp.weak && !m.slice(1).every(x => /^[\d\s.,:;\/()+\-–·•|°±%#]*$/.test(x) || /^[a-zà-ù]{1,2}$/.test(x) || /^[A-Z0-9][A-Z0-9_\/\-. ]*$/.test(x))) continue;
           const vals = m.slice(1).map(x => i18Lookup(x, depth + 1) ?? x);
           r = tp.v.replace(/\{(\d+)\}/g, (_, d) => vals[d] ?? ''); break;
         }
@@ -3917,11 +3921,15 @@
       const out = cur.match(/^\s*/)[0] + r + cur.match(/\s*$/)[0];
       i18Done.set(n, out); n.data = out;
     }
+    const i18AttrDone = new WeakMap();
     function i18Attrs(el) {
       if (!el.getAttribute || (el.closest && el.closest('[data-noi18n]'))) return;
+      let done = i18AttrDone.get(el);
       for (const a of ['placeholder', 'title', 'aria-label']) {
         const v = el.getAttribute(a); if (!v) continue;
-        const r = i18Lookup(v); if (r != null && r !== v) el.setAttribute(a, r);
+        if (done && done[a] === v) continue;   // è già la nostra traduzione
+        const r = i18Lookup(v);
+        if (r != null && r !== v) { if (!done) i18AttrDone.set(el, done = {}); done[a] = r; el.setAttribute(a, r); }
       }
     }
     function i18Tree(root) {
@@ -3939,7 +3947,12 @@
       if (!I18.on || i18Obs) return;
       document.documentElement.lang = LANG;
       i18Tree(document.body);
+      let burst = 0, burstAt = Date.now();
       i18Obs = new MutationObserver(list => {
+        const now = Date.now();
+        if (now - burstAt > 1000) { burst = 0; burstAt = now; }
+        burst += list.length;
+        if (burst > 30000) { i18Obs.disconnect(); console.error('i18n: troppe modifiche, traduzione sospesa'); return; }
         for (const m of list) {
           if (m.type === 'characterData') i18Text(m.target);
           else if (m.type === 'attributes') i18Attrs(m.target);

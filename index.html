@@ -952,6 +952,78 @@
     .gc-opt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; margin-top: 1px; }
     .gc-opt small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; margin-top: 2px; }
     .geocam:not([hidden]) ~ .toast-wrap { bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 64px); }
+    .gc-sheet-box { max-height: 88vh; overflow-y: auto; }
+    .gc-quick { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+    .gc-quick::-webkit-scrollbar { display: none; }
+    .gc-qchip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: .74rem; font-weight: 800; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.45); color: #fff; }
+    .gc-qchip svg { width: 13px; height: 13px; }
+    .gc-qchip.on { background: #facc15; color: #111; border-color: #facc15; }
+    .gc-qchip.pfs { max-width: 62vw; } .gc-qchip.pfs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gc-qchip.pfs.set { background: #0d9488; border-color: #2dd4bf; }
+    .gc-pin canvas { width: 58px; height: 58px; border-radius: 9px; display: block; }
+    .gc-pin.map { width: 58px; }
+    .gc-pick-list { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; }
+    .gc-pick-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: inherit; font-size: .88rem; font-weight: 700; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); }
+    .gc-pick-list button small { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .gc-pick-list button.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .gc-arch-line { display: flex; align-items: center; gap: 10px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+    .gc-arch-line span { flex: 1; }
+    .gc-arch-body { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; }
+    .gc-arch-g { margin-bottom: 16px; }
+    .gc-arch-gh { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 800; margin-bottom: 6px; }
+    .gc-arch-gh span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gc-arch-gh button { font: inherit; font-size: .72rem; font-weight: 800; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; }
+    .gc-arch-grid, .ps-gc { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+    .gc-arch-grid button, .ps-gc button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #222; cursor: zoom-in; }
+    .gc-arch-grid img, .ps-gc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gc-arch-grid i, .ps-gc i { position: absolute; left: 4px; bottom: 4px; font-style: normal; font-size: .6rem; font-weight: 800; background: #facc15; color: #111; border-radius: 6px; padding: 1px 5px; }
+    .gc-arch-one { display: flex; flex-direction: column; height: 100%; }
+    .gc-arch-one img { flex: 1; min-height: 0; object-fit: contain; width: 100%; border-radius: 12px; }
+    .gc-arch-one .gc-rv-btns { grid-template-columns: 1fr 1fr 1fr; margin-top: 10px; }
+    .gc-arch-one .btn-action { margin: 0; padding: 12px 6px; font-size: .85rem; }
+    .ps-gc-tools { display: flex; gap: 6px; margin-top: 8px; }
+    .gcv-img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; background: #000; display: block; }
+    .gcv-meta { font-size: .78rem; color: var(--muted); font-weight: 600; margin: 8px 0; line-height: 1.4; }
+    .gcv-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* ---------- Metro GPS ---------- */
+    .mt-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px; margin-bottom: 10px; }
+    .mt-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: .88rem; font-weight: 800; padding: 10px; border: 0; border-radius: 9px; background: none; color: var(--muted); }
+    .mt-tabs button svg { width: 16px; height: 16px; }
+    .mt-tabs button.on { background: var(--primary-soft); color: var(--primary-ink); }
+    .mt-read { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); text-align: center; }
+    .mt-big { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+    .mt-big b { font-size: 2.9rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .mt-big span { font-size: 1rem; font-weight: 800; color: var(--muted); }
+    .mt-sub { font-size: .8rem; font-weight: 700; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .mt-cable { margin-top: 8px; font-size: .9rem; font-weight: 800; color: var(--success); }
+    .mt-cable:empty { display: none; }
+    .mt-rec { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #dc2626; margin-right: 6px; animation: gcPulse 1s infinite; vertical-align: 1px; }
+    .mt-map-wrap { position: relative; margin-bottom: 10px; }
+    .mt-map { height: 44vh; min-height: 260px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--card-2); }
+    .mt-gps { position: absolute; top: 10px; right: 10px; z-index: 500; font-size: .72rem; font-weight: 800; padding: 5px 9px; border-radius: 999px; background: rgba(15,23,42,.78); color: #fff; pointer-events: none; }
+    .mt-gps:empty { display: none; } .mt-gps.ok { color: #4ade80; } .mt-gps.mid { color: #fbbf24; } .mt-gps.bad { color: #f87171; }
+    .mt-ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mt-ctrl .btn-action, .mt-actions .btn-action { margin-bottom: 0; }
+    .btn-action.amber { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 8px 20px -8px rgba(245,158,11,.6); }
+    .mt-hint { font-size: .78rem; color: var(--muted); font-weight: 600; margin: 8px 2px 12px; line-height: 1.4; }
+    .mt-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .mt-actions .btn-action { padding: 12px 6px; font-size: .86rem; }
+    .mt-scorta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mt-scorta label { font-size: .74rem; font-weight: 800; color: var(--muted); display: grid; gap: 4px; }
+    .mt-scorta .custom-input { padding: 10px 12px; font-size: 16px; }
+    .mt-note { display: block; color: var(--muted); font-size: .74rem; font-weight: 600; margin-top: 6px; }
+    .mt-li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--border); font-size: .86rem; }
+    .mt-li:first-child { border-top: 0; }
+    .mt-li .mt-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; font-weight: 800; background: #f97316; color: #fff; flex-shrink: 0; }
+    .mt-li .mt-t { flex: 1; min-width: 0; cursor: pointer; }
+    .mt-li .mt-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mt-li .mt-t small { color: var(--muted); font-weight: 700; font-size: .74rem; }
+    .mt-li .btn-xs.danger { margin-left: 0; }
+    .mt-lbl { background: #f97316; color: #fff; border: 0; font-weight: 800; font-size: 11px; padding: 2px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    .mt-lbl::before { display: none; }
+    .mt-seglbl { background: rgba(15,23,42,.8); color: #fff; border: 0; font-weight: 800; font-size: 10.5px; padding: 1px 5px; border-radius: 5px; box-shadow: none; }
+    .mt-seglbl::before { display: none; }
 
     /* Con una finestra aperta le notifiche vanno in alto, per non coprirne il contenuto */
     body:has(#modal:not([hidden])) .toast-wrap { bottom: auto; top: max(16px, env(safe-area-inset-top)); }
@@ -1613,6 +1685,7 @@
       <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
       <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+      <symbol id="i-ruler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 16.5l13-13 4 4-13 13z"/><path d="M7.5 12.5l2 2M10.5 9.5l1.5 1.5M13.5 6.5l2 2"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
       <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/></symbol>
     </defs>
@@ -1747,7 +1820,7 @@
           <div class="tile-icon t-pink"><svg><use href="#i-camera"/></svg></div>
           <div class="btn-main-content">
             <span class="btn-title">Foto GPS</span>
-            <span class="btn-desc">Foto e video con indirizzo</span>
+            <span class="btn-desc">Con mappa, PFS e direzione</span>
           </div>
           <span class="badge-num">07</span>
         </button>
@@ -1780,6 +1853,16 @@
             <span class="btn-desc">TIM, Open Fiber, Fastweb, Enel, Wind e altri 10: tutte le 12 fibre</span>
           </div>
           <span class="badge-num">10</span>
+          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
+        </button>
+
+        <button class="btn-main full-width" type="button" style="--i:10" data-open="metroScreen" data-title="Metro GPS" data-sub="Misura tratte a piedi o sulla mappa">
+          <div class="tile-icon t-orange"><svg><use href="#i-ruler"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Metro GPS</span>
+            <span class="btn-desc" id="mtTileDesc">Misura una tratta camminando o toccando la mappa, con la scorta del cavo</span>
+          </div>
+          <span class="badge-num">11</span>
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
       </div>
@@ -2134,6 +2217,45 @@
       <div class="ops-grid" id="opsGrid"></div>
     </section>
 
+    <!-- ================= METRO GPS ================= -->
+    <section id="metroScreen" class="screen">
+      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <div class="mt-tabs" id="mtTabs">
+        <button type="button" data-mtmode="walk" class="on"><svg><use href="#i-nav"/></svg> Cammina</button>
+        <button type="button" data-mtmode="map"><svg><use href="#i-map"/></svg> Sulla mappa</button>
+      </div>
+      <div class="mt-read">
+        <div class="mt-big"><b id="mtDist">0</b><span id="mtUnit">metri</span></div>
+        <div class="mt-sub" id="mtSub">Tocca Avvia e cammina lungo la tratta</div>
+        <div class="mt-cable" id="mtCable"></div>
+      </div>
+      <div class="mt-map-wrap"><div id="mtMap" class="mt-map"></div><div class="mt-gps" id="mtGps"></div></div>
+      <div class="mt-ctrl" id="mtCtrlWalk">
+        <button type="button" class="btn-action green" id="mtStart"><svg><use href="#i-nav"/></svg> <span>Avvia</span></button>
+        <button type="button" class="btn-action" id="mtMark" disabled><svg><use href="#i-pin"/></svg> Segna punto</button>
+      </div>
+      <div class="mt-ctrl" id="mtCtrlMap" hidden>
+        <button type="button" class="btn-action" id="mtUndo"><svg><use href="#i-back"/></svg> Annulla ultimo</button>
+        <button type="button" class="btn-action" id="mtHere"><svg><use href="#i-target"/></svg> Punto dove sono</button>
+      </div>
+      <p class="mt-hint" id="mtHint"></p>
+      <div class="controls-card" id="mtPtsCard" hidden><div class="ps-sec-t">Punti <span class="count-pill" id="mtPtsN">0</span></div><div id="mtPts"></div></div>
+      <div class="controls-card">
+        <div class="ps-sec-t">Cavo da preparare</div>
+        <div class="mt-scorta">
+          <label>Scorta in %<input type="number" id="mtPct" class="custom-input" min="0" max="200" step="1" inputmode="numeric"></label>
+          <label>Metri in più<input type="number" id="mtFix" class="custom-input" min="0" max="9999" step="1" inputmode="numeric"></label>
+        </div>
+        <small class="mt-note">Es. 10% di scorta + 20 m per risalite e ricchezze nei pozzetti. Il risultato è arrotondato ai 5 m.</small>
+      </div>
+      <div class="mt-actions">
+        <button type="button" class="btn-action" id="mtSave"><svg><use href="#i-save"/></svg> Salva</button>
+        <button type="button" class="btn-action" id="mtShare"><svg><use href="#i-share"/></svg> Invia</button>
+        <button type="button" class="btn-action" id="mtNew" style="background:linear-gradient(135deg,#475569,#64748b)"><svg><use href="#i-eraser"/></svg> Nuova</button>
+      </div>
+      <div class="controls-card"><div class="ps-sec-t">Misure salvate <span class="count-pill" id="mtSavedN">0</span></div><div id="mtSaved"></div></div>
+    </section>
+
     <section id="calculatorScreen" class="screen">
       <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
 
@@ -2436,8 +2558,16 @@
     </div>
     <div class="gc-rec" id="gcRecTime">00:00</div>
     <div class="gc-bottom">
+      <div class="gc-quick" id="gcQuick">
+        <button type="button" class="gc-qchip pfs" id="gcPfsBtn"><svg><use href="#i-pin"/></svg><span id="gcPfsTxt">PFS automatico</span></button>
+        <button type="button" class="gc-qchip" data-gctag="PRIMA">Prima</button>
+        <button type="button" class="gc-qchip" data-gctag="DOPO">Dopo</button>
+        <button type="button" class="gc-qchip" data-gctag="GUASTO">Guasto</button>
+        <button type="button" class="gc-qchip" data-gctag="COLLAUDO">Collaudo</button>
+        <button type="button" class="gc-qchip" data-gctag="SOPRALLUOGO">Sopralluogo</button>
+      </div>
       <button type="button" class="gc-stamp" id="gcStamp" aria-label="Timbro con indirizzo: tocca per aggiornare">
-        <span class="gc-pin"><svg><use href="#i-pin"/></svg></span>
+        <span class="gc-pin" id="gcPinBox"><svg><use href="#i-pin"/></svg><canvas id="gcMiniPrev" width="116" height="116" hidden></canvas></span>
         <span style="min-width:0"><div class="gc-st-title" id="gcStTitle">Posizione in attesa del GPS</div><div class="gc-st-lines" id="gcStLines"></div></span>
       </button>
       <div class="gc-modes" id="gcModes"><button type="button" data-gcmode="photo" class="active">FOTO</button><button type="button" data-gcmode="video">VIDEO</button></div>
@@ -2461,11 +2591,29 @@
       <div class="gc-sheet-box">
         <h3>Opzioni Foto GPS</h3>
         <label class="gc-opt" id="gcAutoWrap"><input type="checkbox" id="gcSetAuto"><span>Salva subito nel telefono<small>Ogni foto o video va direttamente in galleria (album Download).</small></span></label>
-        <label class="gc-opt"><input type="checkbox" id="gcSetPfs"><span>Mostra il PFS più vicino<small>Se sei entro 150 m da un PFS salvato (serve l’accesso).</small></span></label>
+        <label class="gc-opt"><input type="checkbox" id="gcSetPfs"><span>Mostra il PFS più vicino<small>Se sei entro 150 m da un PFS salvato (serve l’accesso). Puoi anche sceglierlo tu dal tasto PFS sopra il timbro.</small></span></label>
+        <label class="gc-opt"><input type="checkbox" id="gcSetMap"><span>Mappa nel timbro<small>Piccola mappa OpenStreetMap con il punto dello scatto (serve la rete).</small></span></label>
+        <label class="gc-opt"><input type="checkbox" id="gcSetCompass"><span>Direzione della foto<small>Con la bussola del telefono, es. “Direzione 245° SO”. Tieni il telefono lontano da armadi e chiusini di metallo.</small></span></label>
+        <label class="gc-opt"><input type="checkbox" id="gcSetName"><span>Il mio nome sul timbro<small id="gcSetNameHint">Usa il nome del tuo account.</small></span></label>
+        <label class="gc-opt"><input type="checkbox" id="gcSetKeep"><span>Tieni una copia nell’app<small>Le foto restano solo su questo telefono, collegate al PFS: le rivedi nella scheda del PFS e nell’archivio.</small></span></label>
+        <div class="field-group" style="margin:0"><label class="field-label" for="gcSetFmt">Formato coordinate</label><select id="gcSetFmt" class="custom-select"><option value="dec">Gradi decimali (40.851234° N)</option><option value="dms">Gradi, minuti, secondi (40°51'04.4" N)</option></select></div>
+        <div class="gc-arch-line"><span id="gcArchInfo">Archivio foto: …</span><button type="button" class="btn-xs" id="gcArchOpen"><svg><use href="#i-image"/></svg> Apri</button></div>
         <div class="field-group"><label class="field-label" for="gcSetNote">Nota sul timbro (facoltativa)</label><input id="gcSetNote" class="custom-input" data-upper maxlength="80" placeholder="es. GUASTO FIBRA – PRATICA 1234"></div>
         <p class="small" style="color:var(--muted)">L’indirizzo viene trovato con OpenStreetMap a partire dalle coordinate GPS. Senza rete il timbro mostra comunque coordinate, data e ora.</p>
         <button type="button" class="btn-action" id="gcSheetClose"><svg><use href="#i-check"/></svg> Fatto</button>
       </div>
+    </div>
+    <div class="gc-sheet" id="gcPick" hidden>
+      <div class="gc-sheet-box">
+        <h3>Collega le foto a…</h3>
+        <input type="search" id="gcPickQ" class="custom-input" placeholder="Cerca PFS, CNO, centrale…" autocomplete="off" data-upper>
+        <div class="gc-pick-list" id="gcPickList"></div>
+        <button type="button" class="btn-action" id="gcPickClose" style="margin:0">Chiudi</button>
+      </div>
+    </div>
+    <div class="gc-review" id="gcArch" hidden>
+      <div style="display:flex;align-items:center;gap:10px"><button type="button" class="scan-round" id="gcArchClose" aria-label="Indietro"><svg><use href="#i-back"/></svg></button><b id="gcArchTtl">Archivio foto</b></div>
+      <div class="gc-arch-body" id="gcArchBody"></div>
     </div>
   </div>
 
@@ -2730,7 +2878,7 @@
     let wakeLock = null;
     async function updateWakeLock() {
       const active = document.querySelector('.screen.active');
-      const want = (wakeWanted() || window.__gemLive) && 'wakeLock' in navigator && document.visibilityState === 'visible' && active && (WAKE_SCREENS.includes(active.id) || window.__gemLive);
+      const want = 'wakeLock' in navigator && document.visibilityState === 'visible' && (((wakeWanted() || window.__gemLive) && active && (WAKE_SCREENS.includes(active.id) || window.__gemLive)) || window.__mtRec);
       try {
         if (want && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; showWakePill(); }); }
         else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
@@ -2746,6 +2894,7 @@
       el.classList.add('active');
       if (back) el.classList.add('back');
       window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+      if (id !== 'metroScreen' && typeof mtLeave === 'function') try { mtLeave(); } catch (e) {}
       updateWakeLock();
       if (typeof paintGemFab === 'function') try { paintGemFab(); } catch (e) {}
       if (id === 'homeScreen' && typeof renderMyPfs === 'function') try { renderMyPfs(); } catch (e) {}
@@ -2758,6 +2907,7 @@
 
       if (screenId === 'calculatorScreen') updateApp();
       else if (screenId === 'opsScreen') renderOps();
+      else if (screenId === 'metroScreen') mtOpen();
       else if (screenId === 'pfsScreen') { renderPfsColors(); updatePFS(); }
       else if (screenId === 'pteScreen') { renderPteColors(); calculatePTE(); }
       else if (screenId === 'fibercopScreen') { renderFcColors(); updateFiberCop(); }
@@ -2785,7 +2935,7 @@
       const st = e.state;
       if (suppressPop) { suppressPop = false; return; }
       if (!$('scanner').hidden) { closeScanner(true); return; }
-      if (!$('geocam').hidden) { if (!$('gcReview').hidden || !$('gcSheet').hidden) { $('gcReview').hidden = true; gcCloseSheet(); history.pushState({ ...(history.state || {}), geocam: true }, '', location.hash); return; } closeGeoCam(true); return; }
+      if (!$('geocam').hidden) { if (!$('gcReview').hidden || !$('gcSheet').hidden || !$('gcPick').hidden || !$('gcArch').hidden) { if (!$('gcArch').hidden && gcArchOneOpen()) gcArchGrid(); else { $('gcReview').hidden = true; gcCloseSheet(); $('gcPick').hidden = true; gcArchClose(); } history.pushState({ ...(history.state || {}), geocam: true }, '', location.hash); return; } closeGeoCam(true); return; }
       if (!$('bcFull').hidden) { closeBarcodeFull(true); return; }
       if (st && st.screen) openScreen(st.screen, st.title, st.subtitle, true);
       else goHome(true);
@@ -6299,6 +6449,7 @@
 
     let sheetMap = null;
     /** Scheda completa di una posizione: mappa, dati, foto, ribattiture, PD collegati e azioni. */
+    let gcSheetUrls = [];
     async function openPosSheet(pfs) {
       const it = getPositions()[pfs]; if (!it) return;
       pushRecent({ k: posKindOf(it), p: pfs });
@@ -6323,6 +6474,7 @@
           <div class="ps-actions">
             <button type="button" class="btn-nav" data-ps="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
             <button type="button" class="btn-xs" data-ps="fix" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg> Sono qui</button>
+            <button type="button" class="btn-xs" data-ps="cam" title="Foto GPS collegate a questo punto"><svg><use href="#i-camera"/></svg> Foto</button>
             <button type="button" class="btn-xs" data-ps="link" title="Manda il link (WhatsApp…)"><svg><use href="#i-share"/></svg> Link</button>
             <button type="button" class="btn-xs" data-ps="share" title="Condividi la posizione"><svg><use href="#i-pin"/></svg></button>
             <button type="button" class="btn-xs" data-ps="copy" title="Copia coordinate"><svg><use href="#i-copy"/></svg></button>
@@ -6340,6 +6492,9 @@
             ${row('Ultima modifica', escapeHtml([it.updatedAt, it.tecnico].filter(Boolean).join(' · ')))}
           </div>
           ${ph ? `<button type="button" class="ps-photo" data-ps="photo"><img src="${escapeHtml(ph)}" alt="Foto"></button>` : ''}
+          <div class="ps-sec" id="psGcSec" hidden><div class="ps-sec-t">Foto GPS su questo telefono <span class="count-pill" id="psGcN">0</span></div>
+            <div class="ps-gc" id="psGc"></div>
+            <div class="ps-gc-tools"><button type="button" class="btn-xs" id="psGcShare"><svg><use href="#i-share"/></svg> Invia tutte</button></div></div>
           ${kind === 'pfs' ? `<div class="ps-sec"><div class="ps-sec-t">Ribattiture <span class="count-pill">${ribs.length}</span></div>
             ${ribs.length ? ribs.map(([spl, r]) => `<button type="button" class="ps-li" data-ps="rib"><b>SP_${escapeHtml(String(spl).padStart(2, '0'))}</b><small>${(r.ottici || []).length} ottici${r.updatedAt ? ' · ' + escapeHtml(r.updatedAt) : ''}${r.tecnico ? ' · ' + escapeHtml(r.tecnico) : ''}</small></button>`).join('')
               : '<small class="ps-none">Nessuna ribattitura su questo PFS.</small>'}</div>` : ''}
@@ -6359,6 +6514,8 @@
             choice = a; arg = b.dataset.arg || null; closeModal(true);
           }));
           loadComments(pfs);
+          gcFillPosSheet(pfs).then(r => { if (r && r.urls) gcSheetUrls = r.urls; if (r && r.list && $('psGcShare')) $('psGcShare').onclick = () => gcShareFiles(r.list, 'Foto ' + posFullName(it)); });
+          $('psGc').addEventListener('click', e => { const b = e.target.closest('[data-gcph]'); if (!b) return; choice = 'gcph'; arg = b.dataset.gcph; closeModal(true); });
           $('psFav').addEventListener('click', () => { const on = toggleFav(pfs); const b = $('psFav'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Nei preferiti' : 'Preferito'; toast(on ? `${posFullName(it)} aggiunto ai preferiti.` : 'Tolto dai preferiti.', on ? 'success' : 'info', 2200); });
           if ($('psComSend')) $('psComSend').addEventListener('click', () => sendComment(pfs));
           $('psCom').addEventListener('click', async e => {
@@ -6378,6 +6535,7 @@
         }
       });
       await done;
+      gcSheetUrls.forEach(u => URL.revokeObjectURL(u)); gcSheetUrls = [];
       if (sheetMap) { sheetMap.remove(); sheetMap = null; }
       $('modalOk').hidden = false;
       switch (choice) {
@@ -6387,6 +6545,8 @@
         case 'edit': openPosKind(kind); setTimeout(() => editPosition(pfs), 300); break;
         case 'history': showHistory(pfs, '', 'PFS'); break;
         case 'photo': viewPhoto(it, `Foto ${pfs}`); break;
+        case 'cam': openGeoCam({ pfs }); break;
+        case 'gcph': gcViewArchived(arg, pfs); break;
         case 'rib': openRibFor(pfs); break;
         case 'open': if (arg && getPositions()[canonPfs(arg)] ) openPosSheet(canonPfs(arg)); else if (arg && getPositions()[arg]) openPosSheet(arg); break;
       }
@@ -7001,7 +7161,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
     const IS_OWNER_LOCAL = (() => { try { const a = JSON.parse(localStorage.getItem('fiber_tools_account') || 'null'); return !!a && a.ruolo === 'proprietario' && a.stato === 'attivo'; } catch (e) { return false; } })();
     const GEM2 = true;   // provato dal proprietario e attivo per tutti dal 27/11/2026
     const GEM_FLASH = ['gemini-3.8-flash', 'gemini-flash-latest'];
-    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', impostazioni: 'settings' };
+    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', metro_gps: 'metroScreen', colori_operatori: 'opsScreen', impostazioni: 'settings' };
     function gemOpen(name) {
       const id = GEM_SCREENS[name];
       if (name === 'home') { goHome(); return true; }
@@ -8375,7 +8535,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       pos: null, watchId: null, addr: null, addrFor: null, addrBusy: false, lastGeoAt: 0,
       recorder: null, chunks: [], recStart: 0, recTimer: null, rafId: 0, recCanvas: null,
       stampCanvas: null, stampKey: '', items: [], armedNoGps: false,
-      set: { autosave: true, pfs: true, note: '' }
+      linkPfs: undefined, tag: '', heading: null, headAt: 0, compassH: null, compassEvt: '',
+      set: { autosave: true, pfs: true, note: '', map: true, compass: true, name: false, keep: true, fmt: 'dec' }
     };
     try { Object.assign(gc.set, JSON.parse(lsGet(GC_SET_KEY, '{}')) || {}); } catch (e) {}
     const gcSaveSet = () => lsSet(GC_SET_KEY, JSON.stringify(gc.set));
@@ -8385,7 +8546,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (!navigator.geolocation) { gcGpsChip(); return; }
       gc.watchId = navigator.geolocation.watchPosition(p => {
         gc.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, at: Date.now() };
-        gcGpsChip(); gcMaybeGeocode(); gcUpdateStamp();
+        gcGpsChip(); gcMaybeGeocode(); gcUpdateMini(); gcUpdateStamp();
       }, err => { gc.gpsErr = err && err.code; gcGpsChip(); }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 30000 });
     }
     function gcStopGps() { if (gc.watchId != null) navigator.geolocation.clearWatch(gc.watchId); gc.watchId = null; }
@@ -8468,26 +8629,140 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       }
       return best;
     }
-    const gcDms = (v, pos, neg) => `${Math.abs(v).toFixed(6)}° ${v >= 0 ? pos : neg}`;
+    /** Il PFS a cui vanno le foto: scelto a mano, nessuno, oppure il più vicino. */
+    function gcCurrentPfs() {
+      if (gc.linkPfs === '' || typeof canRead !== 'function' || !canRead()) return null;
+      if (gc.linkPfs) { const it = getPositions()[gc.linkPfs]; return it ? { pfs: it.pfs, it, d: gc.pos ? distanceM(gc.pos, it) : null, forced: true } : null; }
+      const n = gcNearestPfs(); return n ? { ...n, it: getPositions()[n.pfs] } : null;
+    }
+    const gcPfsName = it => isSpecial(it) ? posFullName(it) : (/^[A-Z]\d{3}_/.test(it.pfs) ? 'CNO ' : 'PFS ') + it.pfs;
+    const gcDec = (v, pos, neg) => `${Math.abs(v).toFixed(6)}° ${v >= 0 ? pos : neg}`;
+    function gcDmsStr(v, pos, neg) {
+      const a = Math.abs(v); let d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), sec = Math.round((mf - m) * 600) / 10;
+      if (sec >= 60) { sec = 0; m++; } if (m >= 60) { m = 0; d++; }
+      return `${d}°${String(m).padStart(2, '0')}'${sec.toFixed(1).padStart(4, '0')}" ${v >= 0 ? pos : neg}`;
+    }
+    const GC_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+    const gcHeadingNow = () => gc.set.compass && gc.heading != null && Date.now() - gc.headAt < 4000 ? gc.heading : null;
+    const gcDirTxt = h => `${Math.round(h) % 360}° ${GC_DIRS[Math.round(h / 45) % 8]}`;
     function gcStampInfo(now = new Date()) {
       const p = gc.pos, a = gc.addr;
       const lines = [];
       const title = a && a.street ? a.street : a && a.city ? a.city : p ? (gc.addrErr === 'offline' ? 'Indirizzo non disponibile (offline)' : gc.addrErr ? 'Indirizzo non trovato' : 'Ricerca indirizzo…') : 'Posizione in attesa del GPS';
       if (a) { if (a.cityLine) lines.push(a.cityLine); if (a.region) lines.push(a.region); }
-      if (p) lines.push(`Lat ${gcDms(p.lat, 'N', 'S')}   Long ${gcDms(p.lng, 'E', 'O')}   ±${Math.round(p.acc)} m`);
+      if (p) lines.push(gc.set.fmt === 'dms' ? `${gcDmsStr(p.lat, 'N', 'S')}   ${gcDmsStr(p.lng, 'E', 'O')}   ±${Math.round(p.acc)} m`
+        : `Lat ${gcDec(p.lat, 'N', 'S')}   Long ${gcDec(p.lng, 'E', 'O')}   ±${Math.round(p.acc)} m`);
+      const head = gcHeadingNow();
+      const sub = [head != null ? 'Direzione ' + gcDirTxt(head) : '', p && p.alt != null && isFinite(p.alt) ? `Alt. ${Math.round(p.alt)} m` : ''].filter(Boolean).join('   ');
+      if (sub) lines.push(sub);
       const tz = -now.getTimezoneOffset() / 60;
       lines.push(now.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) + '  ' +
         now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + `  GMT${tz >= 0 ? '+' : ''}${tz}`);
-      const near = gcNearestPfs();
-      const extra = [near ? `PFS ${near.pfs} a ${Math.round(near.d)} m` : '', (gc.set.note || '').trim()].filter(Boolean).join('  ·  ');
-      return { title, lines, extra, near };
+      const near = gcCurrentPfs();
+      const who = gc.set.name && typeof getTecnico === 'function' ? getTecnico() : '';
+      const extra = [gc.tag, near ? gcPfsName(near.it) + (near.d != null && near.d <= 2000 ? ` a ${Math.round(near.d)} m` : '') : '', who, (gc.set.note || '').trim()].filter(Boolean).join('  ·  ');
+      const mini = gc.set.map && gcMini.canvas && p && gcMini.at && distanceM(gcMini.at, p) <= 30 ? gcMini.canvas : null;
+      return { title, lines, extra, near, head, mini };
     }
     function gcUpdateStamp() {
       if ($('geocam').hidden) return;
       const s = gcStampInfo();
       $('gcStTitle').textContent = s.title;
       $('gcStLines').innerHTML = s.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('') + (s.extra ? `<div class="gc-st-extra">${escapeHtml(s.extra)}</div>` : '');
+      gcPaintMiniPrev(s);
+      gcPfsChip(s.near);
     }
+    function gcPfsChip(near) {
+      const b = $('gcPfsBtn'); if (!b) return;
+      const t = gc.linkPfs === '' ? 'Nessun PFS' : near ? gcPfsName(near.it) + (near.forced ? '' : ' · auto') : 'PFS automatico';
+      $('gcPfsTxt').textContent = t; b.classList.toggle('set', !!(near && near.forced));
+      b.hidden = typeof canRead !== 'function' || !canRead();
+    }
+
+    /* ---- mini mappa del punto (tasselli OpenStreetMap) ---- */
+    const gcMini = { canvas: null, at: null, busy: false };
+    function gcLoadImg(src) {
+      return new Promise((res, rej) => {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        const t = setTimeout(() => rej(new Error('timeout')), 7000);
+        im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); rej(new Error('tile')); };
+        im.src = src;
+      });
+    }
+    async function gcBuildMini(lat, lng) {
+      const z = 17, S = 256, n = 256 * 2 ** z;
+      const x = (lng + 180) / 360 * n, sl = Math.sin(lat * Math.PI / 180);
+      const y = (0.5 - Math.log((1 + sl) / (1 - sl)) / (4 * Math.PI)) * n;
+      const x0 = x - S / 2, y0 = y - S / 2;
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#dfe7ef'; ctx.fillRect(0, 0, S, S);
+      const jobs = [];
+      for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + S - 1) / 256); tx++)
+        for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + S - 1) / 256); ty++)
+          jobs.push(gcLoadImg(TILE_URL.replace('{z}', z).replace('{x}', tx).replace('{y}', ty)).then(im => ctx.drawImage(im, tx * 256 - x0, ty * 256 - y0)));
+      const rs = await Promise.allSettled(jobs);
+      if (!rs.some(r => r.status === 'fulfilled')) return null;
+      try { ctx.getImageData(0, 0, 1, 1); } catch (e) { return null; }   // tasselli senza permesso: niente mappa piuttosto che una foto che non si salva
+      return c;
+    }
+    async function gcUpdateMini() {
+      const p = gc.pos; if (!p || !gc.set.map || gcMini.busy) return;
+      if (gcMini.at && distanceM(gcMini.at, p) < 12) return;
+      gcMini.busy = true;
+      try { const c = await gcBuildMini(p.lat, p.lng); if (c) { gcMini.canvas = c; gcMini.at = { lat: p.lat, lng: p.lng }; gcUpdateStamp(); } }
+      catch (e) {} finally { gcMini.busy = false; }
+    }
+    /** Punto rosso e, se c'è la bussola, il cono della direzione. */
+    function gcDrawMiniOverlay(ctx, cx, cy, side, head) {
+      const k = side / 256;
+      if (head != null) {
+        const a = (head - 90) * Math.PI / 180, w = 0.42;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 96 * k);
+        g.addColorStop(0, 'rgba(37,99,235,.55)'); g.addColorStop(1, 'rgba(37,99,235,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 96 * k, a - w, a + w); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 13 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(cx, cy, 9 * k, 0, Math.PI * 2); ctx.fill();
+    }
+    function gcPaintMiniPrev(s) {
+      const cv = $('gcMiniPrev'), box = $('gcPinBox'); if (!cv) return;
+      const on = !!s.mini;
+      cv.hidden = !on; box.querySelector('svg').style.display = on ? 'none' : ''; box.classList.toggle('map', on);
+      if (!on) return;
+      const ctx = cv.getContext('2d'), S = cv.width;
+      ctx.drawImage(s.mini, 0, 0, S, S); gcDrawMiniOverlay(ctx, S / 2, S / 2, S, s.head);
+    }
+
+    /* ---- bussola: direzione in cui guarda la fotocamera ---- */
+    function gcCamHeading(alpha, beta, gamma) {
+      const R = Math.PI / 180, a = alpha * R, b = beta * R, g = gamma * R;
+      const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+      const r02 = cA * sG + sA * sB * cG, r12 = sA * sG - cA * sB * cG, r22 = cB * cG;
+      let deg;
+      if (Math.abs(r22) > 0.85) {   // telefono quasi in piano: conta il lato alto dello schermo
+        const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+        deg = 360 - alpha + so;
+      } else deg = Math.atan2(-r02, -r12) / R;   // telefono in piedi: dove punta la fotocamera posteriore
+      return ((deg % 360) + 360) % 360;
+    }
+    function gcCompassOn() {
+      if (!gc.set.compass || gc.compassH) return;
+      const h = e => {
+        let hd = null;
+        if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) hd = e.webkitCompassHeading;
+        else if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) hd = gcCamHeading(e.alpha, e.beta || 0, e.gamma || 0);
+        if (hd == null || isNaN(hd)) return;
+        gc.heading = gc.heading == null ? hd : (gc.heading + (((hd - gc.heading + 540) % 360) - 180) * 0.3 + 360) % 360;
+        gc.headAt = Date.now();
+      };
+      gc.compassEvt = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+      gc.compassH = h;
+      const go = () => { if (gc.compassH === h) window.addEventListener(gc.compassEvt, h, true); };
+      const DOE = window.DeviceOrientationEvent;
+      go();   // Android: arriva senza permesso; iPhone: parte dopo il sì
+      if (DOE && typeof DOE.requestPermission === 'function') DOE.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {});
+    }
+    function gcCompassOff() { if (gc.compassH) window.removeEventListener(gc.compassEvt, gc.compassH, true); gc.compassH = null; gc.heading = null; }
 
     /** Disegna il timbro in basso sull'immagine (stessa grafica per foto e video). */
     function gcDrawStamp(ctx, W, H, s) {
@@ -8495,27 +8770,45 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       const pad = 26 * u, m = 22 * u, r = 22 * u;
       const fT = 44 * u, fL = 30 * u, fE = 29 * u, gap = 10 * u;
       const font = (w, px) => `${w} ${px}px "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-      const maxW = W - 2 * m - 2 * pad - 92 * u;
+      const leftW = s.mini ? 248 * u : 92 * u;
+      const maxW = W - 2 * m - 2 * pad - leftW;
       const fit = (txt, w, px) => { let f = px; ctx.font = font(w, f); while (f > px * 0.6 && ctx.measureText(txt).width > maxW) { f -= 1; ctx.font = font(w, f); } return f; };
       const rows = [{ t: s.title, w: 800, px: fit(s.title, 800, fT), c: '#fff' }];
       s.lines.forEach(l => rows.push({ t: l, w: 600, px: fit(l, 600, fL), c: 'rgba(255,255,255,0.92)' }));
       if (s.extra) rows.push({ t: s.extra, w: 800, px: fit(s.extra, 800, fE), c: '#fde047' });
-      const boxH = pad * 2 + rows.reduce((h, x) => h + x.px * 1.22, 0) + gap * (rows.length - 1) + 30 * u;
+      const textH = pad * 2 + rows.reduce((h, x) => h + x.px * 1.22, 0) + gap * (rows.length - 1) + 30 * u;
+      const boxH = s.mini ? Math.max(textH, 200 * u + 2 * pad) : textH;
       const x0 = m, y0 = H - m - boxH, bw = W - 2 * m;
       ctx.save();
       ctx.fillStyle = 'rgba(8,12,24,0.62)';
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, y0, bw, boxH, r); else ctx.rect(x0, y0, bw, boxH); ctx.fill();
-      // segnaposto
-      const px = x0 + pad + 30 * u, py = y0 + pad + 34 * u;
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(px, py, 26 * u, Math.PI, 0); ctx.lineTo(px, py + 46 * u); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 10 * u, 0, Math.PI * 2); ctx.fill();
-      ctx.font = font(800, 18 * u); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.textAlign = 'center';
-      ctx.fillText('FIBER', px, y0 + boxH - pad - 22 * u); ctx.fillText('TOOLS', px, y0 + boxH - pad);
+      let tx;
+      if (s.mini) {
+        // mini mappa con il punto e la direzione (attribuzione OpenStreetMap obbligatoria)
+        const side = Math.min(boxH - 2 * pad, 230 * u), mx = x0 + pad, my = y0 + (boxH - side) / 2;
+        ctx.save();
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(mx, my, side, side, 16 * u); else ctx.rect(mx, my, side, side); ctx.clip();
+        ctx.drawImage(s.mini, mx, my, side, side);
+        gcDrawMiniOverlay(ctx, mx + side / 2, my + side / 2, side, s.head);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(mx, my + side - 22 * u, side, 22 * u);
+        ctx.font = font(700, 13 * u); ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('© OpenStreetMap · Fiber Tools', mx + side / 2, my + side - 11 * u);
+        ctx.restore();
+        tx = mx + side + 18 * u;
+      } else {
+        // segnaposto
+        const px = x0 + pad + 30 * u, py = y0 + pad + 34 * u;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(px, py, 26 * u, Math.PI, 0); ctx.lineTo(px, py + 46 * u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 10 * u, 0, Math.PI * 2); ctx.fill();
+        ctx.font = font(800, 18 * u); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.textAlign = 'center';
+        ctx.fillText('FIBER', px, y0 + boxH - pad - 22 * u); ctx.fillText('TOOLS', px, y0 + boxH - pad);
+        tx = x0 + pad + 92 * u;
+      }
       // testo
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6 * u; ctx.shadowOffsetY = 2 * u;
-      let y = y0 + pad; const tx = x0 + pad + 92 * u;
+      let y = y0 + pad + Math.max(0, (boxH - textH) / 2);
       rows.forEach(row => { ctx.font = font(row.w, row.px); ctx.fillStyle = row.c; ctx.fillText(row.t, tx, y); y += row.px * 1.22 + gap; });
       ctx.restore();
     }
@@ -8533,6 +8826,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         gps.push([0x0000, 1, [2, 3, 0, 0]], [0x0001, 2, ascii(info.lat >= 0 ? 'N' : 'S')], [0x0002, 5, rat(Math.abs(info.lat))],
           [0x0003, 2, ascii(info.lng >= 0 ? 'E' : 'W')], [0x0004, 5, rat(Math.abs(info.lng))]);
         if (info.alt != null && isFinite(info.alt)) gps.push([0x0005, 1, [info.alt < 0 ? 1 : 0]], [0x0006, 5, [[Math.round(Math.abs(info.alt) * 100), 100]]]);
+        if (info.head != null && isFinite(info.head)) gps.push([0x0010, 2, ascii('M')], [0x0011, 5, [[Math.round(info.head * 100), 100]]]);
       }
       // scrittura TIFF little-endian
       const ifds = [ifd0, exif, gps];
@@ -8600,8 +8894,12 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       gc.stream = null; const v = $('gcVideo'); if (v) { v.pause?.(); v.srcObject = null; }
     }
 
-    function openGeoCam() {
+    function openGeoCam(opts) {
+      opts = opts && !(opts instanceof Event) ? opts : {};
+      gc.linkPfs = opts.pfs || undefined; gc.tag = '';
+      document.querySelectorAll('#gcQuick [data-gctag]').forEach(b => b.classList.remove('on'));
       $('geocam').hidden = false; $('geocam').classList.remove('recording');
+      gcCompassOn();
       history.pushState({ ...(history.state || {}), geocam: true }, '', location.hash || '#fotogps');
       gc.armedNoGps = false;
       gcSetMode(gc.mode); gcGpsChip(); gcUpdateStamp(); gcRenderThumbs();
@@ -8611,7 +8909,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     function closeGeoCam(fromHistory = false) {
       if ($('geocam').hidden) return;
       if (gc.recorder && gc.recorder.state === 'recording') gcStopRecording();
-      clearInterval(gc.clock); gcStopCamera(); gcStopGps(); gcCloseSheet();
+      clearInterval(gc.clock); gcStopCamera(); gcStopGps(); gcCloseSheet(); gcCompassOff();
+      $('gcPick').hidden = true; gcArchClose();
       $('geocam').hidden = true;
       if (!fromHistory && history.state && history.state.geocam) { suppressPop = true; history.back(); }
     }
@@ -8624,7 +8923,9 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     function gcFileName(ext, d = new Date()) {
       const p2 = n => String(n).padStart(2, '0');
       const place = gc.addr && gc.addr.city ? '_' + gc.addr.city.normalize('NFD').replace(/[^\w]+/g, '') : '';
-      return `FiberTools_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}${place}.${ext}`;
+      const near = gcCurrentPfs(), clean = v => String(v).normalize('NFD').replace(/[^\w-]+/g, '');
+      const pre = (near ? clean(near.pfs) + '_' : '') + (gc.tag ? clean(gc.tag) + '_' : '');
+      return `FiberTools_${pre}${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}${place}.${ext}`;
     }
     function gcFrameSize() {
       const v = $('gcVideo');
@@ -8654,8 +8955,11 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (navigator.vibrate) navigator.vibrate(30);
       let blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
       if (!blob) { toast('Foto non riuscita.', 'error'); return; }
-      blob = await gcJpegWithExif(blob, { date, lat: gc.pos?.lat, lng: gc.pos?.lng, alt: gc.pos?.alt, desc: [s.title, ...s.lines].join(' - ') });
-      gcAddItem({ blob, type: 'photo', name: gcFileName('jpg', date), date, title: s.title });
+      const info = { date, lat: gc.pos?.lat, lng: gc.pos?.lng, alt: gc.pos?.alt, head: s.head, desc: [s.title, ...s.lines, s.extra].filter(Boolean).join(' - ') };
+      blob = await gcJpegWithExif(blob, info);
+      const name = gcFileName('jpg', date);
+      gcAddItem({ blob, type: 'photo', name, date, title: s.title });
+      if (gc.set.keep) gcArchKeep(c, info, { name, pfs: s.near ? s.near.pfs : '', tag: gc.tag, title: s.title, lat: info.lat, lng: info.lng });
     }
 
     function gcPickMime() {
@@ -8765,10 +9069,153 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     }
     function gcOpenSheet() {
       $('gcSetAuto').checked = !!gc.set.autosave; $('gcSetPfs').checked = !!gc.set.pfs; $('gcSetNote').value = gc.set.note || '';
+      $('gcSetMap').checked = !!gc.set.map; $('gcSetCompass').checked = !!gc.set.compass; $('gcSetName').checked = !!gc.set.name; $('gcSetKeep').checked = !!gc.set.keep; $('gcSetFmt').value = gc.set.fmt === 'dms' ? 'dms' : 'dec';
+      const who = typeof getTecnico === 'function' ? getTecnico() : '';
+      $('gcSetNameHint').textContent = who ? `Sul timbro comparirà: ${who}` : 'Accedi o scrivi il tuo nome in ribattitura per usarlo.';
+      gcArchInfo();
       $('gcAutoWrap').hidden = isIOS();
       $('gcSheet').hidden = false;
     }
     function gcCloseSheet() { const s = $('gcSheet'); if (s) s.hidden = true; }
+
+    /* ---- scelta del PFS a cui collegare le foto ---- */
+    function gcOpenPick() {
+      if (typeof canRead !== 'function' || !canRead()) { toast('Accedi con il tuo account per collegare le foto ai PFS.', 'info', 3500); return; }
+      $('gcPickQ').value = ''; gcRenderPick(); $('gcPick').hidden = false;
+    }
+    function gcRenderPick() {
+      const q = $('gcPickQ').value.trim().toUpperCase().replace(/\s+/g, '');
+      const all = Object.values(getPositions()), p = gc.pos;
+      let list;
+      if (q) list = all.filter(it => it.pfs.toUpperCase().replace(/\s+/g, '').includes(q)).slice(0, 60).map(it => ({ it, d: p ? distanceM(p, it) : null }))
+        .sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12) || IT_NUM.compare(a.it.pfs, b.it.pfs)).slice(0, 30);
+      else list = p ? all.map(it => ({ it, d: distanceM(p, it) })).filter(x => x.d <= 1500).sort((a, b) => a.d - b.d).slice(0, 15) : [];
+      const cur = gc.linkPfs;
+      const opt = (v, t, sm, on) => `<button type="button" data-gcpick="${escapeHtml(v)}" class="${on ? 'on' : ''}"><span>${t}</span><small>${sm}</small></button>`;
+      $('gcPickList').innerHTML =
+        (q ? '' : opt('__auto', 'Automatico', 'il più vicino entro 150 m', cur === undefined) + opt('__none', 'Nessun PFS', 'solo indirizzo e coordinate', cur === ''))
+        + list.map(x => opt(x.it.pfs, escapeHtml(gcPfsName(x.it)), x.d != null ? fmtDist(x.d) : '', cur === x.it.pfs)).join('')
+        + (!list.length ? `<div class="empty-state">${q ? 'Nessun PFS trovato.' : p ? 'Nessun PFS entro 1,5 km: cercalo per codice.' : 'Aspetto il GPS: intanto cerca il PFS per codice.'}</div>` : '');
+    }
+
+    /* ---- archivio delle foto sul telefono, collegate ai PFS (IndexedDB, mai sul server) ---- */
+    const GC_ARCH_IDX = 'gcph_index', GC_ARCH_MAX = 400;
+    let gcArchQ = Promise.resolve();
+    async function gcArchIndex() { try { return (await idbGet(GC_ARCH_IDX)) || []; } catch (e) { return []; } }
+    async function gcArchBlob(c, info) {
+      const k = Math.min(1, 1600 / Math.max(c.width, c.height));
+      let src = c;
+      if (k < 1) { src = document.createElement('canvas'); src.width = Math.round(c.width * k); src.height = Math.round(c.height * k); src.getContext('2d').drawImage(c, 0, 0, src.width, src.height); }
+      const b = await new Promise(res => src.toBlob(res, 'image/jpeg', 0.84));
+      return b ? gcJpegWithExif(b, info) : null;
+    }
+    function gcArchKeep(canvas, info, meta) {
+      if (idbBroken) return;
+      gcArchQ = gcArchQ.then(async () => {
+        const blob = await gcArchBlob(canvas, info); if (!blob) return;
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const idx = await gcArchIndex();
+        await idbSet('gcph:' + id, blob);
+        idx.unshift({ id, at: info.date.getTime(), size: blob.size, ...meta });
+        const drop = idx.splice(GC_ARCH_MAX);
+        await idbSet(GC_ARCH_IDX, idx);
+        for (const d of drop) await idbDel('gcph:' + d.id).catch(() => {});
+      }).catch(() => {});
+    }
+    async function gcArchDelete(ids) {
+      await (gcArchQ = gcArchQ.then(async () => {
+        const set = new Set(ids), idx = await gcArchIndex();
+        await idbSet(GC_ARCH_IDX, idx.filter(e => !set.has(e.id)));
+        for (const id of ids) await idbDel('gcph:' + id).catch(() => {});
+      }).catch(() => {}));
+    }
+    const gcArchGet = id => idbGet('gcph:' + id).catch(() => null);
+    async function gcArchInfo() {
+      const idx = await gcArchIndex(), mb = idx.reduce((t, e) => t + (e.size || 0), 0) / 1048576;
+      $('gcArchInfo').textContent = idx.length ? `Archivio: ${idx.length} foto · ${mb.toFixed(1).replace('.', ',')} MB` : 'Archivio: ancora nessuna foto';
+    }
+    const gcArchLabel = pfs => { const it = pfs && getPositions()[pfs]; return it ? gcPfsName(it) : pfs ? pfs : 'Senza PFS'; };
+    const gcArchDate = at => new Date(at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    async function gcShareFiles(entries, title) {
+      const files = [];
+      for (const e of entries) { const b = await gcArchGet(e.id); if (b) files.push(new File([b], e.name || `FiberTools_${e.id}.jpg`, { type: 'image/jpeg' })); }
+      if (!files.length) { toast('Foto non trovate.', 'error'); return; }
+      if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title, text: title }); } catch (e) {} }
+      else { files.forEach((f, i) => setTimeout(() => downloadBlob(f, f.name), i * 400)); toast('Condivisione non supportata: le foto vengono scaricate.', 'info'); }
+    }
+    let gcArchUrls = [], gcArchCur = null, gcArchData = [];
+    const gcArchRevoke = () => { gcArchUrls.forEach(u => URL.revokeObjectURL(u)); gcArchUrls = []; };
+    const gcArchOneOpen = () => !!gcArchCur;
+    async function gcArchOpen() { $('gcArch').hidden = false; await gcArchGrid(); }
+    function gcArchClose() { const a = $('gcArch'); if (a) a.hidden = true; gcArchRevoke(); gcArchCur = null; }
+    async function gcArchGrid() {
+      gcArchRevoke(); gcArchCur = null; $('gcArchTtl').textContent = 'Archivio foto';
+      gcArchData = await gcArchIndex();
+      if (!gcArchData.length) { $('gcArchBody').innerHTML = '<div class="empty-state" style="color:#cbd5e1">Ancora nessuna foto. Con “Tieni una copia nell’app” attivo ogni scatto resta qui, diviso per PFS.</div>'; return; }
+      const groups = new Map();
+      gcArchData.forEach(e => { const k = e.pfs || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+      $('gcArchBody').innerHTML = [...groups].map(([k, list]) => `<div class="gc-arch-g"><div class="gc-arch-gh"><span>${escapeHtml(gcArchLabel(k))} · ${list.length}</span><button type="button" data-gcshareg="${escapeHtml(k)}">Condividi tutte</button></div>
+        <div class="gc-arch-grid">${list.map(e => `<button type="button" data-gcone="${e.id}"><img data-gcthumb="${e.id}" alt="">${e.tag ? `<i>${escapeHtml(e.tag)}</i>` : ''}</button>`).join('')}</div></div>`).join('');
+      for (const img of $('gcArchBody').querySelectorAll('[data-gcthumb]')) {
+        if ($('gcArch').hidden || gcArchCur) break;
+        const b = await gcArchGet(img.dataset.gcthumb); if (!b) continue;
+        const u = URL.createObjectURL(b); gcArchUrls.push(u); img.src = u;
+      }
+    }
+    async function gcArchOne(id) {
+      const e = gcArchData.find(x => x.id === id); if (!e) return;
+      const b = await gcArchGet(id); if (!b) { toast('Foto non trovata.', 'error'); return; }
+      gcArchRevoke(); gcArchCur = e;
+      const u = URL.createObjectURL(b); gcArchUrls.push(u);
+      $('gcArchTtl').textContent = `${gcArchLabel(e.pfs)} · ${gcArchDate(e.at)}`;
+      $('gcArchBody').innerHTML = `<div class="gc-arch-one"><img src="${u}" alt="Foto">
+        <div class="gc-rv-btns"><button type="button" class="btn-action" data-gcact="share"><svg><use href="#i-share"/></svg> Invia</button>
+        <button type="button" class="btn-action green" data-gcact="save"><svg><use href="#i-download"/></svg> Salva</button>
+        <button type="button" class="btn-action" data-gcact="del" style="background:#dc2626"><svg><use href="#i-trash"/></svg> Elimina</button></div></div>`;
+    }
+    async function gcArchClick(ev) {
+      const one = ev.target.closest('[data-gcone]'); if (one) { gcArchOne(one.dataset.gcone); return; }
+      const g = ev.target.closest('[data-gcshareg]');
+      if (g) { const k = g.dataset.gcshareg; gcShareFiles(gcArchData.filter(e => (e.pfs || '') === k), 'Foto ' + gcArchLabel(k)); return; }
+      const a = ev.target.closest('[data-gcact]'); if (!a || !gcArchCur) return;
+      const e = gcArchCur;
+      if (a.dataset.gcact === 'share') gcShareFiles([e], gcArchLabel(e.pfs));
+      else if (a.dataset.gcact === 'save') { const b = await gcArchGet(e.id); if (b) { const f = new File([b], e.name || 'FiberTools.jpg', { type: 'image/jpeg' }); if (isIOS() && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (x) {} } else { downloadBlob(f, f.name); toast('Foto salvata nel telefono (Download).', 'success'); } } }
+      else if (a.dataset.gcact === 'del') { if (!await confirmInline(a, 'Eliminare la foto dall’archivio?')) return; await gcArchDelete([e.id]); toast('Foto eliminata dall’archivio.', 'success', 1800); gcArchGrid(); }
+    }
+    /** Foto archiviate di un PFS, mostrate nella sua scheda. */
+    async function gcFillPosSheet(pfs, onPick) {
+      const sec = $('psGcSec'); if (!sec) return [];
+      const list = (await gcArchIndex()).filter(e => e.pfs === pfs);
+      if (!$('psGcSec')) return [];
+      sec.hidden = !list.length; $('psGcN').textContent = list.length;
+      $('psGc').innerHTML = list.slice(0, 24).map(e => `<button type="button" data-gcph="${e.id}" title="${escapeHtml(gcArchDate(e.at))}"><img data-gcthumb="${e.id}" alt="">${e.tag ? `<i>${escapeHtml(e.tag)}</i>` : ''}</button>`).join('');
+      const urls = [];
+      for (const img of $('psGc').querySelectorAll('[data-gcthumb]')) {
+        const b = await gcArchGet(img.dataset.gcthumb); if (!b || !img.isConnected) continue;
+        const u = URL.createObjectURL(b); urls.push(u); img.src = u;
+      }
+      return { list, urls };
+    }
+    async function gcViewArchived(id, pfs) {
+      const e = (await gcArchIndex()).find(x => x.id === id); if (!e) return;
+      const b = await gcArchGet(id); if (!b) { toast('Foto non trovata.', 'error'); return; }
+      const u = URL.createObjectURL(b); let act = null;
+      $('modalOk').hidden = true;
+      await openModal({ title: `${gcArchLabel(e.pfs)}`, okText: 'Chiudi', cancelText: 'Chiudi',
+        bodyHtml: `<img class="gcv-img" src="${u}" alt="Foto"><div class="gcv-meta">${escapeHtml(gcArchDate(e.at))}${e.tag ? ' · ' + escapeHtml(e.tag) : ''}<br>${escapeHtml(e.title || '')}</div>
+          <div class="gcv-btns"><button type="button" class="btn-xs" data-gcv="share"><svg><use href="#i-share"/></svg> Invia</button><button type="button" class="btn-xs" data-gcv="save"><svg><use href="#i-download"/></svg> Salva</button><button type="button" class="btn-xs danger" data-gcv="del"><svg><use href="#i-trash"/></svg> Elimina</button></div>`,
+        onOpen: () => $('modalBody').querySelectorAll('[data-gcv]').forEach(x => x.addEventListener('click', async () => {
+          const k = x.dataset.gcv;
+          if (k === 'share') gcShareFiles([e], gcArchLabel(e.pfs));
+          else if (k === 'save') { downloadBlob(new File([b], e.name || 'FiberTools.jpg', { type: 'image/jpeg' }), e.name || 'FiberTools.jpg'); toast('Foto salvata nel telefono (Download).', 'success'); }
+          else if (k === 'del') { if (!await confirmInline(x, 'Eliminare la foto?')) return; await gcArchDelete([e.id]); act = 'del'; closeModal(false); }
+        }))
+      });
+      $('modalOk').hidden = false; URL.revokeObjectURL(u);
+      if (act === 'del') toast('Foto eliminata.', 'success', 1800);
+      if (pfs) openPosSheet(pfs);
+    }
 
     function initGeoCam() {
       $('geoCamBtn').addEventListener('click', openGeoCam);
@@ -8793,9 +9240,26 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('gcSheetClose').addEventListener('click', () => {
         gc.set.autosave = $('gcSetAuto').checked; gc.set.pfs = $('gcSetPfs').checked;
         gc.set.note = $('gcSetNote').value.trim().toUpperCase().slice(0, 80);
-        gcSaveSet(); gcCloseSheet(); gcUpdateStamp();
+        gc.set.map = $('gcSetMap').checked; gc.set.name = $('gcSetName').checked; gc.set.keep = $('gcSetKeep').checked; gc.set.fmt = $('gcSetFmt').value;
+        const comp = $('gcSetCompass').checked; if (comp !== gc.set.compass) { gc.set.compass = comp; if (comp) gcCompassOn(); else gcCompassOff(); }
+        gcSaveSet(); gcCloseSheet(); if (gc.set.map) gcUpdateMini(); gcUpdateStamp();
       });
       $('gcStamp').addEventListener('click', () => { if (gc.pos) { gc.addrFor = null; gcMaybeGeocode(true); toast('Aggiorno l’indirizzo…', 'info', 1500); } });
+      $('gcQuick').addEventListener('click', e => {
+        const t = e.target.closest('[data-gctag]');
+        if (t) { gc.tag = gc.tag === t.dataset.gctag ? '' : t.dataset.gctag; document.querySelectorAll('#gcQuick [data-gctag]').forEach(b => b.classList.toggle('on', b.dataset.gctag === gc.tag)); gcUpdateStamp(); return; }
+        if (e.target.closest('#gcPfsBtn')) gcOpenPick();
+      });
+      $('gcPickQ').addEventListener('input', gcRenderPick);
+      $('gcPickClose').addEventListener('click', () => { $('gcPick').hidden = true; });
+      $('gcPickList').addEventListener('click', e => {
+        const b = e.target.closest('[data-gcpick]'); if (!b) return;
+        const v = b.dataset.gcpick; gc.linkPfs = v === '__auto' ? undefined : v === '__none' ? '' : v;
+        $('gcPick').hidden = true; gcUpdateStamp();
+      });
+      $('gcArchOpen').addEventListener('click', () => { gcCloseSheet(); gcArchOpen(); });
+      $('gcArchClose').addEventListener('click', () => { if (gcArchOneOpen()) gcArchGrid(); else gcArchClose(); });
+      $('gcArchBody').addEventListener('click', gcArchClick);
       $('gcRvClose').addEventListener('click', () => { $('gcReview').hidden = true; });
       $('gcRvSave').addEventListener('click', () => gcSaveItem(gc.items[gcReviewIdx]));
       $('gcRvShare').addEventListener('click', () => gcShareItem(gc.items[gcReviewIdx]));
@@ -8806,6 +9270,407 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         else if (!gc.stream) gcStartCamera();
       });
       window.addEventListener('online', () => { if (!$('geocam').hidden) gcMaybeGeocode(true); });
+    }
+
+    /* ================= METRO GPS: misura una tratta camminando o toccando la mappa ================= */
+    const MT_SET_KEY = 'fiber_tools_metro_set', MT_CUR_KEY = 'fiber_tools_metro_cur', MT_SAVED_KEY = 'fiber_tools_metro_saved';
+    const MT_MAX_ACC = 30;   // m: punti GPS meno precisi di così vengono scartati
+    const mt = {
+      mode: 'walk', pts: [], marks: [], rec: false, paused: false, started: false, elapsed: 0, runFrom: 0,
+      watch: null, fix: null, lastAcceptAt: 0, hiddenAt: 0,
+      map: null, line: null, ptsLayer: null, pfsLayer: null, me: null, meAcc: null, follow: true, timer: null, loadedId: null,
+      set: { pct: 10, fix: 0 }
+    };
+    try { Object.assign(mt.set, JSON.parse(lsGet(MT_SET_KEY, '{}')) || {}); } catch (e) {}
+    try { const c = JSON.parse(lsGet(MT_CUR_KEY, 'null')); if (c && Array.isArray(c.pts)) Object.assign(mt, { mode: c.mode === 'map' ? 'map' : 'walk', pts: c.pts, marks: c.marks || [], elapsed: c.elapsed || 0, started: !!c.pts.length, paused: c.mode !== 'map' && !!c.pts.length, loadedId: c.loadedId || null }); } catch (e) {}
+
+    const mtCum = pts => { const out = [0]; for (let i = 1; i < pts.length; i++) out.push(out[i - 1] + distanceM(pts[i - 1], pts[i])); return out; };
+    const mtTotal = () => { const c = mtCum(mt.pts); return c[c.length - 1] || 0; };
+    const mtFmtM = m => Math.round(m).toLocaleString('it-IT');
+    const mtFmtT = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+    const mtCable = d => Math.ceil((d * (1 + (+mt.set.pct || 0) / 100) + (+mt.set.fix || 0)) / 5) * 5;
+    const mtElapsed = () => mt.elapsed + (mt.rec && !mt.paused ? Date.now() - mt.runFrom : 0);
+    function mtPersist() {
+      lsSet(MT_CUR_KEY, JSON.stringify({ mode: mt.mode, pts: mt.pts, marks: mt.marks, elapsed: mtElapsed(), loadedId: mt.loadedId }));
+    }
+    /** Etichetta di un punto: il PFS più vicino entro 25 m, se c'è. */
+    function mtNearPfs(p, maxD = 25) {
+      if (typeof canRead !== 'function' || !canRead()) return null;
+      let best = null;
+      for (const it of Object.values(getPositions())) { const d = distanceM(p, it); if (d <= maxD && (!best || d < best.d)) best = { it, d }; }
+      return best;
+    }
+    /** Punti "notevoli" con la distanza progressiva: i punti segnati (a piedi) o i vertici (sulla mappa). */
+    function mtStops() {
+      const cum = mtCum(mt.pts);
+      if (mt.mode === 'map') return mt.pts.map((p, i) => ({ i, lat: p.lat, lng: p.lng, label: p.label || `Punto ${i + 1}`, at: cum[i] }));
+      return mt.marks.map((m, i) => ({ i, lat: m.lat, lng: m.lng, label: m.label || `Punto ${i + 1}`, at: m.at }));
+    }
+
+    /* ---- mappa ---- */
+    async function mtEnsureMap() {
+      let L; try { L = await loadLeaflet(); } catch (e) { $('mtHint').textContent = 'Mappa non disponibile: la misura a piedi funziona lo stesso.'; return null; }
+      if (mt.map) { setTimeout(() => mt.map && mt.map.invalidateSize(), 60); return L; }
+      const start = mt.pts[0] || myPos || { lat: 40.85, lng: 14.27 };
+      mt.map = L.map('mtMap', { zoomControl: true, attributionControl: true }).setView([start.lat, start.lng], mt.pts.length || myPos ? 17 : 11);
+      L.tileLayer(TILE_URL, { maxZoom: 19, crossOrigin: true, attribution: '© OpenStreetMap' }).addTo(mt.map);
+      mt.pfsLayer = L.layerGroup().addTo(mt.map);
+      mt.line = L.polyline([], { color: '#f97316', weight: 5, opacity: 0.95 }).addTo(mt.map);
+      mt.ptsLayer = L.layerGroup().addTo(mt.map);
+      mt.map.on('moveend', mtDrawPfs);
+      mt.map.on('dragstart', () => { mt.follow = false; });
+      mt.map.on('click', e => { if (mt.mode === 'map') mtAddVertex(e.latlng.lat, e.latlng.lng); });
+      setTimeout(() => mt.map && mt.map.invalidateSize(), 80);
+      if (mt.pts.length > 1) mt.map.fitBounds(L.latLngBounds(mt.pts.map(p => [p.lat, p.lng])).pad(0.2));
+      return L;
+    }
+    function mtDrawPfs() {
+      if (!mt.map || !window.L) return;
+      mt.pfsLayer.clearLayers();
+      if (typeof canRead !== 'function' || !canRead() || mt.map.getZoom() < 15) return;
+      const b = mt.map.getBounds().pad(0.1);
+      const vis = Object.values(getPositions()).filter(it => b.contains([it.lat, it.lng])).slice(0, 400);
+      vis.forEach(it => {
+        const m = L.circleMarker([it.lat, it.lng], { radius: 7, weight: 2, color: '#fff', fillColor: anelloColor(it.anello), fillOpacity: 0.9, bubblingMouseEvents: false });
+        m.bindTooltip(posFullName(it), { direction: 'top', offset: [0, -6] });
+        m.on('click', () => { if (mt.mode === 'map') mtAddVertex(it.lat, it.lng, gcPfsName(it)); else m.openTooltip(); });
+        m.addTo(mt.pfsLayer);
+      });
+    }
+    function mtDraw() {
+      if (!mt.map || !window.L) return;
+      mt.line.setLatLngs(mt.pts.map(p => [p.lat, p.lng]));
+      mt.ptsLayer.clearLayers();
+      const stops = mtStops(), many = stops.length > 25;
+      stops.forEach((s, k) => {
+        const end = k === 0 || k === stops.length - 1;
+        const m = L.circleMarker([s.lat, s.lng], { radius: end ? 8 : 6, weight: 3, color: '#fff', fillColor: k === 0 ? '#16a34a' : '#f97316', fillOpacity: 1, bubblingMouseEvents: false });
+        if (!many || end) m.bindTooltip(`${escapeHtml(s.label)} · ${mtFmtM(s.at)} m`, { permanent: true, direction: 'top', offset: [0, -8], className: 'mt-lbl' });
+        else m.bindTooltip(`${escapeHtml(s.label)} · ${mtFmtM(s.at)} m`, { direction: 'top' });
+        m.addTo(mt.ptsLayer);
+      });
+      if (mt.mode === 'walk' && mt.pts.length) {   // partenza della traccia
+        L.circleMarker([mt.pts[0].lat, mt.pts[0].lng], { radius: 6, weight: 3, color: '#fff', fillColor: '#16a34a', fillOpacity: 1 }).bindTooltip('Partenza').addTo(mt.ptsLayer);
+      }
+      if (mt.mode === 'map') {   // lunghezza di ogni tratto
+        for (let i = 1; i < mt.pts.length && mt.pts.length <= 30; i++) {
+          const a = mt.pts[i - 1], b = mt.pts[i], d = distanceM(a, b);
+          if (d < 8) continue;
+          L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { opacity: 0, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0] }) })
+            .bindTooltip(`${mtFmtM(d)} m`, { permanent: true, direction: 'center', className: 'mt-seglbl' }).addTo(mt.ptsLayer);
+        }
+      }
+    }
+    function mtDrawMe() {
+      if (!mt.map || !window.L || !mt.fix) return;
+      const ll = [mt.fix.lat, mt.fix.lng];
+      if (!mt.me) {
+        mt.meAcc = L.circle(ll, { radius: mt.fix.acc, weight: 1, color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.12, interactive: false }).addTo(mt.map);
+        mt.me = L.circleMarker(ll, { radius: 7, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1, interactive: false }).addTo(mt.map);
+      } else { mt.me.setLatLng(ll); mt.meAcc.setLatLng(ll).setRadius(mt.fix.acc); }
+      if (mt.follow && (mt.rec && !mt.paused)) mt.map.panTo(ll, { animate: true });
+    }
+
+    /* ---- GPS ---- */
+    function mtWatchStart() {
+      if (mt.watch != null || !navigator.geolocation) return;
+      mt.watch = navigator.geolocation.watchPosition(mtOnFix, err => {
+        $('mtGps').className = 'mt-gps bad';
+        $('mtGps').textContent = err && err.code === 1 ? 'GPS negato' : 'GPS non disponibile';
+        if (err && err.code === 1) toast('Permesso posizione negato: abilitalo nelle impostazioni del browser.', 'error', 4500);
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    }
+    function mtWatchStop() { if (mt.watch != null) navigator.geolocation.clearWatch(mt.watch); mt.watch = null; }
+    function mtOnFix(p) {
+      const f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: p.timestamp || Date.now() };
+      const first = !mt.fix;
+      mt.fix = f; myPos = { lat: f.lat, lng: f.lng, acc: f.acc };
+      const a = Math.round(f.acc);
+      $('mtGps').className = 'mt-gps ' + (a <= 10 ? 'ok' : a <= MT_MAX_ACC ? 'mid' : 'bad');
+      $('mtGps').textContent = `GPS ±${a} m`;
+      if (first && mt.map && !mt.pts.length) mt.map.setView([f.lat, f.lng], 18);
+      mtDrawMe();
+      if (mt.mode === 'walk' && mt.rec && !mt.paused) mtTrack(f);
+      mtRender(false);
+    }
+    /** Aggiunge un punto alla traccia solo se il GPS è preciso e ci si è spostati davvero (niente "passi" da fermo). */
+    function mtTrack(f) {
+      if (f.acc > MT_MAX_ACC) return;
+      const last = mt.pts[mt.pts.length - 1];
+      if (!last) { if (f.acc <= 20 || Date.now() - mt.runFrom > 20000) { mt.pts.push({ lat: +f.lat.toFixed(7), lng: +f.lng.toFixed(7) }); mt.lastAcceptAt = f.t; mtDraw(); mtPersist(); } return; }
+      const d = distanceM(last, f), dt = Math.max(1, (f.t - (mt.lastAcceptAt || f.t)) / 1000);
+      if (d < Math.max(4, Math.min(f.acc, 20) * 0.6)) return;   // fermo o rumore del GPS
+      if (d / dt > 45 && d > 60) return;                        // salto impossibile
+      mt.pts.push({ lat: +f.lat.toFixed(7), lng: +f.lng.toFixed(7) }); mt.lastAcceptAt = f.t;
+      mtDraw(); mtPersist();
+    }
+
+    /* ---- comandi ---- */
+    function mtSetRec(on) {
+      mt.rec = on; window.__mtRec = on && !mt.paused;
+      if (typeof updateWakeLock === 'function') updateWakeLock();
+    }
+    function mtStartPause() {
+      if (!mt.rec || mt.paused) {   // avvia o riprendi
+        if (!navigator.geolocation) { toast('Questo telefono non dà la posizione GPS.', 'error'); return; }
+        mt.paused = false; mt.started = true; mt.runFrom = Date.now(); mt.lastAcceptAt = 0;
+        mtSetRec(true); mtWatchStart();
+        if (mt.fix && Date.now() - mt.fix.t < 5000) mtTrack(mt.fix);
+        clearInterval(mt.timer); mt.timer = setInterval(() => mtRender(false), 1000);
+        if (navigator.vibrate) navigator.vibrate(30);
+      } else {   // pausa
+        mt.elapsed += Date.now() - mt.runFrom; mt.paused = true;
+        mtSetRec(true); window.__mtRec = false; updateWakeLock();
+        clearInterval(mt.timer);
+        mtPersist();
+      }
+      mtRender(true);
+    }
+    async function mtMark() {
+      const f = mt.fix;
+      if (!f || Date.now() - f.t > 15000) { toast('Aspetta il segnale GPS.', 'info'); return; }
+      if (mt.pts.length && distanceM(mt.pts[mt.pts.length - 1], f) > 3 && f.acc <= MT_MAX_ACC) mt.pts.push({ lat: +f.lat.toFixed(7), lng: +f.lng.toFixed(7) });
+      const near = mtNearPfs(f);
+      mt.marks.push({ lat: +f.lat.toFixed(7), lng: +f.lng.toFixed(7), label: near ? gcPfsName(near.it) : '', at: mtTotal() });
+      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+      toast(near ? `Segnato ${gcPfsName(near.it)} a ${mtFmtM(mtTotal())} m.` : `Punto ${mt.marks.length} segnato a ${mtFmtM(mtTotal())} m. Toccalo nell’elenco per dargli un nome.`, 'success', 2600);
+      mtDraw(); mtPersist(); mtRender(true);
+    }
+    function mtAddVertex(lat, lng, label) {
+      if (!label && mt.map) {   // tocco vicino a un PFS: si aggancia al PFS
+        const pt = mt.map.latLngToContainerPoint([lat, lng]); let best = null;
+        mt.pfsLayer.eachLayer(m => { const ll = m.getLatLng(), d = mt.map.latLngToContainerPoint(ll).distanceTo(pt); if (d < 22 && (!best || d < best.d)) best = { d, ll, name: m.getTooltip() && m.getTooltip().getContent() }; });
+        if (best) { lat = best.ll.lat; lng = best.ll.lng; const it = Object.values(getPositions()).find(x => x.lat === lat && x.lng === lng); label = it ? gcPfsName(it) : best.name; }
+      }
+      mt.started = true;
+      mt.pts.push({ lat: +lat.toFixed(7), lng: +lng.toFixed(7), ...(label ? { label } : {}) });
+      if (navigator.vibrate) navigator.vibrate(15);
+      mtDraw(); mtPersist(); mtRender(true);
+    }
+    function mtUndo() {
+      if (!mt.pts.length) return;
+      mt.pts.pop(); mtDraw(); mtPersist(); mtRender(true);
+    }
+    function mtHere() {
+      const f = mt.fix;
+      if (!f || Date.now() - f.t > 15000) { mtWatchStart(); toast('Aspetta il segnale GPS e riprova.', 'info'); return; }
+      const near = mtNearPfs(f);
+      mtAddVertex(f.lat, f.lng, near ? gcPfsName(near.it) : '');
+      if (mt.map) mt.map.panTo([f.lat, f.lng]);
+    }
+    async function mtReset(ask = true) {
+      if (ask && mt.pts.length && !mt.loadedId) {
+        const ok = await confirmBox('Nuova misura', `La misura attuale (${mtFmtM(mtTotal())} m) non è salvata e verrà cancellata.`, 'Cancella', true);
+        if (!ok) return false;
+      }
+      clearInterval(mt.timer);
+      Object.assign(mt, { pts: [], marks: [], rec: false, paused: false, started: false, elapsed: 0, runFrom: 0, loadedId: null, follow: true });
+      window.__mtRec = false; updateWakeLock();
+      try { localStorage.removeItem(MT_CUR_KEY); } catch (e) {}
+      mtDraw(); mtRender(true);
+      return true;
+    }
+    async function mtSetMode(m) {
+      if (m === mt.mode) return;
+      if (mt.pts.length && !await mtReset(true)) return;
+      mt.mode = m; mtPersist(); mtDraw(); mtRender(true);
+    }
+    async function mtRename(i) {
+      const isMap = mt.mode === 'map', arr = isMap ? mt.pts : mt.marks, p = arr[i]; if (!p) return;
+      const near = mtNearPfs(p, 60);
+      const ok = await openModal({ title: 'Nome del punto', okText: 'Salva',
+        bodyHtml: `<input id="mtNameIn" class="custom-input" maxlength="40" data-upper value="${escapeHtml(p.label || '')}" placeholder="es. POZZETTO 3, PFS, PALO…">
+          <div class="gcv-btns" style="margin-top:8px">${near ? `<button type="button" class="btn-xs" data-mtsug="${escapeHtml(gcPfsName(near.it))}">${escapeHtml(gcPfsName(near.it))}</button>` : ''}${['POZZETTO', 'PALO', 'CAMERETTA', 'ARMADIO', 'GIUNTO', 'RISALITA'].map(x => `<button type="button" class="btn-xs" data-mtsug="${x}">${x}</button>`).join('')}</div>`,
+        onOpen: () => { const inp = $('mtNameIn'); inp.focus(); $('modalBody').querySelectorAll('[data-mtsug]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.mtsug + (/^(PFS|CNO)\s|^(POP|PD|PFP|Centrale)/.test(b.dataset.mtsug) ? '' : ' '); inp.focus(); })); }
+      });
+      if (!ok) return;
+      p.label = ($('mtNameIn') ? $('mtNameIn').value : p.label || '').trim().toUpperCase().slice(0, 40);
+      mtDraw(); mtPersist(); mtRender(true);
+    }
+    function mtDelStop(i) {
+      if (mt.mode === 'map') mt.pts.splice(i, 1);
+      else mt.marks.splice(i, 1);
+      mtDraw(); mtPersist(); mtRender(true);
+    }
+
+    /* ---- salvataggio, invio, GPX/KML ---- */
+    const mtLoadSaved = () => { try { return JSON.parse(lsGet(MT_SAVED_KEY, '[]')) || []; } catch (e) { return []; } };
+    const mtStoreSaved = l => { try { localStorage.setItem(MT_SAVED_KEY, JSON.stringify(l)); return true; } catch (e) { toast('Memoria del telefono piena: elimina qualche misura salvata.', 'error'); return false; } };
+    function mtDefaultName() {
+      const st = mtStops(), a = st[0], b = st[st.length - 1];
+      if (a && b && a !== b && (a.label && !/^Punto \d+$/.test(a.label)) && (b.label && !/^Punto \d+$/.test(b.label))) return `${a.label} → ${b.label}`;
+      return 'Tratta ' + new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+    function mtSnapshot(name) {
+      return { id: mt.loadedId || Date.now().toString(36), name, at: Date.now(), mode: mt.mode, dist: Math.round(mtTotal()), time: mtElapsed(), pct: +mt.set.pct || 0, fix: +mt.set.fix || 0,
+        pts: mt.pts.map(p => ({ lat: +(+p.lat).toFixed(6), lng: +(+p.lng).toFixed(6), ...(p.label ? { label: p.label } : {}) })),
+        marks: mt.marks.map(m => ({ lat: +(+m.lat).toFixed(6), lng: +(+m.lng).toFixed(6), label: m.label || '', at: Math.round(m.at) })) };
+    }
+    async function mtSave() {
+      if (mt.pts.length < 2) { toast(mt.mode === 'map' ? 'Tocca almeno due punti sulla mappa.' : 'Cammina un po’ prima di salvare.', 'info'); return; }
+      const old = mt.loadedId && mtLoadSaved().find(x => x.id === mt.loadedId);
+      const ok = await openModal({ title: 'Salva la misura', okText: 'Salva',
+        bodyHtml: `<label class="field-label" for="mtSaveName">Nome</label><input id="mtSaveName" class="custom-input" maxlength="60" value="${escapeHtml(old ? old.name : mtDefaultName())}">
+          <p class="small" style="color:var(--muted);margin-top:8px">${mtFmtM(mtTotal())} m · cavo consigliato ${mtFmtM(mtCable(mtTotal()))} m. Resta su questo telefono.</p>`,
+        onOpen: () => { const i = $('mtSaveName'); i.focus(); i.select(); } });
+      if (!ok) return;
+      const name = ($('mtSaveName') ? $('mtSaveName').value : '').trim() || mtDefaultName();
+      if (mt.rec && !mt.paused) mtStartPause();   // si ferma la registrazione
+      const snap = mtSnapshot(name);
+      const list = mtLoadSaved().filter(x => x.id !== snap.id); list.unshift(snap);
+      if (!mtStoreSaved(list.slice(0, 80))) return;
+      mt.loadedId = snap.id; mtPersist();
+      toast(`Misura salvata: ${name}.`, 'success');
+      mtRender(true);
+    }
+    function mtGpx(m) {
+      const x = v => String(v ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
+      const wpts = (m.mode === 'map' ? m.pts.map((p, i) => ({ ...p, label: p.label || `Punto ${i + 1}` })) : m.marks.map((p, i) => ({ ...p, label: p.label || `Punto ${i + 1}` })))
+        .map(p => `  <wpt lat="${p.lat}" lon="${p.lng}"><name>${x(p.label)}</name></wpt>`).join('\n');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Fiber Tools" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${x(m.name)}</name><time>${new Date(m.at).toISOString()}</time></metadata>\n${wpts}\n  <trk><name>${x(m.name)} (${m.dist} m)</name><trkseg>\n${m.pts.map(p => `    <trkpt lat="${p.lat}" lon="${p.lng}"/>`).join('\n')}\n  </trkseg></trk>\n</gpx>\n`;
+    }
+    function mtKml(m) {
+      const stops = m.mode === 'map' ? m.pts.map((p, i) => ({ ...p, label: p.label || `Punto ${i + 1}` })) : m.marks.map((p, i) => ({ ...p, label: p.label || `Punto ${i + 1}` }));
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${kmlEsc(m.name)}</name>
+<Style id="l"><LineStyle><color>ff1673f9</color><width>5</width></LineStyle></Style>
+<Placemark><name>${kmlEsc(m.name)} (${m.dist} m)</name><styleUrl>#l</styleUrl><LineString><tessellate>1</tessellate><coordinates>${m.pts.map(p => `${p.lng},${p.lat},0`).join(' ')}</coordinates></LineString></Placemark>
+${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`).join('\n')}
+</Document></kml>\n`;
+    }
+    function mtText(m) {
+      const a = m.pts[0], b = m.pts[m.pts.length - 1];
+      const stops = m.mode === 'map' ? m.pts.map((p, i) => ({ label: p.label || `Punto ${i + 1}` })).map((s, i) => ({ ...s, at: mtCum(m.pts)[i] })) : m.marks.map((p, i) => ({ label: p.label || `Punto ${i + 1}`, at: p.at }));
+      const pct = m.pct ?? mt.set.pct, fix = m.fix ?? mt.set.fix;
+      const cable = Math.ceil((m.dist * (1 + (+pct || 0) / 100) + (+fix || 0)) / 5) * 5;
+      return [`📏 ${m.name}`, `Lunghezza misurata: ${mtFmtM(m.dist)} m${m.mode === 'walk' ? ' (a piedi)' : ' (sulla mappa)'}`,
+        `Cavo consigliato: ${mtFmtM(cable)} m (scorta ${pct}%${+fix ? ` + ${fix} m` : ''})`,
+        ...(stops.length ? ['', 'Punti:', ...stops.map(s => `• ${s.label}: ${mtFmtM(s.at)} m`)] : []),
+        '', `Partenza: https://maps.google.com/?q=${a.lat},${a.lng}`, `Arrivo: https://maps.google.com/?q=${b.lat},${b.lng}`, '', '— Fiber Tools'].join('\n');
+    }
+    async function mtShareMeasure(m) {
+      if (!m || m.pts.length < 2) { toast('Niente da inviare: misura prima una tratta.', 'info'); return; }
+      const safe = m.name.normalize('NFD').replace(/[^\w-]+/g, '_').slice(0, 40) || 'tratta';
+      let choice = null;
+      $('modalOk').hidden = true;
+      await openModal({ title: 'Invia la misura', okText: 'Chiudi', cancelText: 'Chiudi',
+        bodyHtml: `<p class="small" style="color:var(--muted);margin-bottom:10px">${escapeHtml(m.name)} · ${mtFmtM(m.dist)} m</p>
+          <div style="display:grid;gap:8px">
+            <button type="button" class="btn-action" data-mts="text" style="margin:0"><svg><use href="#i-share"/></svg> Testo con lunghezza e punti (WhatsApp…)</button>
+            <button type="button" class="btn-action" data-mts="kml" style="margin:0;background:linear-gradient(135deg,#0d9488,#14b8a6)"><svg><use href="#i-map"/></svg> File KML (Google Earth / My Maps)</button>
+            <button type="button" class="btn-action" data-mts="gpx" style="margin:0;background:linear-gradient(135deg,#475569,#64748b)"><svg><use href="#i-download"/></svg> File GPX (navigatori e app GPS)</button>
+          </div>`,
+        onOpen: () => $('modalBody').querySelectorAll('[data-mts]').forEach(b => b.addEventListener('click', () => { choice = b.dataset.mts; closeModal(true); })) });
+      $('modalOk').hidden = false;
+      if (choice === 'text') {
+        const t = mtText(m);
+        if (navigator.share) { try { await navigator.share({ title: m.name, text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        copyText(t).then(ok => toast(ok ? 'Testo copiato: incollalo dove vuoi.' : 'Copia non riuscita.', ok ? 'success' : 'error'));
+      } else if (choice === 'kml' || choice === 'gpx') {
+        const blob = new Blob([choice === 'kml' ? mtKml(m) : mtGpx(m)], { type: choice === 'kml' ? 'application/vnd.google-earth.kml+xml' : 'application/gpx+xml' });
+        const file = new File([blob], `${safe}.${choice}`, { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: m.name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        downloadBlob(file, file.name); toast(`File ${choice.toUpperCase()} scaricato.`, 'success');
+      }
+    }
+    async function mtOpenSaved(id) {
+      const m = mtLoadSaved().find(x => x.id === id); if (!m) return;
+      if (mt.pts.length && !mt.loadedId && !await mtReset(true)) return;
+      clearInterval(mt.timer);
+      Object.assign(mt, { mode: m.mode === 'map' ? 'map' : 'walk', pts: m.pts.map(p => ({ ...p })), marks: (m.marks || []).map(x => ({ ...x })), elapsed: m.time || 0,
+        rec: false, paused: m.mode !== 'map', started: true, loadedId: m.id, follow: false });
+      window.__mtRec = false; updateWakeLock();
+      mtPersist(); mtDraw(); mtRender(true);
+      if (mt.map && mt.pts.length) mt.map.fitBounds(L.latLngBounds(mt.pts.map(p => [p.lat, p.lng])).pad(0.2));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---- disegno della schermata ---- */
+    function mtRender(full = true) {
+      if (!$('metroScreen')) return;
+      const d = mtTotal(), walk = mt.mode === 'walk';
+      $('mtDist').textContent = d >= 10000 ? (d / 1000).toLocaleString('it-IT', { maximumFractionDigits: 2 }) : mtFmtM(d);
+      $('mtUnit').textContent = d >= 10000 ? 'km' : 'metri';
+      const recNow = walk && mt.rec && !mt.paused;
+      const sub = walk
+        ? (recNow ? `<span class="mt-rec"></span>In registrazione · ${mtFmtT(mtElapsed())}${mt.marks.length ? ` · ${mt.marks.length} punti` : ''}`
+          : mt.started ? `In pausa · ${mtFmtT(mtElapsed())}${mt.marks.length ? ` · ${mt.marks.length} punti` : ''}` : 'Tocca Avvia e cammina lungo la tratta')
+        : (mt.pts.length ? `${mt.pts.length} punti · ${Math.max(0, mt.pts.length - 1)} tratti` : 'Tocca la mappa per mettere i punti');
+      $('mtSub').innerHTML = sub + (mt.loadedId ? ' · <b>salvata</b>' : '');
+      $('mtCable').textContent = d > 0 ? `Cavo consigliato: ${mtFmtM(mtCable(d))} m` : '';
+      const td = $('mtTileDesc');
+      if (td) td.textContent = recNow ? `● In registrazione: ${mtFmtM(d)} m` : 'Misura una tratta camminando o toccando la mappa, con la scorta del cavo';
+      if (!full) return;
+      document.querySelectorAll('#mtTabs [data-mtmode]').forEach(b => b.classList.toggle('on', b.dataset.mtmode === mt.mode));
+      $('mtCtrlWalk').hidden = !walk; $('mtCtrlMap').hidden = walk;
+      const sb = $('mtStart');
+      sb.className = 'btn-action ' + (recNow ? 'amber' : 'green');
+      sb.querySelector('span').textContent = recNow ? 'Pausa' : mt.started && mt.pts.length ? 'Riprendi' : 'Avvia';
+      $('mtMark').disabled = !recNow;
+      $('mtUndo').disabled = !mt.pts.length;
+      $('mtHint').textContent = walk
+        ? 'Tieni l’app aperta e lo schermo acceso mentre cammini: con lo schermo spento il telefono ferma il GPS. Con “Segna punto” fissi pozzetti, pali e PFS lungo la strada.'
+        : 'Tocca la mappa per aggiungere i punti; toccando un PFS il punto si aggancia al PFS. Avvicina la mappa per vedere i PFS.';
+      const stops = mtStops();
+      $('mtPtsCard').hidden = !stops.length; $('mtPtsN').textContent = stops.length;
+      $('mtPts').innerHTML = stops.map((s, k) => {
+        const prev = k ? s.at - stops[k - 1].at : 0;
+        return `<div class="mt-li"><span class="mt-n" style="${k === 0 && !walk ? 'background:#16a34a' : ''}">${k + 1}</span>
+          <span class="mt-t" data-mtgo="${s.i}"><b>${escapeHtml(s.label)}</b><small>a ${mtFmtM(s.at)} m${k ? ` · +${mtFmtM(prev)} m dal precedente` : walk ? '' : ' · partenza'}</small></span>
+          <button type="button" class="btn-xs" data-mtren="${s.i}" title="Nome"><svg><use href="#i-edit"/></svg></button>
+          <button type="button" class="btn-xs danger" data-mtdel="${s.i}" title="Elimina">✕</button></div>`;
+      }).join('');
+      const saved = mtLoadSaved();
+      $('mtSavedN').textContent = saved.length;
+      $('mtSaved').innerHTML = saved.length ? saved.map(m => `<div class="mt-li"><span class="mt-n" style="background:${m.mode === 'map' ? '#0d9488' : '#f97316'}">${m.mode === 'map' ? 'M' : 'P'}</span>
+          <span class="mt-t" data-mtopen="${m.id}"><b>${escapeHtml(m.name)}</b><small>${mtFmtM(m.dist)} m · ${new Date(m.at).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' })}${m.id === mt.loadedId ? ' · aperta' : ''}</small></span>
+          <button type="button" class="btn-xs" data-mtsh="${m.id}" title="Invia"><svg><use href="#i-share"/></svg></button>
+          <button type="button" class="btn-xs danger" data-mtrm="${m.id}" title="Elimina">✕</button></div>`).join('')
+        : '<div class="empty-state">Le misure che salvi restano su questo telefono.</div>';
+    }
+
+    function mtOpen() {
+      $('mtPct').value = mt.set.pct; $('mtFix').value = mt.set.fix;
+      mtRender(true);
+      mtWatchStart();
+      mtEnsureMap().then(L => { if (!L) return; mtDraw(); mtDrawMe(); mtDrawPfs(); });
+    }
+    /** Uscendo dalla schermata il GPS resta acceso solo se si sta registrando. */
+    function mtLeave() {
+      if (!(mt.rec && !mt.paused)) { mtWatchStop(); mt.fix = null; if (mt.me) { mt.me.remove(); mt.meAcc.remove(); mt.me = mt.meAcc = null; } $('mtGps').textContent = ''; }
+    }
+    function initMetro() {
+      $('mtTabs').addEventListener('click', e => { const b = e.target.closest('[data-mtmode]'); if (b) mtSetMode(b.dataset.mtmode); });
+      $('mtStart').addEventListener('click', mtStartPause);
+      $('mtMark').addEventListener('click', mtMark);
+      $('mtUndo').addEventListener('click', mtUndo);
+      $('mtHere').addEventListener('click', mtHere);
+      $('mtNew').addEventListener('click', () => mtReset(true));
+      $('mtSave').addEventListener('click', mtSave);
+      $('mtShare').addEventListener('click', () => mtShareMeasure(mt.pts.length > 1 ? mtSnapshot(mt.loadedId ? (mtLoadSaved().find(x => x.id === mt.loadedId) || {}).name || mtDefaultName() : mtDefaultName()) : null));
+      const setNum = () => {
+        mt.set.pct = Math.max(0, Math.min(200, Math.round(+$('mtPct').value || 0)));
+        mt.set.fix = Math.max(0, Math.min(9999, Math.round(+$('mtFix').value || 0)));
+        lsSet(MT_SET_KEY, JSON.stringify(mt.set)); mtRender(false);
+      };
+      $('mtPct').addEventListener('input', setNum); $('mtFix').addEventListener('input', setNum);
+      $('mtPts').addEventListener('click', async e => {
+        const r = e.target.closest('[data-mtren]'); if (r) { mtRename(+r.dataset.mtren); return; }
+        const d = e.target.closest('[data-mtdel]'); if (d) { if (await confirmInline(d, 'Eliminare il punto?')) mtDelStop(+d.dataset.mtdel); return; }
+        const g = e.target.closest('[data-mtgo]');
+        if (g && mt.map) { const arr = mt.mode === 'map' ? mt.pts : mt.marks, p = arr[+g.dataset.mtgo]; if (p) { mt.follow = false; mt.map.setView([p.lat, p.lng], Math.max(mt.map.getZoom(), 18)); document.getElementById('mtMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+      });
+      $('mtSaved').addEventListener('click', async e => {
+        const o = e.target.closest('[data-mtopen]'); if (o) { mtOpenSaved(o.dataset.mtopen); return; }
+        const sh = e.target.closest('[data-mtsh]'); if (sh) { mtShareMeasure(mtLoadSaved().find(x => x.id === sh.dataset.mtsh)); return; }
+        const rm = e.target.closest('[data-mtrm]');
+        if (rm) { if (!await confirmInline(rm, 'Eliminare la misura salvata?')) return; mtStoreSaved(mtLoadSaved().filter(x => x.id !== rm.dataset.mtrm)); if (mt.loadedId === rm.dataset.mtrm) { mt.loadedId = null; mtPersist(); } mtRender(true); }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!(mt.rec && !mt.paused)) return;
+        if (document.hidden) mt.hiddenAt = Date.now();
+        else if (mt.hiddenAt && Date.now() - mt.hiddenAt > 20000) { toast('Con lo schermo spento il GPS si è fermato: la tratta riprende da qui in linea retta.', 'info', 5000); mt.hiddenAt = 0; }
+      });
+      window.addEventListener('beforeunload', () => { if (mt.pts.length) mtPersist(); });
     }
 
     /* ================= SCHEMA DI GIUNZIONE (più cavi N− / N+) ================= */
@@ -9191,9 +10056,10 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-11-29a';
+    const NEWS_ID = '2026-12-08a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 11 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
       { c: '#16a34a', i: 'i-check', t: 'Verificato, preferiti e pieno sole', d: 'Nella scheda di un PFS o CNO tocca “Verificato” quando sei sul posto e la posizione è giusta: tutti vedranno il bollino verde. Con la stellina aggiungi i PFS ai preferiti: li ritrovi in “I miei PFS” sotto la ricerca, insieme agli ultimi aperti. In Impostazioni c’è la modalità pieno sole, con il massimo contrasto per leggere all’aperto.' },
       { c: '#8e44ec', i: 'i-mic', t: 'Gemini in tutta l’app', d: 'Tocca il tasto viola Gemini accanto alla ricerca e parla: apri schede, avvia Naviga, chiedi il colore di una fibra, cerca «i PFS vicino a me senza ribattiture» o «cosa ho fatto ieri». In Ribattitura detti PFS, splitter, permute e ID e Gemini scrive e ripete le cifre; prima di salvare ti avvisa di ottici saltati o ID ripetuti. Con «Da foto» fotografi il foglio e i 16 ottici si compilano da soli. Si collega in un minuto con una chiave gratuita di Google, che resta solo sul tuo telefono.' },
       { c: '#dc2626', i: 'i-bell', t: 'Link, note e notifiche', d: 'Nella scheda di un PFS tocca “Link” per mandarlo su WhatsApp: chi lo apre arriva dritto alla scheda (serve l’account). Sotto trovi le “Note dei colleghi”: chiavi, accessi, attenzioni, con nome e data. In Impostazioni → Notifiche sul telefono attiva gli avvisi: correzioni approvate e nuove note sui PFS dove hai scritto, anche ad app chiusa (su iPhone serve l’app aggiunta alla schermata Home).' },
@@ -9339,6 +10205,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       loadScriptVersion();
       initV3();
       initGeoCam();
+      initMetro();
       initStats();
       initSplice();
       initRibAutocomplete();

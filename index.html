@@ -951,6 +951,41 @@
     .gc-opt { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; font-weight: 700; }
     .gc-opt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; margin-top: 1px; }
     .gc-opt small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; margin-top: 2px; }
+    html.i18n-wait body { visibility: hidden; }
+    /* ---------- Guida a voce dello schema di giunzione ---------- */
+    .sjv { position: fixed; inset: 0; z-index: 96; background: var(--bg); color: var(--text); display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); animation: fadeIn .2s var(--ease); }
+    .sjv[hidden] { display: none; }
+    .sjv-top { display: flex; align-items: center; gap: 10px; }
+    .sjv-top b { font-size: 1.05rem; flex: 1; }
+    .sjv-top .scan-round { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .sjv-count { font-weight: 800; font-variant-numeric: tabular-nums; background: var(--primary-soft); color: var(--primary-ink); padding: 6px 12px; border-radius: 999px; }
+    .sjv-bar { height: 6px; border-radius: 6px; background: var(--border); margin: 12px 0; overflow: hidden; }
+    .sjv-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-2)); transition: width .3s var(--ease); }
+    .sjv-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; cursor: pointer; user-select: none; }
+    .sjv-cable { text-align: center; font-weight: 800; font-size: .95rem; color: var(--muted); }
+    .sjv-cable b { color: var(--text); }
+    .sjv-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+    .sjv-side { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 10px; text-align: center; box-shadow: var(--shadow); }
+    .sjv-side small { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+    .sjv-side .sj-dot { width: 64px; height: 64px; margin: 10px auto; border-width: 2px; }
+    .sjv-side b { display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.15; word-break: break-word; }
+    .sjv-side span { display: block; font-size: .95rem; font-weight: 700; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .sjv-arrow { font-size: 1.8rem; color: var(--muted); }
+    .sjv-next { text-align: center; font-size: .82rem; font-weight: 700; color: var(--muted); min-height: 1.2em; }
+    .sjv-btns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 10px; }
+    .sjv-btns button { font: inherit; font-weight: 800; font-size: 1rem; padding: 18px 8px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .sjv-btns button.main { background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: 0; font-size: 1.1rem; }
+    .sjv-btns button:active { transform: scale(.97); }
+    .sjv-opts { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .sjv-mic { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: .85rem; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .sjv-mic svg { width: 16px; height: 16px; }
+    .sjv-mic.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .sjv-mic.on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: gcPulse 1s infinite; }
+    .sjv-rate { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); margin-left: auto; }
+    .sjv-rate input { width: 96px; accent-color: var(--primary); }
+    .sjv-hint { font-size: .76rem; font-weight: 600; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .sjv-heard { font-size: .76rem; font-weight: 800; color: var(--primary); min-height: 1em; margin-top: 4px; }
+    .sjv-done { text-align: center; font-size: 1.3rem; font-weight: 800; color: var(--success); }
     .geocam:not([hidden]) ~ .toast-wrap { bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 64px); }
     .gc-sheet-box { max-height: 88vh; overflow-y: auto; }
     .gc-quick { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
@@ -1024,6 +1059,17 @@
     .mt-lbl::before { display: none; }
     .mt-seglbl { background: rgba(15,23,42,.8); color: #fff; border: 0; font-weight: 800; font-size: 10.5px; padding: 1px 5px; border-radius: 5px; box-shadow: none; }
     .mt-seglbl::before { display: none; }
+    .mt-otdr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mt-otdr label { font-size: .74rem; font-weight: 800; color: var(--muted); display: grid; gap: 4px; }
+    .mt-otdr .custom-input, .mt-otdr .custom-select { padding: 10px 12px; font-size: 16px; }
+    .mt-otdr-res { margin-top: 10px; }
+    .mt-otdr-res:empty { display: none; }
+    .mt-otdr-box { background: color-mix(in srgb, #dc2626 10%, var(--card)); border: 1px solid color-mix(in srgb, #dc2626 35%, var(--border)); border-radius: 14px; padding: 12px; }
+    .mt-otdr-box b { display: block; font-size: 1.05rem; }
+    .mt-otdr-box small { display: block; color: var(--muted); font-weight: 700; font-size: .78rem; margin-top: 3px; line-height: 1.4; }
+    .mt-otdr-box .gcv-btns { margin-top: 10px; }
+    .mt-otdr-box.warn { background: color-mix(in srgb, #f59e0b 12%, var(--card)); border-color: color-mix(in srgb, #f59e0b 40%, var(--border)); }
+    .mt-fault { width: 26px; height: 26px; border-radius: 50%; background: #dc2626; color: #fff; display: grid; place-items: center; font-size: 15px; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(220,38,38,.35), 0 2px 6px rgba(0,0,0,.4); }
 
     /* Con una finestra aperta le notifiche vanno in alto, per non coprirne il contenuto */
     body:has(#modal:not([hidden])) .toast-wrap { bottom: auto; top: max(16px, env(safe-area-inset-top)); }
@@ -2081,6 +2127,7 @@
 
       <div id="sjResult" hidden>
         <div class="section-title sj-sec"><span id="sjResTitle">Schema di giunzione</span><span class="sj-count" id="sjCount"></span></div>
+        <button type="button" class="btn-action green" id="sjVoiceBtn"><svg><use href="#i-mic"/></svg> Guida a voce: giunta a mani libere</button>
         <div id="sjCables"></div>
         <div class="grid-2 sj-actions">
           <button class="btn-secondary" type="button" id="sjCopyBtn"><svg><use href="#i-copy"/></svg> Copia testo</button>
@@ -2245,6 +2292,17 @@
           <label>Metri in più<input type="number" id="mtFix" class="custom-input" min="0" max="9999" step="1" inputmode="numeric"></label>
         </div>
         <small class="mt-note">Es. 10% di scorta + 20 m per risalite e ricchezze nei pozzetti. Il risultato è arrotondato ai 5 m.</small>
+      </div>
+      <div class="controls-card" id="mtOtdrCard">
+        <div class="ps-sec-t">Trova il guasto dall’OTDR</div>
+        <div class="mt-otdr">
+          <label>Distanza OTDR (m)<input type="number" id="mtOtdrD" class="custom-input" min="0" step="0.1" inputmode="decimal" placeholder="es. 312"></label>
+          <label>Misurata da<select id="mtOtdrFrom" class="custom-select"><option value="start">Partenza</option><option value="end">Arrivo</option></select></label>
+          <label>Eccesso fibra %<input type="number" id="mtOtdrEcc" class="custom-input" min="0" max="30" step="0.5" inputmode="decimal"></label>
+          <label>Scorte nella tratta (m)<input type="number" id="mtOtdrSl" class="custom-input" min="0" max="5000" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="mt-otdr-res" id="mtOtdrRes"></div>
+        <small class="mt-note">L’OTDR misura la fibra, che è più lunga della strada: elica nel tubetto (di solito 1–3%) e ricchezze arrotolate nei pozzetti. Il punto è una stima: controlla i pozzetti e le giunzioni vicine. Usa la tratta aperta qui sopra; per un’altra tratta aprila da “Misure salvate”.</small>
       </div>
       <div class="mt-actions">
         <button type="button" class="btn-action" id="mtSave"><svg><use href="#i-save"/></svg> Salva</button>
@@ -2615,6 +2673,36 @@
     </div>
   </div>
 
+  <!-- Guida a voce dello schema di giunzione -->
+  <div class="sjv" id="sjVoice" hidden>
+    <div class="sjv-top">
+      <button type="button" class="scan-round" id="sjvClose" aria-label="Chiudi"><svg><use href="#i-x"/></svg></button>
+      <b>Guida a voce</b>
+      <span class="sjv-count" id="sjvCount">1 / 1</span>
+    </div>
+    <div class="sjv-bar"><i id="sjvBar"></i></div>
+    <div class="sjv-main" id="sjvMain">
+      <div class="sjv-cable" id="sjvCable"></div>
+      <div class="sjv-pair">
+        <div class="sjv-side"><small>N−</small><div id="sjvLdot"></div><b id="sjvL"></b><span id="sjvLsub"></span></div>
+        <div class="sjv-arrow">⇄</div>
+        <div class="sjv-side"><small>N+</small><div id="sjvRdot"></div><b id="sjvR"></b><span id="sjvRsub"></span></div>
+      </div>
+      <div class="sjv-next" id="sjvNext"></div>
+    </div>
+    <div class="sjv-btns">
+      <button type="button" id="sjvPrev">◀ Indietro</button>
+      <button type="button" id="sjvRep">Ripeti</button>
+      <button type="button" id="sjvNextBtn" class="main">Avanti ▶</button>
+    </div>
+    <div class="sjv-opts">
+      <button type="button" class="sjv-mic" id="sjvMic"><svg><use href="#i-mic"/></svg> <span>Comandi vocali</span></button>
+      <label class="sjv-rate">Velocità <input type="range" id="sjvRate" min="0.7" max="1.5" step="0.1"></label>
+    </div>
+    <div class="sjv-heard" id="sjvHeard"></div>
+    <p class="sjv-hint" id="sjvHint"></p>
+  </div>
+
   <!-- Contenuto per stampa / PDF -->
   <div id="printArea" aria-hidden="true"></div>
 
@@ -2876,7 +2964,7 @@
     let wakeLock = null;
     async function updateWakeLock() {
       const active = document.querySelector('.screen.active');
-      const want = 'wakeLock' in navigator && document.visibilityState === 'visible' && (((wakeWanted() || window.__gemLive) && active && (WAKE_SCREENS.includes(active.id) || window.__gemLive)) || window.__mtRec);
+      const want = 'wakeLock' in navigator && document.visibilityState === 'visible' && (((wakeWanted() || window.__gemLive) && active && (WAKE_SCREENS.includes(active.id) || window.__gemLive)) || window.__mtRec || window.__sjvOn);
       try {
         if (want && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; showWakePill(); }); }
         else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
@@ -2935,6 +3023,7 @@
       if (!$('scanner').hidden) { closeScanner(true); return; }
       if (!$('geocam').hidden) { if (!$('gcReview').hidden || !$('gcSheet').hidden || !$('gcPick').hidden || !$('gcArch').hidden) { if (!$('gcArch').hidden && gcArchOneOpen()) gcArchGrid(); else { $('gcReview').hidden = true; gcCloseSheet(); $('gcPick').hidden = true; gcArchClose(); } history.pushState({ ...(history.state || {}), geocam: true }, '', location.hash); return; } closeGeoCam(true); return; }
       if (!$('bcFull').hidden) { closeBarcodeFull(true); return; }
+      if (!$('sjVoice').hidden) { sjvClose(true); return; }
       if (st && st.screen) openScreen(st.screen, st.title, st.subtitle, true);
       else goHome(true);
     });
@@ -3747,6 +3836,169 @@
 
     const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+    /* =====================================================================
+       LINGUA DELL'APP: italiano di base, traduzioni fatte con l'IA (file i18n/xx.json)
+       Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
+       I dati (PFS, nomi, note) restano come sono.
+       ===================================================================== */
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'f47b42bc';
+    const LANGS = {
+      it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
+      en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
+      ro: { n: 'Română', f: '🇷🇴', tts: 'ro-RO', loc: 'ro-RO' },
+      sq: { n: 'Shqip', f: '🇦🇱', tts: 'sq-AL', loc: 'sq-AL' },
+      es: { n: 'Español', f: '🇪🇸', tts: 'es-ES', loc: 'es-ES' }
+    };
+    let LANG = (() => { const l = lsGet(LANG_KEY, 'it'); return LANGS[l] ? l : 'it'; })();
+    const I18 = { exact: new Map(), tpls: [], memo: new Map(), on: false };
+    const i18Esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    function i18Use(dict) {
+      I18.exact = new Map(); I18.tpls = []; I18.memo = new Map();
+      for (const [k, v] of Object.entries(dict || {})) {
+        if (k.startsWith('__') || typeof v !== 'string' || !v) continue;
+        if (/\{\d+\}/.test(k)) {
+          const parts = k.split(/(\{\d+\})/);
+          const lits = parts.filter((p, i) => i % 2 === 0), key = lits.reduce((a, b) => b.trim().length > a.length ? b.trim() : a, '');
+          if (!key) continue;
+          const len = lits.join('').trim().length;
+          I18.tpls.push({ re: new RegExp('^' + parts.map((p, i) => i % 2 ? '([\\s\\S]*?)' : i18Esc(p)).join('') + '$'), v, key, len, weak: len < 12 });
+        } else I18.exact.set(k, v);
+      }
+      I18.tpls.sort((a, b) => b.len - a.len);
+      I18.on = LANG !== 'it' && I18.exact.size > 0;
+    }
+    /** Traduce una frase italiana; null se non la conosce. */
+    function i18Lookup(s, depth = 0) {
+      if (!I18.on || !s) return null;
+      const t = s.replace(/\s+/g, ' ').trim();
+      if (!t) return null;
+      if (I18.memo.has(t)) return I18.memo.get(t);
+      let r = I18.exact.get(t) ?? null;
+      if (r == null && depth < 2) {
+        for (const tp of I18.tpls) {
+          if (!t.includes(tp.key)) continue;
+          const m = tp.re.exec(t); if (!m) continue;
+          // frasi corte tipo «Punto {0}»: il valore deve essere un dato (numero, codice), non altre parole italiane
+          if (tp.weak && m.slice(1).some(x => /[a-zà-ù]{3,}/.test(x))) continue;
+          const vals = m.slice(1).map(x => i18Lookup(x, depth + 1) ?? x);
+          r = tp.v.replace(/\{(\d+)\}/g, (_, d) => vals[d] ?? ''); break;
+        }
+      }
+      if (r == null && /^[A-ZÀ-Ü][A-ZÀ-Ü' ]*[A-ZÀ-Ü]$/.test(t)) {   // colori in maiuscolo: parola per parola (ROSSO TACCHETTATO…)
+        const w = t.split(' ').map(x => I18.exact.get(x));
+        if (w.every(Boolean)) r = w.join(' ');
+      }
+      if (I18.memo.size > 6000) I18.memo.clear();
+      I18.memo.set(t, r);
+      return r;
+    }
+    /** Per il codice: T('Testo') e Tf('Fibra {0}, tubetto {1}', 13, 2). */
+    const T = s => (I18.on && i18Lookup(s)) || s;
+    const Tf = (s, ...a) => T(s).replace(/\{(\d+)\}/g, (_, d) => a[d] ?? '');
+    const LOC = () => LANGS[LANG].loc;
+
+    const i18Done = new WeakMap();
+    const I18_SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'svg', 'SVG', 'NOSCRIPT']);
+    const I18_NOTREE = new Set(['SCRIPT', 'STYLE', 'svg', 'SVG', 'NOSCRIPT']);
+    function i18Text(n) {
+      const cur = n.data, prev = i18Done.get(n);
+      if (prev === cur) return;
+      if (!/[A-Za-zÀ-ÿ]{2}/.test(cur)) return;
+      const p = n.parentNode;
+      if (!p || I18_SKIP.has(p.nodeName) || (p.closest && p.closest('[data-noi18n],[contenteditable="true"]'))) return;
+      const r = i18Lookup(cur);
+      if (r == null || r === cur.trim()) return;
+      const out = cur.match(/^\s*/)[0] + r + cur.match(/\s*$/)[0];
+      i18Done.set(n, out); n.data = out;
+    }
+    function i18Attrs(el) {
+      if (!el.getAttribute || (el.closest && el.closest('[data-noi18n]'))) return;
+      for (const a of ['placeholder', 'title', 'aria-label']) {
+        const v = el.getAttribute(a); if (!v) continue;
+        const r = i18Lookup(v); if (r != null && r !== v) el.setAttribute(a, r);
+      }
+    }
+    function i18Tree(root) {
+      if (!root) return;
+      if (root.nodeType === 3) { i18Text(root); return; }
+      if (root.nodeType !== 1 && root.nodeType !== 11) return;
+      if (root.nodeType === 1) { if (I18_NOTREE.has(root.nodeName)) return; i18Attrs(root); }
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+        acceptNode: n => n.nodeType === 1 && (I18_NOTREE.has(n.nodeName) || n.hasAttribute('data-noi18n')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      });
+      let n; while ((n = w.nextNode())) { if (n.nodeType === 3) i18Text(n); else i18Attrs(n); }
+    }
+    let i18Obs = null;
+    function i18Start() {
+      if (!I18.on || i18Obs) return;
+      document.documentElement.lang = LANG;
+      i18Tree(document.body);
+      i18Obs = new MutationObserver(list => {
+        for (const m of list) {
+          if (m.type === 'characterData') i18Text(m.target);
+          else if (m.type === 'attributes') i18Attrs(m.target);
+          else m.addedNodes.forEach(i18Tree);
+        }
+      });
+      i18Obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+    }
+    const i18CacheKey = l => 'fiber_tools_i18n_' + l;
+    async function i18Fetch(l) {
+      const r = await fetch(`i18n/${l}.json?v=${I18N_VER}`, { cache: 'no-cache' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const d = await r.json();
+      try { localStorage.setItem(i18CacheKey(l), JSON.stringify({ v: I18N_VER, d })); } catch (e) {}
+      return d;
+    }
+    /** All'avvio: dizionario dal telefono (subito, senza sfarfallio) o dalla rete. */
+    function i18Boot() {
+      if (LANG === 'it') return;
+      let c = null; try { c = JSON.parse(localStorage.getItem(i18CacheKey(LANG)) || 'null'); } catch (e) {}
+      if (c && c.d) { i18Use(c.d); i18Start(); }
+      if (!c || c.v !== I18N_VER) {
+        const fresh = !c;
+        if (fresh) document.documentElement.classList.add('i18n-wait');
+        i18Fetch(LANG).then(d => { if (fresh || !I18.on) { i18Use(d); i18Start(); } else { i18Use(d); i18Tree(document.body); } })
+          .catch(() => {}).finally(() => document.documentElement.classList.remove('i18n-wait'));
+        if (fresh) setTimeout(() => document.documentElement.classList.remove('i18n-wait'), 3000);
+      }
+    }
+    /** Cambio lingua: scarica il dizionario e riapre l'app già tradotta. */
+    async function setLanguage(l) {
+      if (!LANGS[l] || l === LANG) return;
+      if (l !== 'it') {
+        try { await i18Fetch(l); }
+        catch (e) { toast('Serve la connessione per scaricare la lingua la prima volta.', 'error', 4000); return false; }
+      }
+      lsSet(LANG_KEY, l); lsSet('fiber_tools_lang_notice', l === 'it' ? '' : '1');
+      location.reload();
+      return true;
+    }
+    /** Avviso una tantum dopo il cambio lingua. */
+    function i18Notice() {
+      if (LANG === 'it' || lsGet('fiber_tools_lang_notice', '') !== '1') return;
+      lsSet('fiber_tools_lang_notice', '');
+      setTimeout(() => openModal({ title: `${LANGS[LANG].f} ${LANGS[LANG].n}`, okText: 'OK', cancelText: 'Impostazioni',
+        bodyHtml: `<p>${escapeHtml(T('L’app è stata tradotta dall’italiano con l’intelligenza artificiale: qualche frase potrebbe essere imprecisa. In caso di dubbio vale il testo italiano.'))}</p>
+          <p class="small" style="color:var(--muted);margin-top:8px">${escapeHtml(T('Puoi cambiare lingua quando vuoi da Impostazioni → Lingua.'))}</p>` })
+        .then(ok => { if (ok === false) openSettings(); }), 300);
+    }
+    /** Primo avvio con il telefono in un'altra lingua: propone la traduzione. */
+    function i18Suggest() {
+      if (LANG !== 'it' || lsGet(LANG_KEY, null) !== null || lsGet('fiber_tools_lang_asked', '') === '1') return;
+      const nav = (navigator.languages || [navigator.language || '']).map(x => String(x).slice(0, 2).toLowerCase());
+      const l = nav.find(x => x !== 'it' && LANGS[x]);
+      if (!l || nav[0] === 'it') return;
+      lsSet('fiber_tools_lang_asked', '1');
+      const ask = { en: 'Use the app in English?', ro: 'Folosești aplicația în română?', sq: 'Ta përdorësh aplikacionin në shqip?', es: '¿Usar la app en español?' }[l];
+      setTimeout(async () => {
+        const ok = await openModal({ title: `${LANGS[l].f} ${LANGS[l].n}`, okText: LANGS[l].n, cancelText: 'Italiano',
+          bodyHtml: `<p data-noi18n><b>${escapeHtml(ask)}</b></p><p class="small" style="color:var(--muted);margin-top:8px">L’app è in italiano. La traduzione è fatta con l’intelligenza artificiale e si cambia da Impostazioni → Lingua.</p>` });
+        if (ok) setLanguage(l);
+      }, 300);
+    }
+    i18Boot();
 
     /* ---------- Nome tecnico ---------- */
     function getTecnico() { return account ? String(account.nome || '').toUpperCase() : (lsGet(TECH_KEY, '') || '').trim(); }
@@ -4836,6 +5088,12 @@
         title: 'Impostazioni',
         bodyHtml: `
           <div class="field-group">
+            <span class="field-label">Lingua · Language</span>
+            <select id="setLang" class="custom-select" data-noi18n>${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${v.f} ${v.n}</option>`).join('')}</select>
+            <p class="small" style="color:var(--muted);margin:6px 0 0">${LANG === 'it' ? 'Le altre lingue sono tradotte dall’italiano con l’intelligenza artificiale: qualche frase potrebbe essere imprecisa.' : 'L’app è stata tradotta dall’italiano con l’intelligenza artificiale: qualche frase potrebbe essere imprecisa. In caso di dubbio vale il testo italiano.'}</p>
+          </div>
+          <hr>
+          <div class="field-group">
             <span class="field-label">Account</span>
             ${account ? accountCardHtml() : '<p class="small">Non hai effettuato l’accesso: puoi consultare tutto, ma per salvare serve un account approvato.</p>'}
             <button type="button" class="btn-secondary" id="setAccount" style="margin-top:6px"><svg><use href="#i-user"/></svg> ${account ? 'Il mio account' : 'Accedi o registrati'}</button>
@@ -4896,6 +5154,7 @@
           $('setBackup').addEventListener('click', downloadBackup);
           $('setRestore').addEventListener('click', () => $('setRestoreFile').click());
           $('setRestoreFile').addEventListener('change', e => { const f = e.target.files[0]; closeModal(false); restoreBackup(f); });
+          $('setLang').addEventListener('change', async e => { const sel = e.target; sel.disabled = true; if (await setLanguage(sel.value) === false) { sel.value = LANG; sel.disabled = false; } });
           $('setAccount').addEventListener('click', () => { closeModal(false); openAccount(); });
           $('setNews').addEventListener('click', () => { closeModal(false); setTimeout(openNews, 50); });
           $('setGuide').addEventListener('click', () => { closeModal(false); setTimeout(() => openOnboarding(true), 50); });
@@ -7082,7 +7341,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
         ws.onopen = () => ws.send(JSON.stringify({ setup: {
           model: 'models/' + GEM_MODEL,
           generationConfig: { responseModalities: ['AUDIO'], temperature: 0.4, speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
-          systemInstruction: { parts: [{ text: GEM_SYSTEM + (GEM2 ? GEM_SYSTEM_APP + `\nSezione aperta ora: ${curScreenName()}. Tecnico: ${getTecnico() || 'sconosciuto'}. Oggi è ${new Date().toLocaleDateString('it-IT')}.` : '') + `\nStato attuale del modulo di ribattitura: ${JSON.stringify(gemRunToolSync())}` }] },
+          systemInstruction: { parts: [{ text: GEM_SYSTEM + (GEM2 ? GEM_SYSTEM_APP + `\nSezione aperta ora: ${curScreenName()}. Tecnico: ${getTecnico() || 'sconosciuto'}. Oggi è ${new Date().toLocaleDateString('it-IT')}.` : '') + `\nStato attuale del modulo di ribattitura: ${JSON.stringify(gemRunToolSync())}` + (LANG !== 'it' ? `\nIMPORTANTE: il tecnico usa l'app in lingua ${LANGS[LANG].n}. Parla e rispondi sempre in ${LANGS[LANG].n}; codici PFS, permute e ID vanno scritti esattamente come li detta.` : '') }] },
           tools: [{ functionDeclarations: GEM2 ? GEM_TOOLS.concat(GEM_TOOLS_APP) : GEM_TOOLS }],
           inputAudioTranscription: {}, outputAudioTranscription: {},
           realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 700, prefixPaddingMs: 300 } }
@@ -8640,25 +8899,27 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (sec >= 60) { sec = 0; m++; } if (m >= 60) { m = 0; d++; }
       return `${d}°${String(m).padStart(2, '0')}'${sec.toFixed(1).padStart(4, '0')}" ${v >= 0 ? pos : neg}`;
     }
-    const GC_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+    const GC_DIRS_L = { it: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], ro: ['N', 'NE', 'E', 'SE', 'S', 'SV', 'V', 'NV'], sq: ['V', 'VL', 'L', 'JL', 'J', 'JP', 'P', 'VP'], es: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] };
+    const GC_DIRS = GC_DIRS_L[LANG] || GC_DIRS_L.it;
     const gcHeadingNow = () => gc.set.compass && gc.heading != null && Date.now() - gc.headAt < 4000 ? gc.heading : null;
     const gcDirTxt = h => `${Math.round(h) % 360}° ${GC_DIRS[Math.round(h / 45) % 8]}`;
     function gcStampInfo(now = new Date()) {
       const p = gc.pos, a = gc.addr;
       const lines = [];
-      const title = a && a.street ? a.street : a && a.city ? a.city : p ? (gc.addrErr === 'offline' ? 'Indirizzo non disponibile (offline)' : gc.addrErr ? 'Indirizzo non trovato' : 'Ricerca indirizzo…') : 'Posizione in attesa del GPS';
+      const title = a && a.street ? a.street : a && a.city ? a.city : T(p ? (gc.addrErr === 'offline' ? 'Indirizzo non disponibile (offline)' : gc.addrErr ? 'Indirizzo non trovato' : 'Ricerca indirizzo…') : 'Posizione in attesa del GPS');
       if (a) { if (a.cityLine) lines.push(a.cityLine); if (a.region) lines.push(a.region); }
-      if (p) lines.push(gc.set.fmt === 'dms' ? `${gcDmsStr(p.lat, 'N', 'S')}   ${gcDmsStr(p.lng, 'E', 'O')}   ±${Math.round(p.acc)} m`
-        : `Lat ${gcDec(p.lat, 'N', 'S')}   Long ${gcDec(p.lng, 'E', 'O')}   ±${Math.round(p.acc)} m`);
+      const D = GC_DIRS;
+      if (p) lines.push(gc.set.fmt === 'dms' ? `${gcDmsStr(p.lat, D[0], D[4])}   ${gcDmsStr(p.lng, D[2], D[6])}   ±${Math.round(p.acc)} m`
+        : `Lat ${gcDec(p.lat, D[0], D[4])}   Long ${gcDec(p.lng, D[2], D[6])}   ±${Math.round(p.acc)} m`);
       const head = gcHeadingNow();
-      const sub = [head != null ? 'Direzione ' + gcDirTxt(head) : '', p && p.alt != null && isFinite(p.alt) ? `Alt. ${Math.round(p.alt)} m` : ''].filter(Boolean).join('   ');
+      const sub = [head != null ? T('Direzione') + ' ' + gcDirTxt(head) : '', p && p.alt != null && isFinite(p.alt) ? `${T('Alt.')} ${Math.round(p.alt)} m` : ''].filter(Boolean).join('   ');
       if (sub) lines.push(sub);
       const tz = -now.getTimezoneOffset() / 60;
-      lines.push(now.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) + '  ' +
-        now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + `  GMT${tz >= 0 ? '+' : ''}${tz}`);
+      lines.push(now.toLocaleDateString(LOC(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) + '  ' +
+        now.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + `  GMT${tz >= 0 ? '+' : ''}${tz}`);
       const near = gcCurrentPfs();
       const who = gc.set.name && typeof getTecnico === 'function' ? getTecnico() : '';
-      const extra = [gc.tag, near ? gcPfsName(near.it) + (near.d != null && near.d <= 2000 ? ` a ${Math.round(near.d)} m` : '') : '', who, (gc.set.note || '').trim()].filter(Boolean).join('  ·  ');
+      const extra = [gc.tag ? T(gc.tag) : '', near ? gcPfsName(near.it) + (near.d != null && near.d <= 2000 ? ' ' + Tf('a {0} m', Math.round(near.d)) : '') : '', who, (gc.set.note || '').trim()].filter(Boolean).join('  ·  ');
       const mini = gc.set.map && gcMini.canvas && p && gcMini.at && distanceM(gcMini.at, p) <= 30 ? gcMini.canvas : null;
       return { title, lines, extra, near, head, mini };
     }
@@ -9277,7 +9538,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       mode: 'walk', pts: [], marks: [], rec: false, paused: false, started: false, elapsed: 0, runFrom: 0,
       watch: null, fix: null, lastAcceptAt: 0, hiddenAt: 0,
       map: null, line: null, ptsLayer: null, pfsLayer: null, me: null, meAcc: null, follow: true, timer: null, loadedId: null,
-      set: { pct: 10, fix: 0 }
+      set: { pct: 10, fix: 0, ecc: 2, sl: 0 }, fault: null, faultMk: null
     };
     try { Object.assign(mt.set, JSON.parse(lsGet(MT_SET_KEY, '{}')) || {}); } catch (e) {}
     try { const c = JSON.parse(lsGet(MT_CUR_KEY, 'null')); if (c && Array.isArray(c.pts)) Object.assign(mt, { mode: c.mode === 'map' ? 'map' : 'walk', pts: c.pts, marks: c.marks || [], elapsed: c.elapsed || 0, started: !!c.pts.length, paused: c.mode !== 'map' && !!c.pts.length, loadedId: c.loadedId || null }); } catch (e) {}
@@ -9582,6 +9843,61 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+
+    /* ---- guasto dall'OTDR: punto lungo la tratta ---- */
+    function mtPointAt(pts, d) {
+      let acc = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], seg = distanceM(a, b);
+        if (seg > 0 && acc + seg >= d) { const t = (d - acc) / seg; return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t }; }
+        acc += seg;
+      }
+      return null;
+    }
+    function mtOtdr(draw = true) {
+      const box = $('mtOtdrRes'); if (!box) return;
+      const raw = parseFloat(String($('mtOtdrD').value).replace(',', '.'));
+      if (mt.faultMk) { mt.faultMk.remove(); mt.faultMk = null; }
+      mt.fault = null;
+      if (!(raw > 0)) { box.innerHTML = ''; return; }
+      if (mt.pts.length < 2) { box.innerHTML = `<div class="mt-otdr-box warn"><b>${escapeHtml(T('Prima misura o apri la tratta del cavo.'))}</b></div>`; return; }
+      const tot = mtTotal(), ecc = +mt.set.ecc || 0, sl = +mt.set.sl || 0;
+      const road = Math.max(0, (raw - sl) / (1 + ecc / 100));
+      const fromEnd = $('mtOtdrFrom').value === 'end';
+      if (road > tot + 0.5) {
+        box.innerHTML = `<div class="mt-otdr-box warn"><b>${escapeHtml(Tf('Il guasto è oltre la tratta misurata: circa {0} m {1}.', mtFmtM(road - tot), T(fromEnd ? 'prima della partenza' : 'dopo l’arrivo')))}</b><small>${escapeHtml(Tf('Strada stimata: {0} m · tratta misurata: {1} m.', mtFmtM(road), mtFmtM(tot)))}</small></div>`;
+        return;
+      }
+      const dStart = fromEnd ? tot - road : road;
+      const p = mtPointAt(mt.pts, dStart) || mt.pts[mt.pts.length - 1];
+      const stops = mtStops();
+      let before = null, after = null;
+      stops.forEach(st => { if (st.at <= dStart && (!before || st.at > before.at)) before = st; if (st.at > dStart && (!after || st.at < after.at)) after = st; });
+      const near = [before ? Tf('{0} m dopo {1}', mtFmtM(dStart - before.at), before.label) : '', after ? Tf('{0} m prima di {1}', mtFmtM(after.at - dStart), after.label) : ''].filter(Boolean).join(' · ');
+      mt.fault = { lat: p.lat, lng: p.lng, dStart, road };
+      box.innerHTML = `<div class="mt-otdr-box"><b>⚡ ${escapeHtml(Tf('Guasto a circa {0} m di strada {1}', mtFmtM(road), T(fromEnd ? 'dall’arrivo' : 'dalla partenza')))}</b>
+        <small>${escapeHtml(Tf('Fibra {0} m − scorte {1} m, diviso per eccesso {2}%', String(raw).replace('.', ','), mtFmtM(sl), String(ecc).replace('.', ',')))}${near ? '<br>' + escapeHtml(near) : ''}</small>
+        <div class="gcv-btns"><button type="button" class="btn-xs" data-otdr="map"><svg><use href="#i-map"/></svg> ${escapeHtml(T('Sulla mappa'))}</button>
+        <button type="button" class="btn-nav" data-otdr="nav"><svg><use href="#i-nav"/></svg> ${escapeHtml(T('Naviga'))}</button>
+        <button type="button" class="btn-xs" data-otdr="copy"><svg><use href="#i-copy"/></svg> ${escapeHtml(T('Coordinate'))}</button>
+        <button type="button" class="btn-xs" data-otdr="share"><svg><use href="#i-share"/></svg> ${escapeHtml(T('Invia'))}</button></div></div>`;
+      if (mt.map && window.L) {
+        mt.faultMk = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="mt-fault">⚡</div>', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 1000 })
+          .bindTooltip(Tf('Guasto stimato · {0} m', mtFmtM(road)), { permanent: true, direction: 'top', offset: [0, -14], className: 'mt-lbl' }).addTo(mt.map);
+        if (draw) { mt.follow = false; mt.map.setView([p.lat, p.lng], Math.max(mt.map.getZoom(), 18)); }
+      }
+    }
+    function mtOtdrAct(e) {
+      const b = e.target.closest('[data-otdr]'); if (!b || !mt.fault) return;
+      const f = mt.fault, a = b.dataset.otdr, c = `${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}`;
+      if (a === 'map') { $('mtMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); if (mt.map) mt.map.setView([f.lat, f.lng], 18); }
+      else if (a === 'nav') navigateTo({ lat: f.lat, lng: f.lng, pfs: 'Guasto' });
+      else if (a === 'copy') copyText(c).then(ok => toast(T(ok ? 'Coordinate copiate.' : 'Copia non riuscita.'), ok ? 'success' : 'error'));
+      else if (a === 'share') {
+        const t = `⚡ ${T('Guasto stimato dall’OTDR')}: ${mtFmtM(f.road)} m\nhttps://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}`;
+        if (navigator.share) navigator.share({ text: t }).catch(() => {}); else copyText(t).then(ok => toast(T(ok ? 'Testo copiato: incollalo dove vuoi.' : 'Copia non riuscita.'), ok ? 'success' : 'error'));
+      }
+    }
     /* ---- disegno della schermata ---- */
     function mtRender(full = true) {
       if (!$('metroScreen')) return;
@@ -9595,6 +9911,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         : (mt.pts.length ? `${mt.pts.length} punti · ${Math.max(0, mt.pts.length - 1)} tratti` : 'Tocca la mappa per mettere i punti');
       $('mtSub').innerHTML = sub + (mt.loadedId ? ' · <b>salvata</b>' : '');
       $('mtCable').textContent = d > 0 ? `Cavo consigliato: ${mtFmtM(mtCable(d))} m` : '';
+      if (full && $('mtOtdrD') && $('mtOtdrD').value) mtOtdr(false);
       const td = $('mtTileDesc');
       if (td) td.textContent = recNow ? `● In registrazione: ${mtFmtM(d)} m` : 'Misura tratte e scorta cavo';
       if (!full) return;
@@ -9627,10 +9944,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }
 
     function mtOpen() {
-      $('mtPct').value = mt.set.pct; $('mtFix').value = mt.set.fix;
+      $('mtPct').value = mt.set.pct; $('mtFix').value = mt.set.fix; $('mtOtdrEcc').value = mt.set.ecc; $('mtOtdrSl').value = mt.set.sl;
       mtRender(true);
       mtWatchStart();
-      mtEnsureMap().then(L => { if (!L) return; mtDraw(); mtDrawMe(); mtDrawPfs(); });
+      mtEnsureMap().then(L => { if (!L) return; mtDraw(); mtDrawMe(); mtDrawPfs(); mtOtdr(false); });
     }
     /** Uscendo dalla schermata il GPS resta acceso solo se si sta registrando. */
     function mtLeave() {
@@ -9651,6 +9968,15 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         lsSet(MT_SET_KEY, JSON.stringify(mt.set)); mtRender(false);
       };
       $('mtPct').addEventListener('input', setNum); $('mtFix').addEventListener('input', setNum);
+      const setOtdr = () => {
+        mt.set.ecc = Math.max(0, Math.min(30, parseFloat(String($('mtOtdrEcc').value).replace(',', '.')) || 0));
+        mt.set.sl = Math.max(0, Math.min(5000, Math.round(+$('mtOtdrSl').value || 0)));
+        lsSet(MT_SET_KEY, JSON.stringify(mt.set)); mtOtdr(false);
+      };
+      $('mtOtdrEcc').addEventListener('input', setOtdr); $('mtOtdrSl').addEventListener('input', setOtdr);
+      $('mtOtdrD').addEventListener('change', () => mtOtdr(true)); $('mtOtdrD').addEventListener('input', () => mtOtdr(false));
+      $('mtOtdrFrom').addEventListener('change', () => mtOtdr(true));
+      $('mtOtdrRes').addEventListener('click', mtOtdrAct);
       $('mtPts').addEventListener('click', async e => {
         const r = e.target.closest('[data-mtren]'); if (r) { mtRename(+r.dataset.mtren); return; }
         const d = e.target.closest('[data-mtdel]'); if (d) { if (await confirmInline(d, 'Eliminare il punto?')) mtDelStop(+d.dataset.mtdel); return; }
@@ -9669,6 +9995,170 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         else if (mt.hiddenAt && Date.now() - mt.hiddenAt > 20000) { toast('Con lo schermo spento il GPS si è fermato: la tratta riprende da qui in linea retta.', 'info', 5000); mt.hiddenAt = 0; }
       });
       window.addEventListener('beforeunload', () => { if (mt.pts.length) mtPersist(); });
+    }
+
+
+    /* ================= GUIDA A VOCE DELLO SCHEMA DI GIUNZIONE ================= */
+    const SJV_KEY = 'fiber_tools_sjv';
+    const SJV_WORDS = {
+      it: { next: ['avanti', 'prossima', 'prossimo', 'vai', 'fatto', 'ok', 'okay'], prev: ['indietro', 'precedente'], rep: ['ripeti', 'ancora', 'come'], stop: ['stop', 'basta', 'chiudi'] },
+      en: { next: ['next', 'go', 'done', 'ok', 'okay', 'forward'], prev: ['back', 'previous'], rep: ['repeat', 'again', 'what'], stop: ['stop', 'close'] },
+      ro: { next: ['înainte', 'inainte', 'următorul', 'urmatorul', 'următoarea', 'urmatoarea', 'gata', 'ok'], prev: ['înapoi', 'inapoi', 'precedent', 'precedenta'], rep: ['repetă', 'repeta', 'iar', 'încă', 'inca'], stop: ['stop', 'închide', 'inchide'] },
+      sq: { next: ['para', 'tjetra', 'tjetri', 'vazhdo', 'mirë', 'mire', 'ok'], prev: ['pas', 'prapa', 'mbrapa', 'kthehu'], rep: ['përsërit', 'perserit', 'përsëri', 'perseri', 'sërish', 'serish'], stop: ['ndalo', 'stop', 'mbyll'] },
+      es: { next: ['siguiente', 'adelante', 'vale', 'listo', 'ok', 'hecho'], prev: ['atrás', 'atras', 'anterior'], rep: ['repite', 'repetir', 'otra'], stop: ['stop', 'basta', 'cierra'] }
+    };
+    const sjv = { steps: [], i: 0, rec: null, micOn: false, speakingUntil: 0, voice: null, voiceLang: 'it', rate: 1 };
+    try { sjv.rate = +(JSON.parse(lsGet(SJV_KEY, '{}')).rate) || 1; } catch (e) {}
+    const sjvSig = () => (sj.pfs || '') + '|' + sjv.steps.length + '|' + sj.net;
+    function sjvPickVoice() {
+      const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      const want = LANGS[LANG].tts.slice(0, 2);
+      const find = p => vs.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(p) && v.localService) || vs.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(p));
+      let v = find(want), lang = LANG;
+      if (!v && LANG !== 'it') { v = find('it'); lang = 'it'; }
+      sjv.voice = v || null; sjv.voiceLang = v || !vs.length ? lang : LANG;
+    }
+    /** Frase da leggere; se il telefono non ha la voce nella lingua scelta si legge in italiano. */
+    function sjvColor(f, tr) { return (tr(f.color) + (f.ring ? ' ' + tr(RING_TXT[f.ring]) : '')).toLowerCase(); }
+    function sjvPhrase(k, short) {
+      const st = sjv.steps[k]; if (!st) return '';
+      const it = sjv.voiceLang === 'it' && LANG !== 'it';
+      const tr = it ? (x => x) : T, tf = it ? ((x, ...a) => x.replace(/\{(\d+)\}/g, (_, d) => a[d] ?? '')) : Tf;
+      const out = [];
+      if (!short && (k === 0 || sjv.steps[k - 1].c !== st.c)) out.push(tf('Cavo {0}, da {1}.', sjOutName(st.c.i), sjInName(st.c.src)));
+      out.push(tf('Giunto {0} di {1}.', k + 1, sjv.steps.length));
+      out.push(tf('Ingresso: tubetto {0}, fibra {1}, {2}.', st.l.tube, st.l.n, sjvColor(st.l, tr)));
+      out.push(tf('Uscita: tubetto {0}, fibra {1}, {2}.', st.r.tube, st.r.n, sjvColor(st.r, tr)));
+      return out.join(' ');
+    }
+    function sjvSpeak(txt) {
+      if (!window.speechSynthesis) return;
+      try { speechSynthesis.cancel(); } catch (e) {}
+      const u = new SpeechSynthesisUtterance(txt);
+      if (sjv.voice) u.voice = sjv.voice;
+      u.lang = sjv.voice ? sjv.voice.lang : LANGS[sjv.voiceLang].tts;
+      u.rate = sjv.rate;
+      sjv.speakingUntil = Date.now() + 60000;
+      u.onend = u.onerror = () => { sjv.speakingUntil = Date.now() + 500; };
+      speechSynthesis.speak(u);
+    }
+    function sjvShow(speak = true) {
+      const n = sjv.steps.length;
+      if (sjv.i >= n) {
+        $('sjvCount').textContent = `${n} / ${n}`; $('sjvBar').style.width = '100%';
+        $('sjvCable').innerHTML = ''; $('sjvNext').innerHTML = `<div class="sjv-done">✓ ${escapeHtml(T('Schema completato'))}</div>`;
+        ['L', 'R'].forEach(x => { $('sjv' + x).textContent = ''; $('sjv' + x + 'sub').textContent = ''; $('sjv' + x + 'dot').innerHTML = ''; });
+        if (speak) sjvSpeak(sjv.voiceLang === 'it' && LANG !== 'it' ? 'Schema completato. Ottimo lavoro!' : T('Schema completato. Ottimo lavoro!'));
+        return;
+      }
+      const st = sjv.steps[sjv.i];
+      $('sjvCount').textContent = `${sjv.i + 1} / ${n}`;
+      $('sjvBar').style.width = `${(sjv.i / n) * 100}%`;
+      $('sjvCable').innerHTML = `<b>${escapeHtml(sjInName(st.c.src))}</b> → <b>${escapeHtml(sjOutName(st.c.i))}</b>`;
+      const side = (x, f) => {
+        $('sjv' + x + 'dot').innerHTML = sjDot(f);
+        $('sjv' + x).textContent = f.color + (f.ring ? ' ' + RING_TXT[f.ring].toUpperCase() : '');
+        $('sjv' + x + 'sub').textContent = Tf('Tubetto {0} · Fibra {1}', f.tube, f.n);
+      };
+      side('L', st.l); side('R', st.r);
+      const nx = sjv.steps[sjv.i + 1];
+      $('sjvNext').textContent = nx ? Tf('Dopo: fibra {0} → fibra {1}', nx.l.n, nx.r.n) + (nx.c !== st.c ? ' · ' + T('nuovo cavo') : nx.l.tube !== st.l.tube || nx.r.tube !== st.r.tube ? ' · ' + T('nuovo tubetto') : '') : T('Ultimo giunto');
+      lsSet(SJV_KEY, JSON.stringify({ rate: sjv.rate, sig: sjvSig(), i: sjv.i }));
+      if (speak) sjvSpeak(sjvPhrase(sjv.i));
+    }
+    function sjvGo(d) {
+      const n = sjv.steps.length;
+      sjv.i = Math.max(0, Math.min(n, sjv.i + d));
+      if (navigator.vibrate) navigator.vibrate(d > 0 ? 25 : [15, 30, 15]);
+      sjvShow(true);
+    }
+    function sjvOpen() {
+      if (!requireReader('Lo schema di giunzione è riservato agli account approvati.')) return;
+      if (!sjLast || !sjLast.cables.length) return;
+      sjv.steps = [];
+      sjLast.cables.forEach(c => c.rows.forEach(([l, r]) => sjv.steps.push({ c, l, r })));
+      let saved = {}; try { saved = JSON.parse(lsGet(SJV_KEY, '{}')) || {}; } catch (e) {}
+      sjv.i = saved.sig === sjvSig() && saved.i < sjv.steps.length ? saved.i : 0;
+      sjvPickVoice();
+      if (window.speechSynthesis && !speechSynthesis.getVoices().length) speechSynthesis.onvoiceschanged = () => { sjvPickVoice(); sjvHint(); };
+      $('sjvRate').value = sjv.rate;
+      $('sjVoice').hidden = false; window.__sjvOn = true; updateWakeLock();
+      history.pushState({ ...(history.state || {}), sjv: true }, '', location.hash);
+      sjvHint();
+      if (sjv.i > 0) toast(Tf('Riprendo dal giunto {0}.', sjv.i + 1), 'info', 2500);
+      sjvShow(true);
+    }
+    function sjvHint() {
+      const W = SJV_WORDS[LANG] || SJV_WORDS.it;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const parts = [];
+      if (!window.speechSynthesis) parts.push(T('Questo telefono non legge ad alta voce: segui i colori sullo schermo.'));
+      else if (sjv.voiceLang !== LANG) parts.push(Tf('Sul telefono manca la voce in {0}: leggo in italiano.', LANGS[LANG].n));
+      parts.push(SR ? Tf('Con i comandi vocali di’ «{0}», «{1}», «{2}» o «{3}». Oppure tocca lo schermo per andare avanti.', W.next[0], W.prev[0], W.rep[0], W.stop[0])
+        : T('Tocca lo schermo per andare avanti. I comandi vocali non sono disponibili su questo browser.'));
+      $('sjvHint').textContent = parts.join(' ');
+      $('sjvMic').hidden = !SR;
+    }
+    function sjvClose(fromHistory = false) {
+      if ($('sjVoice').hidden) return;
+      sjvMic(false);
+      try { speechSynthesis.cancel(); } catch (e) {}
+      $('sjVoice').hidden = true; window.__sjvOn = false; updateWakeLock();
+      if (!fromHistory && history.state && history.state.sjv) { suppressPop = true; history.back(); }
+    }
+    function sjvCommand(text) {
+      const W = SJV_WORDS[LANG] || SJV_WORDS.it, t = ' ' + text.toLowerCase().normalize('NFC').replace(/[.,!?]/g, ' ') + ' ';
+      const has = list => list.some(w => t.includes(' ' + w + ' '));
+      if (has(W.stop)) { sjvClose(); return true; }
+      if (has(W.prev)) { sjvGo(-1); return true; }
+      if (has(W.rep)) { sjvShow(true); return true; }
+      if (has(W.next)) { sjvGo(1); return true; }
+      return false;
+    }
+    function sjvMic(on) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (on === undefined) on = !sjv.micOn;
+      sjv.micOn = !!(on && SR);
+      $('sjvMic').classList.toggle('on', sjv.micOn);
+      $('sjvMic').querySelector('span').textContent = T(sjv.micOn ? 'Ti ascolto…' : 'Comandi vocali');
+      $('sjvHeard').textContent = '';
+      if (!sjv.micOn) { if (sjv.rec) { const r = sjv.rec; sjv.rec = null; try { r.abort(); } catch (e) {} } return; }
+      const start = () => {
+        if (!sjv.micOn || sjv.rec) return;
+        const r = new SR(); sjv.rec = r;
+        r.lang = LANGS[LANG].tts; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
+        r.onresult = e => {
+          if (Date.now() < sjv.speakingUntil) return;   // è la voce del telefono, non il tecnico
+          for (let k = e.resultIndex; k < e.results.length; k++) {
+            if (!e.results[k].isFinal) continue;
+            const alts = [...e.results[k]].map(a => a.transcript);
+            $('sjvHeard').textContent = '“' + alts[0].trim() + '”';
+            if (alts.some(sjvCommand)) break;
+          }
+        };
+        r.onerror = e => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast(T('Microfono negato: abilitalo nelle impostazioni del browser.'), 'error', 4000); sjvMic(false); }
+        };
+        r.onend = () => { if (sjv.rec === r) { sjv.rec = null; if (sjv.micOn && !$('sjVoice').hidden) setTimeout(start, 250); } };
+        try { r.start(); } catch (e) { sjv.rec = null; }
+      };
+      start();
+    }
+    function initSjVoice() {
+      $('sjVoiceBtn').addEventListener('click', sjvOpen);
+      $('sjvClose').addEventListener('click', () => sjvClose());
+      $('sjvPrev').addEventListener('click', () => sjvGo(-1));
+      $('sjvNextBtn').addEventListener('click', () => sjvGo(1));
+      $('sjvRep').addEventListener('click', () => sjvShow(true));
+      $('sjvMain').addEventListener('click', () => sjvGo(1));
+      $('sjvMic').addEventListener('click', () => sjvMic());
+      $('sjvRate').addEventListener('change', e => { sjv.rate = +e.target.value || 1; lsSet(SJV_KEY, JSON.stringify({ rate: sjv.rate, sig: sjvSig(), i: sjv.i })); sjvShow(true); });
+      document.addEventListener('keydown', e => {
+        if ($('sjVoice').hidden) return;
+        if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'MediaTrackNext'].includes(e.key)) { e.preventDefault(); sjvGo(1); }
+        else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'MediaTrackPrevious'].includes(e.key)) { e.preventDefault(); sjvGo(-1); }
+      });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && !$('sjVoice').hidden) try { speechSynthesis.cancel(); } catch (e) {} });
     }
 
     /* ================= SCHEMA DI GIUNZIONE (più cavi N− / N+) ================= */
@@ -10054,9 +10544,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-08a';
+    const NEWS_ID = '2026-12-09a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#059669', i: 'i-mic', t: 'Guida a voce, guasto OTDR e 5 lingue', d: 'Nello Schema di giunzione tocca “Guida a voce”: l’app legge ogni giunto (tubetto, fibra e colore) e tu dici «avanti», «indietro» o «ripeti», oppure tocchi lo schermo: giunti a mani libere. Nel Metro GPS scrivi la distanza letta all’OTDR e l’app ti mostra sulla mappa dove cade il guasto lungo la tratta, con Naviga. In Impostazioni → Lingua puoi usare l’app in italiano, inglese, rumeno, albanese o spagnolo (traduzione fatta con l’intelligenza artificiale).' },
       { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 08 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
       { c: '#16a34a', i: 'i-check', t: 'Verificato, preferiti e pieno sole', d: 'Nella scheda di un PFS o CNO tocca “Verificato” quando sei sul posto e la posizione è giusta: tutti vedranno il bollino verde. Con la stellina aggiungi i PFS ai preferiti: li ritrovi in “I miei PFS” sotto la ricerca, insieme agli ultimi aperti. In Impostazioni c’è la modalità pieno sole, con il massimo contrasto per leggere all’aperto.' },
       { c: '#8e44ec', i: 'i-mic', t: 'Gemini in tutta l’app', d: 'Tocca il tasto viola Gemini accanto alla ricerca e parla: apri schede, avvia Naviga, chiedi il colore di una fibra, cerca «i PFS vicino a me senza ribattiture» o «cosa ho fatto ieri». In Ribattitura detti PFS, splitter, permute e ID e Gemini scrive e ripete le cifre; prima di salvare ti avvisa di ottici saltati o ID ripetuti. Con «Da foto» fotografi il foglio e i 16 ottici si compilano da soli. Si collega in un minuto con una chiave gratuita di Google, che resta solo sul tuo telefono.' },
@@ -10204,6 +10695,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initV3();
       initGeoCam();
       initMetro();
+      initSjVoice();
       initStats();
       initSplice();
       initRibAutocomplete();
@@ -10214,6 +10706,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       renderMyPfs();
       $('myPfs').addEventListener('click', e => { const b = e.target.closest('[data-my]'); if (b) openPosSheet(b.dataset.my); });
       initGemini2();
+      i18Notice(); i18Suggest();
       maybeShowNews();
       initUsersCount();
       history.replaceState({}, '', location.pathname + location.search.replace(/[?&]pfs=[^&]*/, '').replace(/^&/, '?'));

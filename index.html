@@ -1053,6 +1053,16 @@
     html.sun-mode .custom-input, html.sun-mode .ottico-row { background: #fff !important; color: #000 !important; }
     html.sun-mode .custom-input::placeholder { color: #4b5563; }
     html.sun-mode header { background: #fff !important; border-bottom: 2px solid #111827; }
+    .ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .ops-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 10px 10px 8px; box-shadow: 0 1px 2px rgba(0,0,0,.04); display: flex; flex-direction: column; }
+    .ops-card h4 { margin: 0 0 6px; font-size: .9rem; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ops-card ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .ops-card li { display: grid; grid-template-columns: 18px 16px 1fr; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; }
+    .ops-card li b { color: var(--muted); font-size: .7rem; text-align: right; }
+    .ops-card li i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); display: block; }
+    .ops-card li.hit { background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: 6px; }
+    .ops-use { margin-top: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--primary); font: inherit; font-size: .76rem; font-weight: 800; cursor: pointer; }
+    .ops-same { font-size: .62rem; font-weight: 700; color: var(--muted); }
     .gem-steps-plain { margin: 0; padding-left: 20px; font-size: .88rem; line-height: 1.5; } .gem-steps-plain li { margin-bottom: 6px; }
     .gem-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
     .gem-steps li { display: flex; gap: 10px; align-items: flex-start; } .gem-steps .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; color: #fff; background: linear-gradient(135deg, #1a73e8, #8e44ec); flex-shrink: 0; }
@@ -1762,6 +1772,16 @@
           <span class="badge-num">09</span>
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
+
+        <button class="btn-main full-width" type="button" style="--i:9" data-open="opsScreen" data-title="Colori operatori" data-sub="Codice colori fibra di tutti gli operatori">
+          <div class="tile-icon t-pink"><svg><use href="#i-grid"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Colori Operatori</span>
+            <span class="btn-desc">TIM, Open Fiber, Fastweb, Enel, Wind e altri 10: tutte le 12 fibre</span>
+          </div>
+          <span class="badge-num">10</span>
+          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
+        </button>
       </div>
 
       <div class="donate-card" id="donateCard" hidden>
@@ -2058,8 +2078,9 @@
         <div class="row-fields">
           <div class="field-group">
             <label class="field-label" for="pteOperatorSelect">Codice Colore</label>
-            <select id="pteOperatorSelect" class="custom-select">
+            <select id="pteOperatorSelect" class="custom-select" data-ops="openfiber">
               <option value="openfiber">OPEN FIBER</option>
+              <option value="fastweb">FASTWEB</option>
               <option value="enel">ENEL</option>
               <option value="bull_infratel">BULL / INFRATEL</option>
               <option value="tia">TIA-598-C</option>
@@ -2101,6 +2122,18 @@
     </section>
 
     <!-- ================= CALCULATOR ================= -->
+    <section id="opsScreen" class="screen">
+      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <div class="controls-card">
+        <div class="field-group" style="margin:0">
+          <label class="field-label" for="opsSearch">Cerca operatore o colore</label>
+          <input type="search" id="opsSearch" class="custom-input" placeholder="Es. Fastweb, Wind, turchese…" autocomplete="off">
+        </div>
+        <p class="small" style="color:var(--muted);margin:8px 0 0">Ordine delle 12 fibre (o dei 12 tubetti) per ogni operatore. Tocca <b>Calcola</b> per usare quella colorazione nel Calculator.</p>
+      </div>
+      <div class="ops-grid" id="opsGrid"></div>
+    </section>
+
     <section id="calculatorScreen" class="screen">
       <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
 
@@ -2108,9 +2141,10 @@
         <div class="row-fields">
           <div class="field-group">
             <label class="field-label" for="operatorSelect">Operatore</label>
-            <select id="operatorSelect" class="custom-select">
+            <select id="operatorSelect" class="custom-select" data-ops="fibercop">
               <option value="fibercop">FIBERCOP / TIM</option>
               <option value="openfiber">OPEN FIBER</option>
+              <option value="fastweb">FASTWEB</option>
               <option value="enel">ENEL</option>
               <option value="bull_infratel">BULL / INFRATEL</option>
               <option value="tia">TIA-598-C</option>
@@ -2482,8 +2516,27 @@
       openfiber: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","GRIGIO","ARANCIO","ROSA","BIANCO","NERO","TURCHESE"]),
       enel: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","ROSA","ARANCIO","GRIGIO","NERO","TURCHESE","BIANCO"]),
       bull_infratel: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","BIANCO","ROSA","NERO","ARANCIO","GRIGIO","TURCHESE"]),
-      tia: mk(["BLU","ARANCIO","VERDE","MARRONE","GRIGIO","BIANCO","ROSSO","NERO","GIALLO","VIOLA","ROSA","TURCHESE"])
+      tia: mk(["BLU","ARANCIO","VERDE","MARRONE","GRIGIO","BIANCO","ROSSO","NERO","GIALLO","VIOLA","ROSA","TURCHESE"]),
+      fastweb: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","GRIGIO","ARANCIO","ROSA","BIANCO","NERO","TURCHESE"]),
+      wind: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","ROSA","ARANCIO","GRIGIO","NERO","TURCHESE","BIANCO"]),
+      clouditalia: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","BIANCO","ROSA","NERO","ARANCIO","GRIGIO","TURCHESE"]),
+      evia: mk(["ROSSO","VERDE","GIALLO","BLU","BIANCO","VIOLA","ARANCIO","NERO","GRIGIO","MARRONE","ROSA","TURCHESE"]),
+      interoute: mk(["BLU","ARANCIO","VERDE","MARRONE","GRIGIO","GIALLO","ROSSO","VIOLA","BIANCO","NERO","ROSA","TURCHESE"]),
+      insiel: mk(["ROSSO","VERDE","BLU","GIALLO","GRIGIO","VIOLA","MARRONE","ARANCIO","BIANCO","ROSA","NERO","TURCHESE"]),
+      venezia: mk(["BLU","ARANCIO","VERDE","MARRONE","GRIGIO","BIANCO","ROSSO","NERO","GIALLO","VIOLA","ROSA","TURCHESE"]),
+      ascotlc: mk(["ROSSO","VERDE","GIALLO","MARRONE","BLU","VIOLA","GRIGIO","ARANCIO","ROSA","BIANCO","NERO","TURCHESE"]),
+      hera: mk(["ROSSO","VERDE","GIALLO","MARRONE","GRIGIO","BIANCO","BLU","ARANCIO","NERO","VIOLA","TURCHESE","ROSA"]),
+      enel_dab: mk(["BLU","ARANCIO","VERDE","MARRONE","GRIGIO","BIANCO","ROSSO","NERO","GIALLO","VIOLA","ROSA","TURCHESE"])
     };
+    /** Tutti gli operatori della tabella “Codice colori fibra”, nell'ordine della tabella. */
+    const OPERATORS = [
+      ['fibercop', 'TIM / FiberCop'], ['openfiber', 'Open Fiber'], ['fastweb', 'Fastweb'], ['enel', 'Enel'], ['wind', 'Wind'],
+      ['clouditalia', 'Clouditalia'], ['evia', 'Evia'], ['interoute', 'Interoute'], ['bull_infratel', 'Infratel / Bull'], ['insiel', 'Insiel'],
+      ['fibercop', 'Flashfiber (TIM)'], ['venezia', 'Comune di Venezia'], ['ascotlc', 'Ascotlc'], ['hera', 'Hera / AcegasAps'], ['enel_dab', 'Enel Gruppo DAB'],
+      ['tia', 'TIA-598-C (standard)']
+    ];
+    const OP_OPTIONS = sel => OPERATORS.filter((o, i, a) => a.findIndex(x => x[0] === o[0]) === i || o[0] !== 'fibercop')
+      .map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n.toUpperCase()}</option>`).join('');
 
     let selectedPfsPos = null;      // posizione 1..12/24 in cartolina
     let pfsSearchMode = 'permuta';
@@ -2704,6 +2757,7 @@
       if (!fromHistory) history.pushState({ screen: screenId, title, subtitle }, '', '#' + screenId);
 
       if (screenId === 'calculatorScreen') updateApp();
+      else if (screenId === 'opsScreen') renderOps();
       else if (screenId === 'pfsScreen') { renderPfsColors(); updatePFS(); }
       else if (screenId === 'pteScreen') { renderPteColors(); calculatePTE(); }
       else if (screenId === 'fibercopScreen') { renderFcColors(); updateFiberCop(); }
@@ -7274,6 +7328,33 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       else { let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} applyTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); }
     }
 
+
+    /* ---------- Reparto “Colori operatori”: la tabella completa ---------- */
+    function renderOps() {
+      const grid = $('opsGrid'); if (!grid) return;
+      const q = ($('opsSearch').value || '').trim().toUpperCase();
+      const cards = OPERATORS.map(([k, name]) => {
+        const pal = baseColors[k], hitCol = q && pal.some(c => c.name.includes(q)), hitName = !q || name.toUpperCase().includes(q);
+        if (q && !hitName && !hitCol) return '';
+        const same = OPERATORS.filter(([k2, n2]) => k2 === k && n2 !== name).map(x => x[1]);
+        return `<div class="ops-card"><h4>${escapeHtml(name)}${same.length ? `<span class="ops-same">= ${escapeHtml(same[0].split(' ')[0])}${same.length > 1 ? ' +' + (same.length - 1) : ''}</span>` : ''}</h4>
+          <ol>${pal.map((c, i) => `<li class="${hitCol && c.name.includes(q) ? 'hit' : ''}"><b>${i + 1}</b><i style="background:${HEX[c.name]}"></i>${c.name}</li>`).join('')}</ol>
+          <button type="button" class="ops-use" data-op="${k}">Calcola</button></div>`;
+      }).join('');
+      grid.innerHTML = cards || '<div class="empty-state">Nessun operatore trovato.</div>';
+    }
+    function initOps() {
+      // tutti gli operatori anche nei menu a tendina del Calculator e del PTE
+      document.querySelectorAll('select[data-ops]').forEach(sel => { const v = sel.value; sel.innerHTML = OP_OPTIONS(v); sel.value = v; });
+      $('opsSearch').addEventListener('input', renderOps);
+      $('opsGrid').addEventListener('click', e => {
+        const b = e.target.closest('[data-op]'); if (!b) return;
+        $('operatorSelect').value = b.dataset.op;
+        const t = document.querySelector('[data-open="calculatorScreen"]');
+        openScreen('calculatorScreen', t.dataset.title, t.dataset.sub);
+      });
+    }
+
     /* ---------- File condivisibile delle posizioni (KML) ---------- */
     const kmlEsc = v => String(v ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
     function kmlColor(css) {   // "#rrggbb" -> "ffbbggrr" (formato colore KML)
@@ -9263,6 +9344,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       initRibAutocomplete();
       initGemini();
       initDonate();
+      initOps();
       applySun();
       renderMyPfs();
       $('myPfs').addEventListener('click', e => { const b = e.target.closest('[data-my]'); if (b) openPosSheet(b.dataset.my); });

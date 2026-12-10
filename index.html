@@ -3847,7 +3847,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '9f90fe09';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '5e5d202e';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -5127,8 +5127,9 @@
             <a class="donate-btn" href="${escapeHtml(DONATE_URL)}" target="_blank" rel="noopener" style="width:100%">☕ Offrimi un caffè con PayPal</a>
             <p class="small" style="color:var(--muted);margin:6px 0 0">Facoltativo: l’app resta gratuita e completa per tutti.</p></div><hr>` : ''}
           <div class="field-group">
-            <span class="field-label">Privacy</span>
+            <span class="field-label">Privacy e termini</span>
             <a class="btn-secondary privacy-link" href="privacy.html" target="_blank" rel="noopener"><svg><use href="#i-shield"/></svg> Trattamento dei dati</a>
+            <a class="btn-secondary privacy-link" href="terms.html" target="_blank" rel="noopener" style="margin-top:8px"><svg><use href="#i-file"/></svg> Termini d’uso</a>
           </div>
           <hr>
           <div class="field-group">
@@ -8088,7 +8089,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           <div class="field-group"><label class="field-label" for="accPass2">Ripeti password</label>
             <input id="accPass2" type="password" class="custom-input" autocomplete="new-password"></div>
           <p class="small" style="color:var(--muted)">Ti mandiamo un codice di 6 cifre via email: inseriscilo qui e l’account si attiva subito, senza attendere l’approvazione.</p>
-          <p class="small privacy-note"><svg><use href="#i-shield"/></svg><span>I tuoi dati non vengono venduti né ceduti a terzi e la password è salvata cifrata. Registrandoti confermi di aver letto l’<a href="privacy.html" target="_blank" rel="noopener">informativa sul trattamento dei dati</a>.</span></p>`;
+          <p class="small privacy-note"><svg><use href="#i-shield"/></svg><span>I tuoi dati non vengono venduti né ceduti a terzi e la password è salvata cifrata. Registrandoti accetti i <a href="terms.html" target="_blank" rel="noopener">termini d’uso</a> e confermi di aver letto l’<a href="privacy.html" target="_blank" rel="noopener">informativa sul trattamento dei dati</a>.</span></p>`;
       const verifyHtml = () => `
           <div class="form-msg info">Ti abbiamo mandato un codice di 6 cifre a <b>${escapeHtml(verifyEmail)}</b>. Controlla anche la cartella spam.</div>
           <div class="field-group"><label class="field-label" for="accCode">Codice di verifica</label>

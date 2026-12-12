@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 23;
+const SCRIPT_VERSION = 24;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -466,7 +466,8 @@ function login_(b) {
     const r = sendVerifyCode_(email, u.row[U.NOME], false);
     return { status: 'error', code: 'verify', email: email, sent: !!r.ok, message: 'Conferma la tua email: inserisci il codice che ti abbiamo mandato' };
   }
-  if (st !== 'attivo') return err_('blocked', 'Il tuo account non è attivo: contatta il responsabile');
+  if (st === 'bloccato') return err_('blocked', blockedMsg_(email));
+  if (st !== 'attivo') return err_('rejected', 'Il tuo account non è attivo: contatta il responsabile');
   u.row[U.LAST] = nowIt_(); u.row[U.DEV] = cleanDev_(b.device) || u.row[U.DEV] || ''; writeUser_(users, u);
   return { status: 'success', token: makeToken_(u.row), user: publicUser_(u.row) };
 }
@@ -539,6 +540,8 @@ function autoBlock_(email, kind, n) {
     u.row[U.STATO] = 'bloccato';
     writeUser_(users, u);
     p.setProperty('ab_why_' + email, r.short);
+    p.setProperty('ab_long_' + email, why);
+    p.deleteProperty('appeal_' + email);
     log_('Uso anomalo', 'ACCOUNT', email, nome, 'Bloccato automaticamente: ' + why);
     sendBlockMail_(email, nome, why);
     return true;
@@ -566,6 +569,71 @@ function sendBlockMail_(email, nome, why) {
         + PRIVACY_HTML + '<br><span style="color:#64748b;font-size:13px">— Fiber Tools</span></div>'
     });
   } catch (e) { log_('Email di blocco non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200)); }
+}
+
+/* ------------------------------------------------------------------ richiesta di sblocco
+   Chi è bloccato scrive perché va riattivato: arriva un'email al titolare (risposta diretta all'utente)
+   e una notifica agli amministratori; la richiesta si vede anche in Gestione utenti. */
+const APPEAL_WAIT_H = 12;
+function appeal_(b) {
+  let u = null;
+  const users = readUsers_();
+  if (b.token) {
+    const parts = String(b.token).split('.');
+    if (parts.length === 2) {
+      try {
+        const payload = unb64_(parts[0]);
+        if (b64_(Utilities.computeHmacSha256Signature(payload, secret_())) === parts[1]) {
+          const [em, , saltPart] = payload.split('|');
+          const x = findUser_(users, em);
+          if (x && String(x.row[U.SALT]).slice(0, 8) === saltPart) u = x;
+        }
+      } catch (e) {}
+    }
+  }
+  if (!u && b.email) {
+    const em = normEmail_(b.email), cache = CacheService.getScriptCache(), ck = 'fail_' + em, fails = Number(cache.get(ck) || 0);
+    if (fails >= 8) return err_('input', 'Troppi tentativi sbagliati: riprova tra 15 minuti');
+    const x = findUser_(users, em);
+    if (x && hashPwd_(String(b.password || ''), x.row[U.SALT]) === String(x.row[U.HASH])) u = x;
+    else cache.put(ck, String(fails + 1), 900);
+  }
+  if (!u) return err_('input', 'Email o password non corrette');
+  const email = normEmail_(u.row[U.EMAIL]), nome = String(u.row[U.NOME] || email);
+  if (stato_(u.row) !== 'bloccato') return err_('input', 'Il tuo account non è bloccato: prova ad accedere di nuovo');
+  const testo = String(b.testo || '').replace(/\s+\n/g, '\n').trim().slice(0, 1500);
+  if (testo.length < 20) return err_('input', 'Spiega in qualche riga cosa è successo (almeno 20 caratteri)');
+  const p = props_();
+  let prev = null; try { prev = JSON.parse(p.getProperty('appeal_' + email) || 'null'); } catch (e) {}
+  if (prev && Date.now() - prev.ms < APPEAL_WAIT_H * 3600e3) return err_('input', 'Hai già inviato una richiesta: ti risponderemo via email. Puoi inviarne un’altra tra qualche ora.');
+  const why = p.getProperty('ab_long_' + email) || (p.getProperty('ab_why_' + email) ? 'Blocco automatico: ' + p.getProperty('ab_why_' + email) : 'Bloccato a mano da un amministratore');
+  let dids = []; try { dids = JSON.parse(u.row[U.DIDS] || '[]'); } catch (e) {}
+  const nDev = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length;
+  const when = nowIt_(), esc = x => String(x || '').replace(/[<>&]/g, '');
+  const info = [['Nome', nome], ['Email', email], ['Società', u.row[U.SOC] || '—'], ['Ruolo', ruolo_(u.row)], ['Registrato', u.row[U.REG] || '—'],
+    ['Ultimo accesso', u.row[U.LAST] || '—'], ['Ultimo dispositivo', u.row[U.DEV] || '—'], ['Dispositivi negli ultimi 30 giorni', String(nDev)]];
+  const APP_USERS = 'https://napoltano.github.io/fiber-tools/#utenti';
+  try {
+    MailApp.sendEmail({
+      to: CONTACT_EMAIL, name: 'Fiber Tools', replyTo: email,
+      subject: 'Fiber Tools – richiesta di sblocco: ' + nome + (u.row[U.SOC] ? ' (' + u.row[U.SOC] + ')' : ''),
+      body: nome + ' chiede di riattivare il suo account Fiber Tools.\n\nMOTIVO DEL BLOCCO\n' + why + '\n\nLA SUA SPIEGAZIONE\n' + testo + '\n\nDATI DELL’ACCOUNT\n'
+        + info.map(x => x[0] + ': ' + x[1]).join('\n') + '\n\nPer sbloccarlo: Fiber Tools → Il mio account → Gestione utenti → Riattiva\n' + APP_USERS
+        + '\nPer rispondergli, rispondi a questa email.\n\nRichiesta inviata il ' + when + '.',
+      htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;line-height:1.5"><b>' + esc(nome) + '</b> chiede di riattivare il suo account Fiber Tools.'
+        + '<div style="margin:14px 0;padding:12px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d"><b>Motivo del blocco</b><br>' + esc(why) + '</div>'
+        + '<div style="margin:14px 0;padding:12px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a"><b>La sua spiegazione</b><br>' + esc(testo).replace(/\n/g, '<br>') + '</div>'
+        + '<table style="border-collapse:collapse;font-size:14px">' + info.map(x => '<tr><td style="padding:3px 12px 3px 0;color:#64748b">' + esc(x[0]) + '</td><td style="padding:3px 0"><b>' + esc(x[1]) + '</b></td></tr>').join('') + '</table>'
+        + '<p style="margin:18px 0 8px"><a href="' + APP_USERS + '" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:10px">Apri Gestione utenti per riattivarlo</a></p>'
+        + '<span style="color:#64748b;font-size:13px">Per rispondergli basta rispondere a questa email. Richiesta inviata il ' + esc(when) + '.</span></div>'
+    });
+  } catch (e) {
+    log_('Email di richiesta sblocco non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200));
+    return err_('input', 'Invio non riuscito: riprova più tardi o scrivi a ' + CONTACT_EMAIL);
+  }
+  p.setProperty('appeal_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
+  log_('Richiesta di sblocco', 'ACCOUNT', email, nome, testo.slice(0, 300));
+  return { status: 'success' };
 }
 function touch_(a, device, did) {
   try {
@@ -641,6 +709,7 @@ function listUsers_(b) {
   const allP = props_().getProperties();
   return { status: 'success', users: a.users.rows.map(u => Object.assign(publicUser_(u.row), {
     bloccoAuto: stato_(u.row) === 'bloccato' ? String(allP['ab_why_' + normEmail_(u.row[U.EMAIL])] || '') : '',
+    sblocco: stato_(u.row) === 'bloccato' ? (() => { try { const x = JSON.parse(allP['appeal_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() : null,
     registrato: String(u.row[U.REG] || ''), ultimoAccesso: String(u.row[U.LAST] || ''), ultimoAccessoMs: itMs_(u.row[U.LAST]),
     dispositivo: String(u.row[U.DEV] || ''), approvatoDa: String(u.row[U.BY] || ''),
     nuovaPassword: !!u.row[U.NEW_HASH] })) };
@@ -669,11 +738,11 @@ function manageUser_(b) {
     else { target.row[U.STATO] = 'rifiutato'; detail = 'Richiesta rifiutata'; }
   } else if (op === 'blocca') {
     target.row[U.STATO] = 'bloccato'; detail = 'Account bloccato';
-    props_().deleteProperty('ab_why_' + tEmail);
+    props_().deleteProperty('ab_why_' + tEmail); props_().deleteProperty('ab_long_' + tEmail);
   } else if (op === 'riattiva') {
     const p = props_(), wasAuto = !!p.getProperty('ab_why_' + tEmail);
     target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = wasAuto ? 'Account riattivato dopo il blocco automatico' : 'Account riattivato';
-    p.deleteProperty('ab_why_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
+    p.deleteProperty('ab_why_' + tEmail); p.deleteProperty('ab_long_' + tEmail); p.deleteProperty('appeal_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
   } else if (op === 'ruolo') {
     const r = String(b.ruolo || '').toLowerCase();
     if (r !== 'tecnico' && r !== 'admin') return err_('input', 'Ruolo non valido');
@@ -765,7 +834,7 @@ function history_(pfs, splitter, viewer) {
 }
 
 /* ------------------------------------------------------------------ notifiche agli amministratori */
-const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Verifica rimossa', 'Uso anomalo', 'Richiesta di accesso', 'Nota aggiunta'];
+const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Verifica rimossa', 'Uso anomalo', 'Richiesta di accesso', 'Richiesta di sblocco', 'Nota aggiunta'];
 /** Contenuti aggiunti o modificati dagli altri utenti dopo la riga «since» dello Storico (le più recenti per prime). */
 function activity_(ad, since) {
   const sh = logSheet_(), last = sh.getLastRow();
@@ -948,7 +1017,8 @@ function deletePos_(b) {
 const PUSH_ADMIN_ACTIONS = {
   'Richiesta di accesso': ['Nuova richiesta di accesso', '#utenti'],
   'Correzione proposta': ['Correzione da approvare', '#correzioni'],
-  'Uso anomalo': ['Uso anomalo di un account', '#utenti']
+  'Uso anomalo': ['Uso anomalo di un account', '#utenti'],
+  'Richiesta di sblocco': ['Richiesta di sblocco di un account', '#utenti']
 };
 const SH_PUSH = 'Push', SH_MSG = 'Messaggi';
 const pushSheet_ = () => sheet_(SH_PUSH, ['EMAIL', 'ENDPOINT', 'DISPOSITIVO', 'CREATO', 'ULTIMO_INVIO']);
@@ -1454,6 +1524,7 @@ function doPost(e) {
     if (action === 'setProfile') return json_(setProfile_(b));
     if (action === 'users') return json_(listUsers_(b));
     if (action === 'manageUser') return json_(manageUser_(b));
+    if (action === 'appeal') return json_(appeal_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };

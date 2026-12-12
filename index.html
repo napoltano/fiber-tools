@@ -1145,6 +1145,7 @@
     .gem-prev th { font-size: .68rem; color: var(--muted); text-transform: uppercase; } .gem-prev .q { color: #b45309; font-weight: 700; } .gem-prev .old { color: var(--muted); text-decoration: line-through; font-size: .74rem; }
     .privacy-note { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); background: color-mix(in srgb, #16a34a 8%, transparent); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
     .privacy-note svg { width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; margin-top: 2px; } .privacy-note a { color: var(--primary, #0284c7); font-weight: 600; }
+    .ab-why { display: block; margin-top: 6px; padding: 6px 9px; border-radius: 9px; background: color-mix(in srgb, #dc2626 10%, var(--card)); color: var(--text); font-weight: 600; font-size: .76rem; }
     .privacy-link { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; } .privacy-link svg { width: 18px; height: 18px; }
     .ps-verify { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #16a34a; background: color-mix(in srgb, #16a34a 6%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
     .ps-verify > svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; color: #16a34a; background: color-mix(in srgb, #16a34a 16%, transparent); flex-shrink: 0; }
@@ -3847,7 +3848,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '5e5d202e';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'e8230bde';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -8389,7 +8390,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             <span class="acc-soc">🏢 ${u.societa ? escapeHtml(u.societa) : 'Società non indicata'}</span>
             ${u.stato === 'in attesa' ? '' : (() => { const si = seenInfo(u.ultimoAccesso); return `<div class="seen ${si.cls}" title="${escapeHtml(u.ultimoAccesso || '')}"><i></i><span>${si.txt}${u.dispositivo ? ` <small>· ${escapeHtml(u.dispositivo)}</small>` : ''}</span></div>`; })()}
             <small>${u.stato === 'in attesa' ? 'Richiesta del ' + escapeHtml(u.registrato) : 'Registrato: ' + escapeHtml(u.registrato || '—')}${u.approvatoDa && u.stato === 'attivo' && u.ruolo !== 'proprietario' ? ' • approvato da ' + escapeHtml(u.approvatoDa) : ''}</small>
-            ${badge}</div></div>
+            ${badge}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}</div></div>
           ${actions ? `<div class="user-actions">${actions}</div>` : ''}
         </div>`;
       };

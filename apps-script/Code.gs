@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 21;
+const SCRIPT_VERSION = 22;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -315,8 +315,9 @@ function authUser_(token, minLevel) {
   if (!u || String(u.row[U.SALT]).slice(0, 8) !== saltPart) return { error: err_('login', 'Sessione non valida: accedi di nuovo') };
   const st = stato_(u.row);
   if (st === 'in attesa') return { error: err_('pending', 'Il tuo account è in attesa di approvazione') };
-  if (st !== 'attivo') return { error: err_('blocked', 'Il tuo account non è attivo: contatta il responsabile') };
+  if (st !== 'attivo') return { error: err_('blocked', blockedMsg_(email)) };
   if (ROLE_LEVEL[ruolo_(u.row)] < (minLevel || 1)) return { error: err_('forbidden', 'Operazione riservata agli amministratori') };
+  if (countRequest_(u, users)) return { error: err_('blocked', blockedMsg_(email)) };
   return { user: u, users: users };
 }
 
@@ -342,7 +343,7 @@ function register_(b) {
   }
   if (ex) {
     const st = stato_(ex.row);
-    if (st === 'bloccato') return err_('blocked', 'Questo account è bloccato: contatta il responsabile');
+    if (st === 'bloccato') return err_('blocked', blockedMsg_(email));
     if (st === 'attivo') {
       // password dimenticata: la nuova password si attiva dopo l'approvazione, quella vecchia resta valida
       ex.row[U.NEW_HASH] = hash; ex.row[U.NEW_SALT] = salt;
@@ -482,6 +483,90 @@ function itMs_(v) {
 }
 /** Aggiorna ultimo accesso e dispositivo; scrive sul foglio al massimo ogni 10 minuti per utente. */
 const DEV_ALERT = 3, DL_ALERT = 5;   // avvisi agli amministratori: più di 3 dispositivi, più di 5 archivi completi in poche ore
+
+/* ------------------------------------------------------------------ blocco automatico per uso anomalo
+   Soglie ben oltre l'uso normale; mai per amministratori e proprietario; dopo una riattivazione
+   manuale l'account è escluso dal blocco automatico per 30 giorni. */
+const DEV_BLOCK = 7;        // dispositivi diversi negli ultimi 30 giorni (credenziali condivise)
+const DL_BLOCK = 12;        // archivi completi delle posizioni scaricati in 6 ore (copia massiva)
+const RATE_BLOCK = 800;     // richieste in 10 minuti (programma automatico)
+const AB_GRACE_DAYS = 30;
+const CONTACT_EMAIL = 'marigliano.lavoro@gmail.com';
+const TERMS_URL = 'https://napoltano.github.io/fiber-tools/terms.html';
+const AB_REASONS = {
+  dev: { short: 'accesso da troppi dispositivi diversi',
+    long: n => 'Il tuo account è stato usato da ' + n + ' dispositivi diversi negli ultimi 30 giorni. Di solito succede quando le credenziali vengono date ad altre persone, cosa che i Termini d’uso non consentono: l’account è personale.' },
+  dl: { short: 'troppi scaricamenti completi dell’archivio',
+    long: n => 'L’archivio completo delle posizioni è stato scaricato ' + n + ' volte in poche ore. È il comportamento tipico di una copia massiva dei dati, che i Termini d’uso non consentono.' },
+  rate: { short: 'troppe richieste in pochi minuti',
+    long: n => 'Dal tuo account sono arrivate ' + n + ' richieste in 10 minuti, molte più di quelle di un uso normale dell’app. Può indicare un programma automatico che legge i dati.' }
+};
+function blockedMsg_(email) {
+  const why = props_().getProperty('ab_why_' + normEmail_(email));
+  return why ? 'Account bloccato automaticamente da Fiber Tools per uso anomalo (' + why + '). Ti abbiamo inviato un’email con i dettagli: rispondi per chiedere lo sblocco.'
+    : 'Il tuo account non è attivo: contatta il responsabile';
+}
+/** Conta le richieste di un tecnico; true se ha appena superato la soglia ed è stato bloccato. */
+function countRequest_(u, users) {
+  try {
+    if (ROLE_LEVEL[ruolo_(u.row)] >= 2) return false;
+    const email = normEmail_(u.row[U.EMAIL]), cache = CacheService.getScriptCache();
+    const k = 'rq_' + email + '_' + Math.floor(Date.now() / 600000);
+    const n = Number(cache.get(k) || 0) + 1;
+    cache.put(k, String(n), 900);
+    return n >= RATE_BLOCK && autoBlock_(email, 'rate', n);
+  } catch (e) { return false; }
+}
+/** Blocca l'account, avvisa gli amministratori e manda all'utente l'email con il motivo. */
+function autoBlock_(email, kind, n) {
+  email = normEmail_(email);
+  const lock = LockService.getScriptLock(), had = lock.hasLock();
+  if (!had && !lock.tryLock(15000)) return false;
+  try {
+    const p = props_(), users = readUsers_(), u = findUser_(users, email);
+    if (!u || stato_(u.row) !== 'attivo') return false;
+    const nome = String(u.row[U.NOME] || email), r = AB_REASONS[kind], why = r.long(n);
+    if (ROLE_LEVEL[ruolo_(u.row)] >= 2) {   // amministratori: solo avviso
+      log_('Uso anomalo', 'ACCOUNT', email, nome, why + ' (account amministratore: non bloccato)');
+      return false;
+    }
+    const ok = Number(p.getProperty('ab_ok_' + email) || 0);
+    if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) {
+      const cache = CacheService.getScriptCache();
+      if (!cache.get('alert_ab_' + email)) { cache.put('alert_ab_' + email, '1', 21600); log_('Uso anomalo', 'ACCOUNT', email, nome, why + ' (riattivato da poco: non bloccato)'); }
+      return false;
+    }
+    u.row[U.STATO] = 'bloccato';
+    writeUser_(users, u);
+    p.setProperty('ab_why_' + email, r.short);
+    log_('Uso anomalo', 'ACCOUNT', email, nome, 'Bloccato automaticamente: ' + why);
+    sendBlockMail_(email, nome, why);
+    return true;
+  } catch (e) {
+    return false;
+  } finally { if (!had) lock.releaseLock(); }
+}
+function sendBlockMail_(email, nome, why) {
+  const when = nowIt_(), esc = x => String(x || '').replace(/[<>&]/g, '');
+  try {
+    MailApp.sendEmail({
+      to: email, name: 'Fiber Tools', replyTo: CONTACT_EMAIL,
+      subject: 'Fiber Tools – account sospeso per uso anomalo',
+      body: 'Ciao ' + nome + ',\n\nil tuo account Fiber Tools (' + email + ') è stato sospeso automaticamente il ' + when + '.\n\n'
+        + 'Motivo: ' + why + '\n\n'
+        + 'Cosa significa: finché un amministratore non riattiva l’account non puoi vedere né salvare i dati condivisi. Quello che hai inserito resta al sicuro.\n\n'
+        + 'Se è un errore (per esempio hai cambiato telefono o reinstallato l’app più volte), rispondi a questa email spiegando cosa è successo: verifichiamo e riattiviamo l’account.\n\n'
+        + 'Termini d’uso: ' + TERMS_URL + '\n\n' + PRIVACY_TEXT + '\nInformativa completa: ' + PRIVACY_URL + '\n\n— Fiber Tools',
+      htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;line-height:1.5">Ciao ' + esc(nome) + ',<br><br>'
+        + 'il tuo account <b>Fiber Tools</b> (' + esc(email) + ') è stato <b>sospeso automaticamente</b> il ' + esc(when) + '.'
+        + '<div style="margin:16px 0;padding:12px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d"><b>Motivo</b><br>' + esc(why) + '</div>'
+        + '<b>Cosa significa</b><br>Finché un amministratore non riattiva l’account non puoi vedere né salvare i dati condivisi. Quello che hai inserito resta al sicuro.<br><br>'
+        + '<b>È un errore?</b><br>Per esempio hai cambiato telefono o reinstallato l’app più volte: <b>rispondi a questa email</b> spiegando cosa è successo. Verifichiamo e riattiviamo l’account.<br><br>'
+        + '<span style="color:#64748b;font-size:13px">Il blocco è previsto dai <a href="' + TERMS_URL + '" style="color:#1d4ed8">Termini d’uso</a> (punto 6) per proteggere i dati di tutti.</span>'
+        + PRIVACY_HTML + '<br><span style="color:#64748b;font-size:13px">— Fiber Tools</span></div>'
+    });
+  } catch (e) { log_('Email di blocco non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200)); }
+}
 function touch_(a, device, did) {
   try {
     const dev = cleanDev_(device), row = a.user.row, email = normEmail_(row[U.EMAIL]);
@@ -497,7 +582,8 @@ function touch_(a, device, did) {
     cache.put(ck, '1', 600);
     // dispositivi usati negli ultimi 30 giorni
     const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length;
-    if (newDid && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
+    if (newDid && recent >= DEV_BLOCK) return autoBlock_(email, 'dev', recent);
+    else if (newDid && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
       cache.put('alert_dev_' + email, '1', 21600);
       log_('Uso anomalo', 'ACCOUNT', email, row[U.NOME], 'Account usato da ' + recent + ' dispositivi diversi in 30 giorni');
     }
@@ -509,7 +595,8 @@ function countFullDownload_(a) {
     const row = a.user.row, email = normEmail_(row[U.EMAIL]), cache = CacheService.getScriptCache(), k = 'dl_' + email;
     const n = Number(cache.get(k) || 0) + 1;
     cache.put(k, String(n), 21600);
-    if (n > DL_ALERT && !cache.get('alert_dl_' + email)) {
+    if (n >= DL_BLOCK) autoBlock_(email, 'dl', n);
+    else if (n > DL_ALERT && !cache.get('alert_dl_' + email)) {
       cache.put('alert_dl_' + email, '1', 21600);
       log_('Uso anomalo', 'ACCOUNT', email, row[U.NOME], 'Archivio completo delle posizioni scaricato ' + n + ' volte in poche ore');
     }
@@ -519,7 +606,7 @@ function countFullDownload_(a) {
 function me_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
-  touch_(a, b.device, b.did);
+  if (touch_(a, b.device, b.did) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
   const res = { status: 'success', user: publicUser_(a.user.row) };
   if (ROLE_LEVEL[res.user.ruolo] >= 2) { res.pendingCount = pendingCount_(a.users); res.pendingFixes = pendingFixes_(); }
   return res;
@@ -551,7 +638,9 @@ function setProfile_(b) {
 function listUsers_(b) {
   const a = authUser_(b.token, 2);
   if (a.error) return a.error;
+  const allP = props_().getProperties();
   return { status: 'success', users: a.users.rows.map(u => Object.assign(publicUser_(u.row), {
+    bloccoAuto: stato_(u.row) === 'bloccato' ? String(allP['ab_why_' + normEmail_(u.row[U.EMAIL])] || '') : '',
     registrato: String(u.row[U.REG] || ''), ultimoAccesso: String(u.row[U.LAST] || ''), ultimoAccessoMs: itMs_(u.row[U.LAST]),
     dispositivo: String(u.row[U.DEV] || ''), approvatoDa: String(u.row[U.BY] || ''),
     nuovaPassword: !!u.row[U.NEW_HASH] })) };
@@ -580,8 +669,11 @@ function manageUser_(b) {
     else { target.row[U.STATO] = 'rifiutato'; detail = 'Richiesta rifiutata'; }
   } else if (op === 'blocca') {
     target.row[U.STATO] = 'bloccato'; detail = 'Account bloccato';
+    props_().deleteProperty('ab_why_' + tEmail);
   } else if (op === 'riattiva') {
-    target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = 'Account riattivato';
+    const p = props_(), wasAuto = !!p.getProperty('ab_why_' + tEmail);
+    target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = wasAuto ? 'Account riattivato dopo il blocco automatico' : 'Account riattivato';
+    p.deleteProperty('ab_why_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
   } else if (op === 'ruolo') {
     const r = String(b.ruolo || '').toLowerCase();
     if (r !== 'tecnico' && r !== 'admin') return err_('input', 'Ruolo non valido');

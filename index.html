@@ -3850,7 +3850,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '6ac22376';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '202127ba';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -7967,7 +7967,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         bodyHtml: `<div class="form-msg err" style="margin-bottom:10px">${escapeHtml(msg)}</div>
           <p class="small" style="margin:0 0 8px">Se pensi che sia un errore, spiega cosa è successo: la richiesta arriva via email a chi gestisce Fiber Tools, che deciderà se riattivare l’account. La risposta ti arriverà via email.</p>
           <div class="field-group"><label class="field-label" for="apText">La tua spiegazione</label>
-          <textarea id="apText" class="custom-input" rows="5" maxlength="1500" placeholder="Es. ho cambiato telefono e reinstallato l’app; uso l’account solo io…"></textarea>
+          <textarea id="apText" class="custom-input" rows="5" maxlength="1500" style="font:inherit;font-size:16px;line-height:1.45;resize:vertical" placeholder="Es. ho cambiato telefono e reinstallato l’app; uso l’account solo io…"></textarea>
           <small class="small" style="color:var(--muted)" id="apCount">0 / 1500</small></div>
           <div id="apMsg" class="form-msg" hidden></div>`,
         okText: 'Invia richiesta', cancelText: 'Chiudi',
@@ -7986,7 +7986,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           if (cred.email) { req.email = cred.email; req.password = cred.password; } else if (account && account.token) req.token = account.token;
           const d = await accountCall(req);
           if (d.status !== 'success') { show(d.message || 'Invio non riuscito.', 'err'); return; }
-          sent = true; okBtn.textContent = 'Chiudi';
+          sent = true; okBtn.textContent = T('Fatto'); $('modalCancel').hidden = true;
           $('apText').disabled = true;
           show('Richiesta inviata. Ti risponderemo via email: se l’account viene riattivato potrai accedere di nuovo.', 'ok');
         } catch (er) { show(er instanceof AuthError ? er.message : accountError(er), 'err'); }
@@ -7995,7 +7995,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       okBtn.addEventListener('click', handler, true);
       await p;
       okBtn.removeEventListener('click', handler, true);
-      okBtn.disabled = false;
+      okBtn.disabled = false; $('modalCancel').hidden = false;
       if (sent) toast('Richiesta di sblocco inviata.', 'success');
     }
     function requireReader(why) {

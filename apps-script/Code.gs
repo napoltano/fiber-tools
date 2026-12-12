@@ -504,7 +504,7 @@ const AB_REASONS = {
 };
 function blockedMsg_(email) {
   const why = props_().getProperty('ab_why_' + normEmail_(email));
-  return why ? 'Account bloccato automaticamente da Fiber Tools per uso anomalo (' + why + '). Ti abbiamo inviato un’email con i dettagli: rispondi per chiedere lo sblocco.'
+  return why ? 'Account bloccato automaticamente da Fiber Tools per uso anomalo (' + why + '). Ti abbiamo inviato un’email con i dettagli: puoi chiedere lo sblocco da qui o rispondendo all’email.'
     : 'Il tuo account non è attivo: contatta il responsabile';
 }
 /** Conta le richieste di un tecnico; true se ha appena superato la soglia ed è stato bloccato. */

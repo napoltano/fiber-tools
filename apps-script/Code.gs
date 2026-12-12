@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 22;
+const SCRIPT_VERSION = 23;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -482,14 +482,14 @@ function itMs_(v) {
   return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
 }
 /** Aggiorna ultimo accesso e dispositivo; scrive sul foglio al massimo ogni 10 minuti per utente. */
-const DEV_ALERT = 3, DL_ALERT = 5;   // avvisi agli amministratori: più di 3 dispositivi, più di 5 archivi completi in poche ore
+const DEV_ALERT = 2, DL_ALERT = 2;   // avvisi agli amministratori: 3 dispositivi, 3 archivi completi in poche ore (il blocco scatta al successivo)
 
 /* ------------------------------------------------------------------ blocco automatico per uso anomalo
    Soglie ben oltre l'uso normale; mai per amministratori e proprietario; dopo una riattivazione
    manuale l'account è escluso dal blocco automatico per 30 giorni. */
-const DEV_BLOCK = 7;        // dispositivi diversi negli ultimi 30 giorni (credenziali condivise)
-const DL_BLOCK = 12;        // archivi completi delle posizioni scaricati in 6 ore (copia massiva)
-const RATE_BLOCK = 800;     // richieste in 10 minuti (programma automatico)
+const DEV_BLOCK = 4;        // dispositivi diversi negli ultimi 30 giorni (credenziali condivise)
+const DL_BLOCK = 4;         // archivi completi delle posizioni scaricati in 6 ore (copia massiva)
+const RATE_BLOCK = 600;     // richieste in 10 minuti (programma automatico)
 const AB_GRACE_DAYS = 30;
 const CONTACT_EMAIL = 'marigliano.lavoro@gmail.com';
 const TERMS_URL = 'https://napoltano.github.io/fiber-tools/terms.html';

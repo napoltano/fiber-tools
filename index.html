@@ -1147,6 +1147,12 @@
     .privacy-note svg { width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; margin-top: 2px; } .privacy-note a { color: var(--primary, #0284c7); font-weight: 600; }
     .ab-appeal { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: color-mix(in srgb, #2563eb 10%, var(--card)); color: var(--text); font-weight: 700; font-size: .76rem; }
     .ab-appeal i { display: block; font-style: normal; font-weight: 500; margin-top: 3px; white-space: pre-wrap; }
+    .dev-line { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--text); }
+    .dev-line.warn { background: color-mix(in srgb, #f59e0b 18%, var(--card)); color: color-mix(in srgb, #b45309 85%, var(--text)); }
+    .dev-line.bad { background: color-mix(in srgb, #dc2626 14%, var(--card)); color: var(--danger); }
+    .dev-line.free { background: color-mix(in srgb, #16a34a 14%, var(--card)); color: var(--success); }
+    .dev-note { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: color-mix(in srgb, #f59e0b 12%, var(--card)); color: var(--text); font-weight: 700; font-size: .76rem; }
+    .dev-note i { display: block; font-style: normal; font-weight: 500; margin-top: 3px; white-space: pre-wrap; }
     .ab-why { display: block; margin-top: 6px; padding: 6px 9px; border-radius: 9px; background: color-mix(in srgb, #dc2626 10%, var(--card)); color: var(--text); font-weight: 600; font-size: .76rem; }
     .privacy-link { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; } .privacy-link svg { width: 18px; height: 18px; }
     .ps-verify { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #16a34a; background: color-mix(in srgb, #16a34a 6%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -2437,7 +2443,7 @@
         <p class="small" style="color:var(--muted);font-weight:600" id="usersHint"></p>
         <div class="users-sum" id="usersSum"></div>
         <input type="search" id="usersSearch" class="custom-input" placeholder="Cerca per nome, email, società o telefono..." autocomplete="off" style="margin-bottom:10px">
-        <label class="users-sort">Ordina <select id="usersSort" class="custom-select"><option value="seen">Per ultimo accesso</option><option value="name">Per nome</option><option value="soc">Per società</option></select></label>
+        <label class="users-sort">Ordina <select id="usersSort" class="custom-select"><option value="seen">Per ultimo accesso</option><option value="name">Per nome</option><option value="soc">Per società</option><option value="dev">Per dispositivi</option></select></label>
         <button type="button" class="btn-secondary" id="usersReload" style="margin:0"><svg><use href="#i-sync"/></svg> Aggiorna elenco</button>
       </div>
       <div id="usersList"></div>
@@ -3851,7 +3857,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'ec579e95';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'a8ffb6b1';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -4779,9 +4785,10 @@
       'Importazione posizioni': ['#ea580c', 'i-map', 'Importazione posizioni'],
       'Correzione proposta': ['#0284c7', 'i-target', 'Correzione da approvare'], 'Posizione verificata': ['#16a34a', 'i-check', 'Posizione verificata sul campo'],
       'Uso anomalo': ['#dc2626', 'i-alert', 'Uso anomalo'], 'Richiesta di accesso': ['#d97706', 'i-user', 'Richiesta di accesso'],
-      'Richiesta di sblocco': ['#2563eb', 'i-mail', 'Richiesta di sblocco']
+      'Richiesta di sblocco': ['#2563eb', 'i-mail', 'Richiesta di sblocco'],
+      'Spiegazione dispositivi': ['#2563eb', 'i-mail', 'Spiegazione dispositivi']
     };
-    const ACCOUNT_ACTS = ['Uso anomalo', 'Richiesta di accesso', 'Richiesta di sblocco'];
+    const ACCOUNT_ACTS = ['Uso anomalo', 'Richiesta di accesso', 'Richiesta di sblocco', 'Spiegazione dispositivi'];
     async function openNotif() {
       const v = getAct() || { items: [], seen: 0, last: 0 };
       const seen = v.seen;
@@ -7971,15 +7978,51 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           <li>Un dispositivo che non usi più smette di contare dopo 30 giorni: il primo si libera dal ${escapeHtml(w.libero || '')}.</li>
         </ul>`;
     }
-    /** Popup di avviso: ricompare a ogni apertura dell'app finché il rischio di blocco resta. */
+    /** Popup di avviso: compare una sola volta (il server smette di mandarlo dopo la lettura). */
     let devWarnShown = false;
     async function showDevWarning(w) {
       if (devWarnShown) return;
       if (!$('modal').hidden) { setTimeout(() => showDevWarning(w), 1500); return; }
       devWarnShown = true;
-      $('modalCancel').hidden = true;
-      await openModal({ title: '⚠️ Avviso sul tuo account', bodyHtml: devWarnHtml(w), okText: 'Ho capito' });
-      $('modalCancel').hidden = false;
+      const ok = await openModal({ title: '⚠️ Avviso sul tuo account', bodyHtml: devWarnHtml(w) + `<p class="small" style="margin:10px 0 0">Se usi davvero più dispositivi per lavoro, spiegalo a chi gestisce Fiber Tools: valuterà se evitare il blocco.</p>`, okText: 'Ho capito', cancelText: 'Spiega il motivo' });
+      try { await accountCall({ action: 'devAck', token: account.token }); } catch (e) {}
+      setAccount({ ...account, avviso: null });
+      if (!ok) openDevNote();
+    }
+    /** Spiegazione sui dispositivi: arriva via email al titolare prima di un eventuale blocco. */
+    async function openDevNote() {
+      let sent = false;
+      const p = openModal({
+        title: 'Spiega il motivo',
+        bodyHtml: `<p class="small" style="margin:0 0 8px">Scrivi perché il tuo account è usato da più dispositivi (es. telefono di lavoro e personale, tablet…). Il messaggio arriva via email a chi gestisce Fiber Tools, che può togliere il limite al tuo account.</p>
+          <div class="field-group"><label class="field-label" for="dnText">La tua spiegazione</label>
+          <textarea id="dnText" class="custom-input" rows="5" maxlength="1500" style="font:inherit;font-size:16px;line-height:1.45;resize:vertical"></textarea>
+          <small class="small" style="color:var(--muted)" id="dnCount">0 / 1500</small></div>
+          <div id="dnMsg" class="form-msg" hidden></div>`,
+        okText: 'Invia', cancelText: 'Chiudi',
+        onOpen: () => { const t = $('dnText'); t.addEventListener('input', () => { $('dnCount').textContent = `${t.value.length} / 1500`; }); setTimeout(() => t.focus(), 80); }
+      });
+      const okBtn = $('modalOk');
+      const show = (m, cls) => { $('dnMsg').className = 'form-msg ' + cls; $('dnMsg').hidden = false; $('dnMsg').textContent = m; };
+      const handler = async ev => {
+        ev.stopImmediatePropagation();
+        if (sent) { closeModal(true); return; }
+        const testo = $('dnText').value.trim();
+        if (testo.length < 20) { show('Spiega in qualche riga (almeno 20 caratteri).', 'err'); return; }
+        okBtn.disabled = true;
+        try {
+          const d = await accountCall({ action: 'devNote', token: account.token, testo });
+          if (d.status !== 'success') { show(d.message || 'Invio non riuscito.', 'err'); return; }
+          sent = true; okBtn.textContent = T('Fatto'); $('modalCancel').hidden = true; $('dnText').disabled = true;
+          show('Spiegazione inviata. Ti risponderemo via email.', 'ok');
+        } catch (er) { show(er instanceof AuthError ? er.message : accountError(er), 'err'); }
+        finally { okBtn.disabled = false; }
+      };
+      okBtn.addEventListener('click', handler, true);
+      await p;
+      okBtn.removeEventListener('click', handler, true);
+      okBtn.disabled = false; $('modalCancel').hidden = false;
+      if (sent) toast('Spiegazione inviata.', 'success');
     }
     /** Richiesta di sblocco: la spiegazione arriva via email al titolare, che decide se riattivare. */
     async function openAppeal(cred = {}) {
@@ -8367,7 +8410,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('modalOk').hidden = true;
       const statusLine = account.stato === 'bloccato' ? `<div class="form-msg err" style="margin-top:10px">${escapeHtml(account.bloccoMsg || 'Il tuo account è bloccato.')}</div>
           <button type="button" class="btn-action" data-choice="appeal" style="margin:10px 0 0"><svg><use href="#i-mail"/></svg> Chiedi lo sblocco</button>`
-        : account.stato === 'attivo' ? (account.avviso ? `<div style="margin-top:10px">${devWarnHtml(account.avviso)}</div>` : '') : `<div class="form-msg info" style="margin-top:10px">${account.stato === 'in attesa' ? 'In attesa di approvazione: dopo potrai vedere e salvare PFS, posizioni e ribattiture.' : 'Account non attivo: contatta il responsabile.'}</div>`;
+        : account.stato === 'attivo' ? '' : `<div class="form-msg info" style="margin-top:10px">${account.stato === 'in attesa' ? 'In attesa di approvazione: dopo potrai vedere e salvare PFS, posizioni e ribattiture.' : 'Account non attivo: contatta il responsabile.'}</div>`;
       const done = openModal({
         title: 'Il mio account',
         bodyHtml: `${accountCardHtml()}${statusLine}
@@ -8436,6 +8479,13 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       }
     }
 
+    /** Riga con i dispositivi usati: per tutti, amministratori compresi. */
+    function devLineHtml(u) {
+      const n = Number(u.disp30 || 0), lim = 4;
+      const cls = u.illimitati ? 'free' : n >= lim ? 'bad' : n >= lim - 1 ? 'warn' : '';
+      const extra = u.illimitati ? 'illimitati' : n >= lim - 1 ? (u.avvisato ? 'avvisato' : 'da avvisare') : '';
+      return `<span class="dev-line ${cls}" title="Dispositivi diversi usati negli ultimi 30 giorni (in totale ${Number(u.dispTot || 0)})"><span>📱 ${n} ${n === 1 ? 'dispositivo' : 'dispositivi'} in 30 giorni</span>${extra ? `<span>·</span><span>${extra}</span>` : ''}</span>`;
+    }
     function renderUsers() {
       const me = account.email, owner = account.ruolo === 'proprietario';
       const pending = usersCache.filter(u => u.stato === 'in attesa' || (u.stato === 'attivo' && u.nuovaPassword));
@@ -8448,9 +8498,9 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       const hay = u => [u.nome, u.email, u.societa, u.dispositivo, ROLE_LABEL[u.ruolo] || u.ruolo, u.stato].join(' ').toLowerCase();
       const match = u => words.every(w => hay(u).includes(w));
       const act = usersCache.filter(u => u.stato === 'attivo').map(u => seenInfo(u.ultimoAccesso));
-      $('usersSum').innerHTML = `<span>🟢 Oggi ${act.filter(x => x.days === 0).length}</span><span>🗓️ Ultimi 7 giorni ${act.filter(x => x.days != null && x.days < 7).length}</span><span>💤 Da più di 7 giorni ${act.filter(x => x.days != null && x.days >= 7).length}</span>${act.some(x => x.days == null) ? `<span>⚪ Mai entrati ${act.filter(x => x.days == null).length}</span>` : ''}`;
+      $('usersSum').innerHTML = `<span>🟢 Oggi ${act.filter(x => x.days === 0).length}</span><span>🗓️ Ultimi 7 giorni ${act.filter(x => x.days != null && x.days < 7).length}</span><span>💤 Da più di 7 giorni ${act.filter(x => x.days != null && x.days >= 7).length}</span>${act.some(x => x.days == null) ? `<span>⚪ Mai entrati ${act.filter(x => x.days == null).length}</span>` : ''}${(() => { const many = usersCache.filter(u => u.stato === 'attivo' && Number(u.disp30 || 0) >= 3).length; return `<span>📱 Dispositivi in 30 giorni: ${usersCache.reduce((t, u) => t + Number(u.disp30 || 0), 0)}</span>${many ? `<span>⚠️ Account con 3 o più dispositivi: ${many}</span>` : ''}`; })()}`;
       const sort = $('usersSort').value, ms = u => { const d = parseItDate(u.ultimoAccesso); return d ? +d : 0; };
-      const sorter = sort === 'name' ? (a, b) => a.nome.localeCompare(b.nome) : sort === 'soc' ? (a, b) => (!a.societa - !b.societa) || (a.societa || '').localeCompare(b.societa || '') || a.nome.localeCompare(b.nome) : (a, b) => ms(b) - ms(a) || a.nome.localeCompare(b.nome);
+      const sorter = sort === 'dev' ? (a, b) => Number(b.disp30 || 0) - Number(a.disp30 || 0) || a.nome.localeCompare(b.nome) : sort === 'name' ? (a, b) => a.nome.localeCompare(b.nome) : sort === 'soc' ? (a, b) => (!a.societa - !b.societa) || (a.societa || '').localeCompare(b.societa || '') || a.nome.localeCompare(b.nome) : (a, b) => ms(b) - ms(a) || a.nome.localeCompare(b.nome);
       [pending, active, other].forEach(arr => arr.sort(sorter));
       if (words.length) [pending, active, other].forEach(arr => { const keep = arr.filter(match); arr.length = 0; arr.push(...keep); });
       const canManage = u => u.email !== me && u.ruolo !== 'proprietario' && (owner || u.ruolo === 'tecnico');
@@ -8463,7 +8513,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         let actions = '';
         if (canManage(u)) {
           if (u.stato === 'in attesa' || u.stato === 'da verificare' || u.nuovaPassword) actions = `<button type="button" class="btn-xs ok" data-op="approva">Approva</button><button type="button" class="btn-xs danger" data-op="rifiuta" style="margin-left:0">Rifiuta</button>`;
-          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button><button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
+          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
           else actions = `<button type="button" class="btn-xs ok" data-op="riattiva">Riattiva</button><button type="button" class="btn-xs danger" data-op="elimina">Elimina</button>`;
         }
         return `<div class="user-item ${u.stato === 'in attesa' || u.nuovaPassword ? 'pending' : ''}" data-email="${escapeHtml(u.email)}" style="--i:${Math.min(i, 10)}">
@@ -8472,7 +8522,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             <span class="acc-soc">🏢 ${u.societa ? escapeHtml(u.societa) : 'Società non indicata'}</span>
             ${u.stato === 'in attesa' ? '' : (() => { const si = seenInfo(u.ultimoAccesso); return `<div class="seen ${si.cls}" title="${escapeHtml(u.ultimoAccesso || '')}"><i></i><span>${si.txt}${u.dispositivo ? ` <small>· ${escapeHtml(u.dispositivo)}</small>` : ''}</span></div>`; })()}
             <small>${u.stato === 'in attesa' ? 'Richiesta del ' + escapeHtml(u.registrato) : 'Registrato: ' + escapeHtml(u.registrato || '—')}${u.approvatoDa && u.stato === 'attivo' && u.ruolo !== 'proprietario' ? ' • approvato da ' + escapeHtml(u.approvatoDa) : ''}</small>
-            ${badge}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
+            ${badge}${u.stato === 'in attesa' || u.stato === 'da verificare' ? '' : devLineHtml(u)}${u.notaDisp ? `<small class="dev-note">✍️ <span>Spiegazione sui dispositivi</span> · ${escapeHtml(u.notaDisp.data)}<i>«${escapeHtml(u.notaDisp.testo)}»</i></small>` : ''}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
           ${actions ? `<div class="user-actions">${actions}</div>` : ''}
         </div>`;
       };
@@ -8484,7 +8534,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     async function manageUser(email, op, ruolo) {
       const u = usersCache.find(x => x.email === email); if (!u) return;
-      const confirmText = { blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` }[op];
+      const confirmText = { esenta: `Dare dispositivi illimitati a ${u.nome}? Non verrà più bloccato automaticamente per i troppi dispositivi (gli altri controlli restano).`, togliEsenzione: `Togliere i dispositivi illimitati a ${u.nome}? Dal 4° dispositivo in 30 giorni verrà bloccato automaticamente.`, blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` }[op];
       let societa;
       if (op === 'societa') {
         const ok = await openModal({ title: `Società di ${u.nome}`, bodyHtml: `<div class="field-group"><label class="field-label" for="socEdit">Società</label>${socInputHtml('socEdit', u.societa || '')}</div>`, okText: 'Salva', cancelText: 'Annulla', onOpen: () => bindSocSelect('socEdit') });
@@ -8495,11 +8545,11 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (op === 'ruolo') {
         const ok = await confirmBox(ruolo === 'admin' ? 'Nomina amministratore' : 'Togli amministratore', ruolo === 'admin' ? `${u.nome} potrà eliminare ribattiture e PFS e approvare i tecnici.` : `${u.nome} tornerà tecnico: potrà salvare ma non eliminare.`, 'Conferma');
         if (!ok) { renderUsers(); return; }
-      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta'))) return;
+      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta'))) return;
       try {
         const d = await accountCall({ action: 'manageUser', token: account.token, email, op, ruolo, societa });
         if (d.status !== 'success') throw new Error(d.message);
-        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.` }[op];
+        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.` }[op];
         toast(msg, 'success');
         await loadUsers();
       } catch (e) { toast(e instanceof AuthError ? e.message : accountError(e), 'error', 4500); renderUsers(); }

@@ -644,13 +644,13 @@ function touch_(a, device, did) {
     const cache = CacheService.getScriptCache(), ck = 'seen_' + email;
     if (cache.get(ck) && (!dev || dev === String(row[U.DEV] || '')) && !newDid) return;
     const today = nowIt_().slice(0, 10);
-    if (did) { dids = dids.filter(x => x[0] !== did); dids.push([did, today]); dids = dids.slice(-12); row[U.DIDS] = JSON.stringify(dids); }
+    if (did) { dids = dids.filter(x => x[0] !== did); dids.push([did, today]); dids = dids.slice(-40); row[U.DIDS] = JSON.stringify(dids); }
     row[U.LAST] = nowIt_(); if (dev) row[U.DEV] = dev;
     writeUser_(a.users, a.user);
     cache.put(ck, '1', 600);
     // dispositivi usati negli ultimi 30 giorni
     const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length;
-    if (newDid && recent >= DEV_BLOCK) return autoBlock_(email, 'dev', recent);
+    if (newDid && recent >= DEV_BLOCK && !props_().getProperty('ab_free_' + email)) return autoBlock_(email, 'dev', recent);
     else if (newDid && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
       cache.put('alert_dev_' + email, '1', 21600);
       log_('Uso anomalo', 'ACCOUNT', email, row[U.NOME], 'Account usato da ' + recent + ' dispositivi diversi in 30 giorni');
@@ -681,16 +681,73 @@ function me_(b) {
   if (w) res.avviso = w;
   return res;
 }
+/** Dispositivi usati negli ultimi 30 giorni e in totale (ultimi 40 ricordati). */
+function devCounts_(row) {
+  let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
+  return { d30: dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length, tot: dids.length };
+}
+/** Il tecnico ha letto l'avviso sui dispositivi: non verrà più mostrato. */
+function devAck_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const email = normEmail_(a.user.row[U.EMAIL]), p = props_();
+  if (!p.getProperty('dw_' + email)) {
+    p.setProperty('dw_' + email, nowIt_());
+    log_('Avviso dispositivi letto', 'ACCOUNT', email, a.user.row[U.NOME], devCounts_(a.user.row).d30 + ' dispositivi negli ultimi 30 giorni');
+  }
+  return { status: 'success' };
+}
+/** Spiegazione del tecnico sui dispositivi (prima del blocco): arriva via email al titolare. */
+function devNote_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const row = a.user.row, email = normEmail_(row[U.EMAIL]), nome = String(row[U.NOME] || email), p = props_();
+  const testo = String(b.testo || '').replace(/\s+\n/g, '\n').trim().slice(0, 1500);
+  if (testo.length < 20) return err_('input', 'Spiega in qualche riga perché usi più dispositivi (almeno 20 caratteri)');
+  let prev = null; try { prev = JSON.parse(p.getProperty('devnote_' + email) || 'null'); } catch (e) {}
+  if (prev && Date.now() - prev.ms < APPEAL_WAIT_H * 3600e3) return err_('input', 'Hai già inviato una spiegazione: puoi inviarne un’altra tra qualche ora.');
+  const c = devCounts_(row), when = nowIt_(), esc = x => String(x || '').replace(/[<>&]/g, '');
+  const info = [['Nome', nome], ['Email', email], ['Società', row[U.SOC] || '—'], ['Ultimo dispositivo', row[U.DEV] || '—'],
+    ['Dispositivi negli ultimi 30 giorni', String(c.d30)], ['Il blocco automatico scatta a', DEV_BLOCK + ' dispositivi']];
+  const APP_USERS = 'https://napoltano.github.io/fiber-tools/#utenti';
+  try {
+    MailApp.sendEmail({
+      to: CONTACT_EMAIL, name: 'Fiber Tools', replyTo: email,
+      subject: 'Fiber Tools – spiegazione sui dispositivi: ' + nome + (row[U.SOC] ? ' (' + row[U.SOC] + ')' : ''),
+      body: nome + ' ha ricevuto l’avviso per i troppi dispositivi e ti ha scritto una spiegazione.\n\nLA SUA SPIEGAZIONE\n' + testo + '\n\nDATI DELL’ACCOUNT\n'
+        + info.map(x => x[0] + ': ' + x[1]).join('\n') + '\n\nSe lo ritieni giustificato: Fiber Tools → Gestione utenti → «Dispositivi illimitati», così non verrà bloccato.\n' + APP_USERS
+        + '\nPer rispondergli, rispondi a questa email.\n\nInviata il ' + when + '.',
+      htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;line-height:1.5"><b>' + esc(nome) + '</b> ha ricevuto l’avviso per i troppi dispositivi e ti ha scritto una spiegazione.'
+        + '<div style="margin:14px 0;padding:12px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a"><b>La sua spiegazione</b><br>' + esc(testo).replace(/\n/g, '<br>') + '</div>'
+        + '<table style="border-collapse:collapse;font-size:14px">' + info.map(x => '<tr><td style="padding:3px 12px 3px 0;color:#64748b">' + esc(x[0]) + '</td><td style="padding:3px 0"><b>' + esc(x[1]) + '</b></td></tr>').join('') + '</table>'
+        + '<p style="margin:18px 0 8px"><a href="' + APP_USERS + '" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:10px">Apri Gestione utenti</a></p>'
+        + '<span style="color:#64748b;font-size:13px">Se lo ritieni giustificato, premi «Dispositivi illimitati» sulla sua scheda: non verrà bloccato. Per rispondergli basta rispondere a questa email.</span></div>'
+    });
+  } catch (e) {
+    log_('Email di spiegazione non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200));
+    return err_('input', 'Invio non riuscito: riprova più tardi o scrivi a ' + CONTACT_EMAIL);
+  }
+  p.setProperty('devnote_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
+  if (!p.getProperty('dw_' + email)) p.setProperty('dw_' + email, when);
+  log_('Spiegazione dispositivi', 'ACCOUNT', email, nome, testo.slice(0, 300));
+  return { status: 'success' };
+}
 /** Avviso preventivo: l'account è a un solo dispositivo nuovo dal blocco automatico (mai per amministratori). */
 function devWarn_(row) {
   try {
     if (ROLE_LEVEL[ruolo_(row)] >= 2 || stato_(row) !== 'attivo') return null;
     const email = normEmail_(row[U.EMAIL]);
-    const ok = Number(props_().getProperty('ab_ok_' + email) || 0);
+    const p = props_();
+    if (p.getProperty('ab_free_' + email)) return null;
+    const ok = Number(p.getProperty('ab_ok_' + email) || 0);
     if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) return null;
     let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
     const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5);
-    if (recent.length < DEV_BLOCK - 1) return null;
+    if (recent.length < DEV_BLOCK - 1) {   // tornato sotto soglia: un nuovo superamento verrà avvisato di nuovo
+      if (p.getProperty('dw_' + email)) p.deleteProperty('dw_' + email);
+      return null;
+    }
+    if (p.getProperty('dw_' + email)) return null;   // avviso già visto: si mostra una volta sola
     const oldest = recent.map(x => itMs_(x[1])).sort((x, y) => x - y)[0];
     const libero = Utilities.formatDate(new Date(oldest + 31 * 864e5), 'Europe/Rome', 'dd/MM/yyyy');
     return { tipo: 'dev', n: recent.length, max: DEV_BLOCK, libero: libero };
@@ -729,7 +786,12 @@ function listUsers_(b) {
     sblocco: stato_(u.row) === 'bloccato' ? (() => { try { const x = JSON.parse(allP['appeal_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() : null,
     registrato: String(u.row[U.REG] || ''), ultimoAccesso: String(u.row[U.LAST] || ''), ultimoAccessoMs: itMs_(u.row[U.LAST]),
     dispositivo: String(u.row[U.DEV] || ''), approvatoDa: String(u.row[U.BY] || ''),
-    nuovaPassword: !!u.row[U.NEW_HASH] })) };
+    nuovaPassword: !!u.row[U.NEW_HASH],
+    disp30: devCounts_(u.row).d30, dispTot: devCounts_(u.row).tot,
+    illimitati: ROLE_LEVEL[ruolo_(u.row)] >= 2 || !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
+    esente: !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
+    avvisato: String(allP['dw_' + normEmail_(u.row[U.EMAIL])] || ''),
+    notaDisp: (() => { try { const x = JSON.parse(allP['devnote_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() })) };
 }
 
 function manageUser_(b) {
@@ -760,6 +822,12 @@ function manageUser_(b) {
     const p = props_(), wasAuto = !!p.getProperty('ab_why_' + tEmail);
     target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = wasAuto ? 'Account riattivato dopo il blocco automatico' : 'Account riattivato';
     p.deleteProperty('ab_why_' + tEmail); p.deleteProperty('ab_long_' + tEmail); p.deleteProperty('appeal_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
+  } else if (op === 'esenta' || op === 'togliEsenzione') {
+    const p = props_();
+    if (op === 'esenta') { p.setProperty('ab_free_' + tEmail, who + ' · ' + nowIt_()); detail = 'Dispositivi illimitati concessi'; }
+    else { p.deleteProperty('ab_free_' + tEmail); detail = 'Dispositivi illimitati tolti'; }
+    log_(detail, 'ACCOUNT', tEmail, who, '');
+    return { status: 'success', user: publicUser_(target.row) };
   } else if (op === 'ruolo') {
     const r = String(b.ruolo || '').toLowerCase();
     if (r !== 'tecnico' && r !== 'admin') return err_('input', 'Ruolo non valido');
@@ -851,7 +919,7 @@ function history_(pfs, splitter, viewer) {
 }
 
 /* ------------------------------------------------------------------ notifiche agli amministratori */
-const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Verifica rimossa', 'Uso anomalo', 'Richiesta di accesso', 'Richiesta di sblocco', 'Nota aggiunta'];
+const CONTENT_ACTIONS = ['Creata', 'Modificata', 'Eliminata', 'Posizione salvata', 'Posizione modificata', 'Posizione eliminata', 'Importazione posizioni', 'Correzione proposta', 'Posizione verificata', 'Verifica rimossa', 'Uso anomalo', 'Richiesta di accesso', 'Richiesta di sblocco', 'Spiegazione dispositivi', 'Nota aggiunta'];
 /** Contenuti aggiunti o modificati dagli altri utenti dopo la riga «since» dello Storico (le più recenti per prime). */
 function activity_(ad, since) {
   const sh = logSheet_(), last = sh.getLastRow();
@@ -1035,7 +1103,8 @@ const PUSH_ADMIN_ACTIONS = {
   'Richiesta di accesso': ['Nuova richiesta di accesso', '#utenti'],
   'Correzione proposta': ['Correzione da approvare', '#correzioni'],
   'Uso anomalo': ['Uso anomalo di un account', '#utenti'],
-  'Richiesta di sblocco': ['Richiesta di sblocco di un account', '#utenti']
+  'Richiesta di sblocco': ['Richiesta di sblocco di un account', '#utenti'],
+  'Spiegazione dispositivi': ['Un tecnico ha spiegato i suoi dispositivi', '#utenti']
 };
 const SH_PUSH = 'Push', SH_MSG = 'Messaggi';
 const pushSheet_ = () => sheet_(SH_PUSH, ['EMAIL', 'ENDPOINT', 'DISPOSITIVO', 'CREATO', 'ULTIMO_INVIO']);
@@ -1542,6 +1611,8 @@ function doPost(e) {
     if (action === 'users') return json_(listUsers_(b));
     if (action === 'manageUser') return json_(manageUser_(b));
     if (action === 'appeal') return json_(appeal_(b));
+    if (action === 'devAck') return json_(devAck_(b));
+    if (action === 'devNote') return json_(devNote_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };

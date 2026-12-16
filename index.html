@@ -1446,6 +1446,7 @@
     .form-msg.err { background: var(--danger-soft); color: var(--danger); }
     .form-msg.ok { background: color-mix(in srgb, var(--success) 14%, var(--card)); color: var(--success); }
     .form-msg.info { background: var(--primary-soft); color: var(--primary-ink); }
+    .form-msg.warn { background: color-mix(in srgb, #f59e0b 16%, var(--card)); color: color-mix(in srgb, #b45309 85%, var(--text)); border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); font-weight: 600; }
     .acc-card { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-2); }
     .acc-avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #fff; flex-shrink: 0;
       background: linear-gradient(135deg, var(--primary), var(--primary-2)); font-size: 1.05rem; }
@@ -3850,7 +3851,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '202127ba';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'ec579e95';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -7958,6 +7959,28 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (Date.now() - last > 12 * 3600e3 && $('modal').hidden) { lsSet(k, String(Date.now())); openAppeal({ msg: e.message }); }
       else toast(e.message, 'error', 6000);
     }
+    /** Testo dell'avviso preventivo: l'account è a un dispositivo nuovo dal blocco automatico. */
+    function devWarnText(w) {
+      return `Il tuo account risulta usato da ${w.n} dispositivi diversi negli ultimi 30 giorni. L’account è personale: se viene usato da un altro dispositivo nuovo (il ${w.max}°), Fiber Tools lo bloccherà automaticamente.`;
+    }
+    function devWarnHtml(w) {
+      return `<div class="form-msg warn">${escapeHtml(devWarnText(w))}</div>
+        <ul class="small" style="margin:10px 0 0;padding-left:18px;line-height:1.5">
+          <li>Non dare email e password ad altre persone: ognuno deve avere il proprio account.</li>
+          <li>Contano come dispositivo nuovo anche un altro browser, la modalità in incognito o la cancellazione dei dati dell’app.</li>
+          <li>Un dispositivo che non usi più smette di contare dopo 30 giorni: il primo si libera dal ${escapeHtml(w.libero || '')}.</li>
+        </ul>`;
+    }
+    /** Popup di avviso: ricompare a ogni apertura dell'app finché il rischio di blocco resta. */
+    let devWarnShown = false;
+    async function showDevWarning(w) {
+      if (devWarnShown) return;
+      if (!$('modal').hidden) { setTimeout(() => showDevWarning(w), 1500); return; }
+      devWarnShown = true;
+      $('modalCancel').hidden = true;
+      await openModal({ title: '⚠️ Avviso sul tuo account', bodyHtml: devWarnHtml(w), okText: 'Ho capito' });
+      $('modalCancel').hidden = false;
+    }
     /** Richiesta di sblocco: la spiegazione arriva via email al titolare, che decide se riattivare. */
     async function openAppeal(cred = {}) {
       const msg = cred.msg || (account && account.bloccoMsg) || 'Il tuo account è bloccato.';
@@ -8111,8 +8134,9 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         const d = await accountCall({ action: 'me', token: account.token, device: deviceLabel(), did: deviceId() });
         if (d.status === 'success' && d.user) {
           accountPending = Number(d.pendingCount || 0); fixesPending = Number(d.pendingFixes || 0);
-          setAccount({ ...account, ...d.user });
+          setAccount({ ...account, ...d.user, avviso: d.avviso || null });
           if (canWrite() && !account.societa) askSocieta();
+          if (d.avviso) showDevWarning(d.avviso);
         }
       } catch (e) {
         if (e instanceof AuthError) {
@@ -8343,7 +8367,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('modalOk').hidden = true;
       const statusLine = account.stato === 'bloccato' ? `<div class="form-msg err" style="margin-top:10px">${escapeHtml(account.bloccoMsg || 'Il tuo account è bloccato.')}</div>
           <button type="button" class="btn-action" data-choice="appeal" style="margin:10px 0 0"><svg><use href="#i-mail"/></svg> Chiedi lo sblocco</button>`
-        : account.stato === 'attivo' ? '' : `<div class="form-msg info" style="margin-top:10px">${account.stato === 'in attesa' ? 'In attesa di approvazione: dopo potrai vedere e salvare PFS, posizioni e ribattiture.' : 'Account non attivo: contatta il responsabile.'}</div>`;
+        : account.stato === 'attivo' ? (account.avviso ? `<div style="margin-top:10px">${devWarnHtml(account.avviso)}</div>` : '') : `<div class="form-msg info" style="margin-top:10px">${account.stato === 'in attesa' ? 'In attesa di approvazione: dopo potrai vedere e salvare PFS, posizioni e ribattiture.' : 'Account non attivo: contatta il responsabile.'}</div>`;
       const done = openModal({
         title: 'Il mio account',
         bodyHtml: `${accountCardHtml()}${statusLine}

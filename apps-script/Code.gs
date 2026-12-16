@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 24;
+const SCRIPT_VERSION = 25;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -677,7 +677,24 @@ function me_(b) {
   if (touch_(a, b.device, b.did) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
   const res = { status: 'success', user: publicUser_(a.user.row) };
   if (ROLE_LEVEL[res.user.ruolo] >= 2) { res.pendingCount = pendingCount_(a.users); res.pendingFixes = pendingFixes_(); }
+  const w = devWarn_(a.user.row);
+  if (w) res.avviso = w;
   return res;
+}
+/** Avviso preventivo: l'account è a un solo dispositivo nuovo dal blocco automatico (mai per amministratori). */
+function devWarn_(row) {
+  try {
+    if (ROLE_LEVEL[ruolo_(row)] >= 2 || stato_(row) !== 'attivo') return null;
+    const email = normEmail_(row[U.EMAIL]);
+    const ok = Number(props_().getProperty('ab_ok_' + email) || 0);
+    if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) return null;
+    let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
+    const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5);
+    if (recent.length < DEV_BLOCK - 1) return null;
+    const oldest = recent.map(x => itMs_(x[1])).sort((x, y) => x - y)[0];
+    const libero = Utilities.formatDate(new Date(oldest + 31 * 864e5), 'Europe/Rome', 'dd/MM/yyyy');
+    return { tipo: 'dev', n: recent.length, max: DEV_BLOCK, libero: libero };
+  } catch (e) { return null; }
 }
 
 function changePassword_(b) {

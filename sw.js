@@ -1,6 +1,6 @@
 /* Service worker di Fiber Tools: rende l'app utilizzabile offline.
    Quando modifichi i file dell'app, aumenta VERSION per forzare l'aggiornamento. */
-const VERSION = 'fiber-tools-v79';
+const VERSION = 'fiber-tools-v80';
 // mappa offline: i tasselli OpenStreetMap restano tra un aggiornamento e l'altro
 const TILE_CACHE = 'fiber-tiles-v1';
 const TILE_MAX = 8000;
@@ -13,6 +13,10 @@ const ASSETS = [
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
+  './icons/sc-foto.png',
+  './icons/sc-metro.png',
+  './icons/sc-rib.png',
+  './icons/sc-pos.png',
   './vendor/barcode-detector.js',
   './vendor/zxing_reader.wasm',
   './vendor/leaflet/leaflet.js',

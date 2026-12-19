@@ -10,8 +10,75 @@
   "background_color": "#0b1220",
   "theme_color": "#0369a1",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Foto GPS",
+      "short_name": "Foto GPS",
+      "description": "Scatta una foto con mappa e PFS",
+      "url": "./?apri=foto_gps",
+      "icons": [
+        {
+          "src": "icons/sc-foto.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Metro GPS",
+      "short_name": "Metro GPS",
+      "description": "Misura una tratta",
+      "url": "./?apri=metro_gps",
+      "icons": [
+        {
+          "src": "icons/sc-metro.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ribattitura",
+      "short_name": "Ribattitura",
+      "description": "Nuova ribattitura",
+      "url": "./?apri=ribattitura",
+      "icons": [
+        {
+          "src": "icons/sc-rib.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Posizioni PFS",
+      "short_name": "Posizioni",
+      "description": "Cerca e naviga verso un PFS",
+      "url": "./?apri=posizioni_pfs",
+      "icons": [
+        {
+          "src": "icons/sc-pos.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

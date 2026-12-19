@@ -1528,6 +1528,16 @@
       animation: toastIn 0.4s var(--spring) both;
     }
     [data-theme="dark"] .toast { background: #e8eef8; color: #0b1220; }
+    .share-prev { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, var(--card)); font: 500 .8rem/1.45 inherit; font-family: inherit; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; }
+    .share-opts { gap: 8px; }
+    .btn-wa { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #25d366; color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+    .btn-wa svg { width: 22px; height: 22px; fill: currentColor; }
+    .toast.undo { position: relative; overflow: hidden; padding-right: 8px; }
+    .toast .t-msg { flex: 1; min-width: 0; }
+    .toast .t-undo { flex-shrink: 0; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; background: rgba(96,165,250,.16); color: #93c5fd; font: inherit; font-weight: 800; letter-spacing: .02em; cursor: pointer; }
+    [data-theme="dark"] .toast .t-undo { background: rgba(37,99,235,.12); color: #1d4ed8; }
+    .toast .t-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .3; transform-origin: left; animation: undoBar linear forwards; }
+    @keyframes undoBar { to { transform: scaleX(0); } }
     .toast.out { animation: toastOut 0.3s var(--ease) forwards; }
     .toast .t-ico { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; color: #fff; }
     .toast .t-ico svg { width: 13px; height: 13px; }
@@ -2872,6 +2882,37 @@
       return { remove: close };
     }
 
+    /** Avviso con «Annulla»: l'eliminazione è già fatta sul telefono; commit() parte allo scadere
+        (o quando l'app va in background), undo() rimette tutto com'era. */
+    const pendingUndo = new Set();
+    function undoToast(msg, { undo, commit, ms = 6000 } = {}) {
+      const el = document.createElement('div');
+      el.className = 'toast info undo';
+      el.setAttribute('role', 'status');
+      el.innerHTML = `<span class="t-ico"><svg><use href="#i-trash"/></svg></span><span class="t-msg"></span><button type="button" class="t-undo" data-noi18n>${({ en: 'Undo', ro: 'Anulează', sq: 'Anulo', es: 'Deshacer' })[typeof LANG === 'string' ? LANG : 'it'] || 'Annulla'}</button><i class="t-bar"></i>`;
+      el.querySelector('.t-msg').textContent = msg;
+      el.querySelector('.t-bar').style.animationDuration = ms + 'ms';
+      $('toastWrap').appendChild(el);
+      let done = false, timer = 0;
+      const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+      const entry = {
+        finish() { if (done) return; done = true; pendingUndo.delete(entry); clearTimeout(timer); close(); try { if (commit) commit(); } catch (e) { console.warn(e); } }
+      };
+      pendingUndo.add(entry);
+      timer = setTimeout(entry.finish, ms);
+      el.querySelector('.t-undo').addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (done) return; done = true; pendingUndo.delete(entry); clearTimeout(timer); close();
+        try { if (undo) undo(); } catch (e) { console.warn(e); }
+        toast('Ripristinato.', 'success', 1600);
+      });
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+      return entry;
+    }
+    const flushUndo = () => [...pendingUndo].forEach(p => p.finish());
+    window.addEventListener('pagehide', flushUndo);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushUndo(); });
+
     /* ---------- Modal ---------- */
     let modalResolve = null;
     function openModal({ title, bodyHtml, okText = 'OK', cancelText = 'Annulla', danger = false, onOpen }) {
@@ -3612,20 +3653,17 @@
 
     async function deleteSplitter(pfs, splitter) {
       if (!isAdminLoggedIn) { toast('Solo gli amministratori possono eliminare le ribattiture.', 'error'); return; }
-      const ok = await confirmBox('Elimina ribattitura', `Eliminare definitivamente lo splitter ${splitter} dal PFS ${pfs}?`, 'Elimina', true);
-      if (!ok) return;
       const db = getRibattitureData();
       if (!db[pfs] || !db[pfs][splitter]) return;
+      const item = db[pfs][splitter];
       delete db[pfs][splitter];
       if (!Object.keys(db[pfs]).length) delete db[pfs];
       saveRibattitureData(db);
       loadRibattitureArchive();
-      if (scriptVersion >= 2) {
-        enqueue({ action: 'delete', pfs, splitter, tecnico: getTecnico() });
-        toast('Ribattitura eliminata, anche da Google Sheets.');
-      } else {
-        toast('Eliminata in locale. Installa lo script v2 per eliminarla anche da Google Sheets.', 'info', 4500);
-      }
+      undoToast(`Ribattitura ${pfs} ${splitter} eliminata.`, {
+        undo: () => { const d = getRibattitureData(); (d[pfs] = d[pfs] || {})[splitter] = item; saveRibattitureData(d); loadRibattitureArchive(); },
+        commit: () => { if (scriptVersion >= 2) enqueue({ action: 'delete', pfs, splitter, tecnico: getTecnico() }); }
+      });
     }
 
     async function copyRibattituraText() {
@@ -3639,8 +3677,14 @@
     async function clearRibForm() {
       const any = $('ribPfsInput').value || $('ribSplitterInput').value || $('ribNoteInput').value.trim() || collectOttici().some(o => o.pte || o.fibra);
       if (!any) return;
-      const ok = await confirmBox('Svuota modulo', 'Cancellare tutti i campi del modulo? L’archivio salvato non viene toccato.', 'Svuota', true);
-      if (!ok) return;
+      const snap = { pfs: $('ribPfsInput').value, spl: $('ribSplitterInput').value, note: $('ribNoteInput').value, photo: { ...ribPhoto },
+        ott: Array.from({ length: 16 }, (_, i) => [$(`ribPte${i + 1}`).value, $(`ribFibra${i + 1}`).value]) };
+      undoToast('Modulo svuotato.', { undo: () => {
+        $('ribPfsInput').value = snap.pfs; $('ribSplitterInput').value = snap.spl; $('ribNoteInput').value = snap.note;
+        snap.ott.forEach(([a, b], i) => { $(`ribPte${i + 1}`).value = a; $(`ribFibra${i + 1}`).value = b; });
+        ribPhoto = snap.photo; renderRibPhoto();
+        $('ribPfsInput').dispatchEvent(new Event('input', { bubbles: true })); refreshRibProgress();
+      } });
       $('ribPfsInput').value = ''; $('ribSplitterInput').value = ''; if ($('ribPfsLink')) $('ribPfsLink').hidden = true;
       for (let i = 1; i <= 16; i++) { $(`ribPte${i}`).value = ''; $(`ribFibra${i}`).value = ''; }
       $('ribNoteInput').value = '';
@@ -3857,7 +3901,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'a8ffb6b1';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '55fa13f4';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -5830,12 +5874,13 @@
 
     async function deletePosition(pfs) {
       if (!isAdminLoggedIn) { toast(`Solo gli amministratori possono eliminare i ${kindWord()}.`, 'error'); return; }
-      const ok = await confirmBox(`Elimina ${kindWord()}`, `Eliminare definitivamente la posizione di ${pfs}?`, 'Elimina', true);
-      if (!ok) return;
-      const all = getPositions(); delete all[pfs]; savePositions(all);
-      if (scriptVersion >= 3) enqueue({ action: 'deletePos', pfs, tecnico: getTecnico() });
-      toast(`${pfs} eliminato.`, 'info');
+      const all = getPositions(), item = all[pfs]; if (!item) return;
+      delete all[pfs]; savePositions(all);
       renderPositions();
+      undoToast(`${pfs} eliminato.`, {
+        undo: () => { const a = getPositions(); a[pfs] = item; savePositions(a); renderPositions(); },
+        commit: () => { if (scriptVersion >= 3) enqueue({ action: 'deletePos', pfs, tecnico: getTecnico() }); }
+      });
     }
 
     function sharePosition(it) {
@@ -6763,8 +6808,7 @@
             <button type="button" class="btn-nav" data-ps="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
             <button type="button" class="btn-xs" data-ps="fix" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg> Sono qui</button>
             <button type="button" class="btn-xs" data-ps="cam" title="Foto GPS collegate a questo punto"><svg><use href="#i-camera"/></svg> Foto</button>
-            <button type="button" class="btn-xs" data-ps="link" title="Manda il link (WhatsApp…)"><svg><use href="#i-share"/></svg> Link</button>
-            <button type="button" class="btn-xs" data-ps="share" title="Condividi la posizione"><svg><use href="#i-pin"/></svg></button>
+            <button type="button" class="btn-xs ok" data-ps="share" title="Invia a un collega (WhatsApp…)"><svg><use href="#i-share"/></svg> Invia</button>
             <button type="button" class="btn-xs" data-ps="copy" title="Copia coordinate"><svg><use href="#i-copy"/></svg></button>
             <button type="button" class="btn-xs" data-ps="edit" title="Modifica"><svg><use href="#i-edit"/></svg></button>
             <button type="button" class="btn-xs" data-ps="history" title="Storico"><svg><use href="#i-clock"/></svg></button>
@@ -7461,6 +7505,20 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
       if (!$(id).classList.contains('active')) { if (!$('modal').hidden) closeModal(false); b.click(); }
       return true;
     }
+    /** Scorciatoie dell'icona (tieni premuta l'icona dell'app): ./?apri=metro_gps … */
+    (() => {
+      const q = new URLSearchParams(location.search), name = q.get('apri');
+      if (!name || !(name in GEM_SCREENS)) return;
+      q.delete('apri');
+      history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      let tries = 0;
+      const go = () => {
+        if (++tries > 40) return;
+        if (!$('modal').hidden || document.readyState !== 'complete') { setTimeout(go, 400); return; }
+        try { gemOpen(name); } catch (e) {}
+      };
+      setTimeout(go, 500);
+    })();
     const curScreenName = () => { const a = document.querySelector('.screen.active'); const id = a && a.id; return Object.keys(GEM_SCREENS).find(k => GEM_SCREENS[k] === id) || (id === 'homeScreen' ? 'home' : id || 'home'); };
     const KIND_LBL = { pfs: 'PFS/CNO', pfp: 'PFP', pd: 'PD', pop: 'POP', cen: 'Centrale' };
     /** Trova una posizione di qualunque tipo dal codice detto a voce. */
@@ -7912,22 +7970,41 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     }
 
     /** Condivisione di un singolo PFS: messaggio con link oppure file per l'app. */
+    /** Messaggio pronto per un collega: nome, comune, note, navigazione e link all'app. */
+    function posShareText(it) {
+      const np = splitPosNote(it.note);
+      return [`📍 ${posFullName(it)}${np.comune ? ' – ' + np.comune : ''}`,
+        np.rest ? `📝 ${np.rest}` : '',
+        `🧭 Naviga: ${navUrl(it)}`,
+        `📲 Apri in Fiber Tools: ${posLinkUrl(it.pfs)}`,
+        `🌐 ${fmtCoord(it.lat, it.lng)}`].filter(Boolean).join('\n');
+    }
+    /** Invio rapido di un PFS/CNO a un collega: WhatsApp diretto, altre app o copia. */
     async function chooseSharePosition(it) {
-      if (!isAdminRole()) { sharePosition(it); return; }   // i tecnici condividono solo il messaggio con il link, non il file
+      const text = posShareText(it);
       let choice = null;
       $('modalOk').hidden = true;
       const done = openModal({
-        title: `Condividi ${it.pfs}`,
-        bodyHtml: `<div class="opt-list">
-            <button type="button" class="btn-secondary" data-choice="msg"><svg><use href="#i-share"/></svg> Messaggio con link Google Maps</button>
-            <button type="button" class="btn-secondary" data-choice="file"><svg><use href="#i-file"/></svg> File per Fiber Tools (anche offline)</button>
+        title: `Invia ${posFullName(it)}`,
+        bodyHtml: `<pre class="share-prev">${escapeHtml(text)}</pre>
+          <div class="opt-list share-opts">
+            <button type="button" class="btn-wa" data-choice="wa"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg> WhatsApp</button>
+            <button type="button" class="btn-secondary" data-choice="other"><svg><use href="#i-share"/></svg> Altre app…</button>
+            <button type="button" class="btn-secondary" data-choice="copy"><svg><use href="#i-copy"/></svg> Copia messaggio</button>
+            ${isAdminRole() ? `<button type="button" class="btn-secondary" data-choice="file"><svg><use href="#i-file"/></svg> File per Fiber Tools (anche offline)</button>` : ''}
           </div>`,
-        cancelText: 'Annulla',
-        onOpen: () => $('modalBody').querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { choice = b.dataset.choice; closeModal(true); }))
+        cancelText: 'Chiudi',
+        onOpen: () => $('modalBody').querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => {
+          choice = b.dataset.choice;
+          // WhatsApp va aperto subito nel gesto del tocco, altrimenti il telefono può bloccarlo
+          if (choice === 'wa') { const w = window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); if (!w) location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`; }
+          closeModal(true);
+        }))
       });
       await done;
       $('modalOk').hidden = false;
-      if (choice === 'msg') sharePosition(it);
+      if (choice === 'other') shareText(text, posFullName(it));
+      else if (choice === 'copy') { const ok = await copyText(text); toast(ok ? 'Messaggio copiato: incollalo dove vuoi.' : 'Copia non riuscita.', ok ? 'success' : 'error'); }
       else if (choice === 'file') sharePositionsFile([it], it.pfs);
     }
 
@@ -9541,6 +9618,21 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       }).catch(() => {}));
     }
     const gcArchGet = id => idbGet('gcph:' + id).catch(() => null);
+    /** Elimina una foto dall'archivio con la possibilità di annullare. */
+    async function gcArchDeleteUndo(e, after) {
+      const blob = await gcArchGet(e.id);
+      await gcArchDelete([e.id]);
+      if (after) after();
+      undoToast('Foto eliminata.', { undo: async () => {
+        if (!blob) return;
+        await (gcArchQ = gcArchQ.then(async () => {
+          await idbSet('gcph:' + e.id, blob);
+          const idx = await gcArchIndex();
+          if (!idx.some(x => x.id === e.id)) { idx.push(e); idx.sort((a, b) => (b.at || 0) - (a.at || 0)); await idbSet(GC_ARCH_IDX, idx); }
+        }).catch(() => {}));
+        if (after) after(true);
+      } });
+    }
     async function gcArchInfo() {
       const idx = await gcArchIndex(), mb = idx.reduce((t, e) => t + (e.size || 0), 0) / 1048576;
       $('gcArchInfo').textContent = idx.length ? `Archivio: ${idx.length} foto · ${mb.toFixed(1).replace('.', ',')} MB` : 'Archivio: ancora nessuna foto';
@@ -9592,7 +9684,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       const e = gcArchCur;
       if (a.dataset.gcact === 'share') gcShareFiles([e], gcArchLabel(e.pfs));
       else if (a.dataset.gcact === 'save') { const b = await gcArchGet(e.id); if (b) { const f = new File([b], e.name || 'FiberTools.jpg', { type: 'image/jpeg' }); if (isIOS() && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (x) {} } else { downloadBlob(f, f.name); toast('Foto salvata nel telefono (Download).', 'success'); } } }
-      else if (a.dataset.gcact === 'del') { if (!await confirmInline(a, 'Eliminare la foto dall’archivio?')) return; await gcArchDelete([e.id]); toast('Foto eliminata dall’archivio.', 'success', 1800); gcArchGrid(); }
+      else if (a.dataset.gcact === 'del') { await gcArchDeleteUndo(e, () => { gcArchGrid(); gcArchInfo(); }); }
     }
     /** Foto archiviate di un PFS, mostrate nella sua scheda. */
     async function gcFillPosSheet(pfs, onPick) {
@@ -9620,11 +9712,11 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           const k = x.dataset.gcv;
           if (k === 'share') gcShareFiles([e], gcArchLabel(e.pfs));
           else if (k === 'save') { downloadBlob(new File([b], e.name || 'FiberTools.jpg', { type: 'image/jpeg' }), e.name || 'FiberTools.jpg'); toast('Foto salvata nel telefono (Download).', 'success'); }
-          else if (k === 'del') { if (!await confirmInline(x, 'Eliminare la foto?')) return; await gcArchDelete([e.id]); act = 'del'; closeModal(false); }
+          else if (k === 'del') { act = 'del'; closeModal(false); }
         }))
       });
       $('modalOk').hidden = false; URL.revokeObjectURL(u);
-      if (act === 'del') toast('Foto eliminata.', 'success', 1800);
+      if (act === 'del') { await gcArchDeleteUndo(e, () => { if (pfs && !$('modal').hidden && $('psGcSec')) gcFillPosSheet(pfs); }); }
       if (pfs) openPosSheet(pfs);
     }
 
@@ -9899,9 +9991,10 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       mtDraw(); mtPersist(); mtRender(true);
     }
     function mtDelStop(i) {
-      if (mt.mode === 'map') mt.pts.splice(i, 1);
-      else mt.marks.splice(i, 1);
+      const arr = mt.mode === 'map' ? mt.pts : mt.marks, p = arr[i]; if (!p) return;
+      arr.splice(i, 1);
       mtDraw(); mtPersist(); mtRender(true);
+      undoToast(p.label ? `Punto «${p.label}» eliminato.` : 'Punto eliminato.', { undo: () => { arr.splice(Math.min(i, arr.length), 0, p); mtDraw(); mtPersist(); mtRender(true); } });
     }
 
     /* ---- salvataggio, invio, GPX/KML ---- */
@@ -10131,7 +10224,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('mtOtdrRes').addEventListener('click', mtOtdrAct);
       $('mtPts').addEventListener('click', async e => {
         const r = e.target.closest('[data-mtren]'); if (r) { mtRename(+r.dataset.mtren); return; }
-        const d = e.target.closest('[data-mtdel]'); if (d) { if (await confirmInline(d, 'Eliminare il punto?')) mtDelStop(+d.dataset.mtdel); return; }
+        const d = e.target.closest('[data-mtdel]'); if (d) { mtDelStop(+d.dataset.mtdel); return; }
         const g = e.target.closest('[data-mtgo]');
         if (g && mt.map) { const arr = mt.mode === 'map' ? mt.pts : mt.marks, p = arr[+g.dataset.mtgo]; if (p) { mt.follow = false; mt.map.setView([p.lat, p.lng], Math.max(mt.map.getZoom(), 18)); document.getElementById('mtMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
       });
@@ -10139,7 +10232,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         const o = e.target.closest('[data-mtopen]'); if (o) { mtOpenSaved(o.dataset.mtopen); return; }
         const sh = e.target.closest('[data-mtsh]'); if (sh) { mtShareMeasure(mtLoadSaved().find(x => x.id === sh.dataset.mtsh)); return; }
         const rm = e.target.closest('[data-mtrm]');
-        if (rm) { if (!await confirmInline(rm, 'Eliminare la misura salvata?')) return; mtStoreSaved(mtLoadSaved().filter(x => x.id !== rm.dataset.mtrm)); if (mt.loadedId === rm.dataset.mtrm) { mt.loadedId = null; mtPersist(); } mtRender(true); }
+        if (rm) {
+          const list = mtLoadSaved(), pos = list.findIndex(x => x.id === rm.dataset.mtrm); if (pos < 0) return;
+          const it = list[pos], wasLoaded = mt.loadedId === it.id;
+          list.splice(pos, 1); mtStoreSaved(list); if (wasLoaded) { mt.loadedId = null; mtPersist(); } mtRender(true);
+          undoToast(it.name ? `Misura «${it.name}» eliminata.` : 'Misura eliminata.', { undo: () => { const l = mtLoadSaved(); if (!l.some(x => x.id === it.id)) { l.splice(Math.min(pos, l.length), 0, it); mtStoreSaved(l); } if (wasLoaded) { mt.loadedId = it.id; mtPersist(); } mtRender(true); } });
+        }
       });
       document.addEventListener('visibilitychange', () => {
         if (!(mt.rec && !mt.paused)) return;
@@ -10662,8 +10760,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           const k = d.dataset.del, i = +d.dataset.i;
           const name = k === 'ins' ? sjInName(i) : sjOutName(i);
           const linked = k === 'ins' ? sj.outs.filter(o => o.src === i).length : 0;
-          const ok = await confirmBox('Rimuovi cavo', `Rimuovere «${name}» dallo schema?${linked ? ` Verranno rimossi anche ${linked} cav${linked === 1 ? 'o' : 'i'} N+ che partono da qui.` : ''}`, 'Rimuovi', true);
-          if (!ok) return;
+          const snap = JSON.parse(JSON.stringify(sj));
+          undoToast(linked ? `«${name}» rimosso insieme a ${linked} cavi N+.` : `«${name}» rimosso dallo schema.`, { undo: () => { sj = snap; $('sjNet').value = sj.net; $('sjPfs').value = sj.pfs || ''; sjForms(); sjDraw(); } });
           if (k === 'ins') { sj.ins.splice(i, 1); sj.outs = sj.outs.filter(o => o.src !== i).map(o => ({ ...o, src: o.src > i ? o.src - 1 : o.src })); }
           else sj.outs.splice(i, 1);
           sj.act = Math.min(sj.act, Math.max(0, sj.outs.length - 1));
@@ -10685,7 +10783,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         sj.act = sj.outs.length - 1; sjForms(); sjDraw(); $(`sjOutN${sj.act}`).focus();
       });
       $('sjResetBtn').addEventListener('click', async () => {
-        if (!await confirmBox('Nuovo schema', 'Cancellare tutti i cavi e ricominciare da capo?', 'Cancella', true)) return;
+        const snap = JSON.parse(JSON.stringify(sj));
+        undoToast('Schema cancellato: si riparte da capo.', { undo: () => { sj = snap; $('sjNet').value = sj.net; $('sjPfs').value = sj.pfs || ''; sjForms(); sjDraw(); } });
         sj = sjDefault(); $('sjNet').value = sj.net; $('sjPfs').value = ''; sjForms(); sjDraw();
       });
       $('sjCopyBtn').addEventListener('click', async () => { const ok = await copyText(sjText()); toast(ok ? 'Schema copiato.' : 'Copia non riuscita.', ok ? 'success' : 'error'); });
@@ -10696,9 +10795,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-09a';
+    const NEWS_ID = '2026-12-20a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#16a34a', i: 'i-share', t: 'Invia, Annulla e scorciatoie', d: 'Nella scheda di un PFS o CNO il tasto verde “Invia” prepara un messaggio completo (comune, note, navigazione e link all’app) e lo manda su WhatsApp con un tocco. Se elimini per sbaglio una ribattitura, una posizione, una foto, una misura o un cavo dello schema, tocca “Annulla” nell’avviso in basso entro pochi secondi. Su Android, tenendo premuta l’icona di Fiber Tools, trovi le scorciatoie per Foto GPS, Metro GPS, Ribattitura e Posizioni PFS.' },
       { c: '#059669', i: 'i-mic', t: 'Guida a voce, guasto OTDR e 5 lingue', d: 'Nello Schema di giunzione tocca “Guida a voce”: l’app legge ogni giunto (tubetto, fibra e colore) e tu dici «avanti», «indietro» o «ripeti», oppure tocchi lo schermo: giunti a mani libere. Nel Metro GPS scrivi la distanza letta all’OTDR e l’app ti mostra sulla mappa dove cade il guasto lungo la tratta, con Naviga. In Impostazioni → Lingua puoi usare l’app in italiano, inglese, rumeno, albanese o spagnolo (traduzione fatta con l’intelligenza artificiale).' },
       { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 08 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
       { c: '#16a34a', i: 'i-check', t: 'Verificato, preferiti e pieno sole', d: 'Nella scheda di un PFS o CNO tocca “Verificato” quando sei sul posto e la posizione è giusta: tutti vedranno il bollino verde. Con la stellina aggiungi i PFS ai preferiti: li ritrovi in “I miei PFS” sotto la ricerca, insieme agli ultimi aperti. In Impostazioni c’è la modalità pieno sole, con il massimo contrasto per leggere all’aperto.' },
@@ -10726,7 +10826,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         okText: 'Ho capito',
         cancelText: 'Chiudi',
         bodyHtml: `
-          <div class="news-head"><span class="news-badge">Aggiornamento</span><span class="news-date">14 – 15 novembre 2026</span></div>
+          <div class="news-head"><span class="news-badge">Aggiornamento</span><span class="news-date">20 dicembre 2026</span></div>
           <ul class="news-list">${NEWS.map((n, k) => `
             <li class="news-item" style="--i:${k};--c:${n.c}">
               <span class="news-ico"><svg><use href="#${n.i}"/></svg></span>

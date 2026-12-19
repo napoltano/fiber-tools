@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 25;
+const SCRIPT_VERSION = 26;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -791,6 +791,7 @@ function listUsers_(b) {
     illimitati: ROLE_LEVEL[ruolo_(u.row)] >= 2 || !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
     esente: !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
     avvisato: String(allP['dw_' + normEmail_(u.row[U.EMAIL])] || ''),
+    quiz: (() => { try { return JSON.parse(allP['quiz_' + normEmail_(u.row[U.EMAIL])] || 'null'); } catch (e) { return null; } })(),
     notaDisp: (() => { try { const x = JSON.parse(allP['devnote_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() })) };
 }
 
@@ -869,6 +870,110 @@ function saveFoto_(dataUrl, name) {
   return file.getId();
 }
 const fotoName_ = (...parts) => parts.map(p => norm_(p).replace(/[^\w-]+/g, '_')).join('__') + '__' + Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyyMMdd_HHmmss');
+
+/* ------------------------------------------------------------------ formazione: documenti */
+const DOC_CATS = ['Procedure', 'Colori e standard', 'Schede tecniche', 'Sicurezza', 'Altro'];
+const DOC_MAX_MB = 15, DOC_MAX_N = 60;
+const DOC_MIME = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+/** Cartella privata dei documenti (non condivisa: si scaricano solo dall'app con un account approvato). */
+function docFolder_() {
+  const p = props_(), id = p.getProperty('DOC_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* ricrea */ } }
+  const f = DriveApp.createFolder('Fiber Tools Documenti');
+  p.setProperty('DOC_FOLDER_ID', f.getId());
+  return f;
+}
+/** Elenco dei documenti: un file JSON nella stessa cartella (le proprietà dello script hanno un limite di 9 KB). */
+function docIndexFile_() {
+  const p = props_(), id = p.getProperty('DOC_INDEX_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { /* ricrea */ } }
+  const f = docFolder_().createFile('indice-documenti.json', '[]', 'application/json');
+  p.setProperty('DOC_INDEX_ID', f.getId());
+  return f;
+}
+function docIndex_() {
+  const c = CacheService.getScriptCache(), hit = c.get('docs_index');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  let l = []; try { l = JSON.parse(docIndexFile_().getBlob().getDataAsString() || '[]'); } catch (e) { l = []; }
+  try { c.put('docs_index', JSON.stringify(l), 600); } catch (e) {}
+  return l;
+}
+function docSaveIndex_(l) {
+  docIndexFile_().setContent(JSON.stringify(l));
+  try { CacheService.getScriptCache().put('docs_index', JSON.stringify(l), 600); } catch (e) {}
+}
+function docsList_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  return { status: 'success', docs: docIndex_(), cats: DOC_CATS, canEdit: ROLE_LEVEL[ruolo_(a.user.row)] >= 2 };
+}
+function docGet_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const d = docIndex_().find(x => x.id === String(b.id || ''));
+  if (!d) return err_('input', 'Documento non trovato: forse è stato tolto.');
+  try {
+    const blob = DriveApp.getFileById(d.id).getBlob();
+    return { status: 'success', id: d.id, ver: d.ver, mime: d.mime, b64: Utilities.base64Encode(blob.getBytes()) };
+  } catch (e) { return err_('input', 'Documento non disponibile.'); }
+}
+function docUpload_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const mime = String(b.mime || ''), ext = DOC_MIME[mime];
+  if (!ext) return err_('input', 'Puoi caricare solo PDF o immagini (JPG, PNG).');
+  const titolo = String(b.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (titolo.length < 3) return err_('input', 'Scrivi un titolo per il documento.');
+  const cat = DOC_CATS.includes(b.cat) ? b.cat : 'Altro';
+  const note = String(b.note || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  let bytes;
+  try { bytes = Utilities.base64Decode(String(b.b64 || '')); } catch (e) { return err_('input', 'File non leggibile.'); }
+  if (!bytes.length) return err_('input', 'File vuoto.');
+  if (bytes.length > DOC_MAX_MB * 1048576) return err_('input', 'Il file supera ' + DOC_MAX_MB + ' MB.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const idx = docIndex_();
+    if (idx.length >= DOC_MAX_N) return err_('input', 'Hai raggiunto ' + DOC_MAX_N + ' documenti: togline qualcuno prima di aggiungerne altri.');
+    const file = docFolder_().createFile(Utilities.newBlob(bytes, mime, titolo.replace(/[^\w .-]+/g, '_') + '.' + ext));
+    const d = { id: file.getId(), titolo, cat, note, mime, size: bytes.length, data: nowIt_(), ver: Date.now(), autore: String(a.user.row[U.NOME] || '') };
+    idx.push(d); docSaveIndex_(idx);
+    log_('Documento aggiunto', 'FORMAZIONE', titolo, a.user.row[U.NOME], cat);
+    return { status: 'success', doc: d };
+  } finally { lock.releaseLock(); }
+}
+function docDelete_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const idx = docIndex_(), d = idx.find(x => x.id === String(b.id || ''));
+    if (!d) return { status: 'success' };
+    try { DriveApp.getFileById(d.id).setTrashed(true); } catch (e) { /* già tolto */ }
+    docSaveIndex_(idx.filter(x => x.id !== d.id));
+    log_('Documento tolto', 'FORMAZIONE', d.titolo, a.user.row[U.NOME], d.cat);
+    return { status: 'success' };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ formazione: quiz colori */
+const QUIZ_TRACKS = ['fibercop', 'openfiber', 'enel', 'mista'];
+/** Salva il miglior risultato dell'esame finale di un percorso (si vede in Gestione utenti). */
+function quizSave_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const track = String(b.track || '');
+  if (!QUIZ_TRACKS.includes(track)) return err_('input', 'Percorso non valido');
+  const pct = Math.max(0, Math.min(100, Math.round(Number(b.pct) || 0)));
+  const punti = Math.max(0, Math.min(5000, Math.round(Number(b.punti) || 0)));
+  const email = normEmail_(a.user.row[U.EMAIL]), key = 'quiz_' + email, p = props_();
+  let q = {}; try { q = JSON.parse(p.getProperty(key) || '{}'); } catch (e) {}
+  const prev = q[track] || {};
+  const passed = pct >= 90;
+  q[track] = { best: Math.max(prev.best || 0, pct), punti: Math.max(prev.punti || 0, punti), ok: !!(prev.ok || passed), data: (passed && !prev.ok) ? nowIt_() : (prev.data || ''), prove: (prev.prove || 0) + 1 };
+  p.setProperty(key, JSON.stringify(q));
+  if (passed && !prev.ok) log_('Formazione superata', 'FORMAZIONE', track, a.user.row[U.NOME], pct + '%');
+  return { status: 'success', quiz: q };
+}
 
 /* ------------------------------------------------------------------ lettura */
 /** Privacy: il nome di chi ha fatto la ribattitura lo vede solo il proprietario; gli altri vedono solo il proprio. */
@@ -1613,6 +1718,11 @@ function doPost(e) {
     if (action === 'appeal') return json_(appeal_(b));
     if (action === 'devAck') return json_(devAck_(b));
     if (action === 'devNote') return json_(devNote_(b));
+    if (action === 'docsList') return json_(docsList_(b));
+    if (action === 'docGet') return json_(docGet_(b));
+    if (action === 'docUpload') return json_(docUpload_(b));
+    if (action === 'docDelete') return json_(docDelete_(b));
+    if (action === 'quizSave') return json_(quizSave_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };

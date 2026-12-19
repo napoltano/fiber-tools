@@ -1147,6 +1147,9 @@
     .privacy-note svg { width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; margin-top: 2px; } .privacy-note a { color: var(--primary, #0284c7); font-weight: 600; }
     .ab-appeal { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: color-mix(in srgb, #2563eb 10%, var(--card)); color: var(--text); font-weight: 700; font-size: .76rem; }
     .ab-appeal i { display: block; font-style: normal; font-weight: 500; margin-top: 3px; white-space: pre-wrap; }
+    .qz-uline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: .72rem; font-weight: 700; }
+    .qz-ul { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--muted); }
+    .qz-ul.ok { background: color-mix(in srgb, #7c3aed 14%, var(--card)); color: #7c3aed; }
     .dev-line { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--text); }
     .dev-line.warn { background: color-mix(in srgb, #f59e0b 18%, var(--card)); color: color-mix(in srgb, #b45309 85%, var(--text)); }
     .dev-line.bad { background: color-mix(in srgb, #dc2626 14%, var(--card)); color: var(--danger); }
@@ -1528,6 +1531,135 @@
       animation: toastIn 0.4s var(--spring) both;
     }
     [data-theme="dark"] .toast { background: #e8eef8; color: #0b1220; }
+    /* ---------- Formazione ---------- */
+    .ac-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; margin-bottom: 14px; border-radius: 16px; background: var(--card-2); border: 1px solid var(--border); }
+    .ac-tabs button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: .86rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+    .ac-tabs button.on { background: var(--card); color: var(--text); box-shadow: 0 4px 14px -6px rgba(0,0,0,.25); }
+    .ac-hero { padding: 16px; border-radius: var(--radius); color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #db2777); margin-bottom: 12px; box-shadow: 0 16px 36px -18px rgba(79,70,229,.8); }
+    .ac-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ac-rank { font-weight: 800; font-size: 1.02rem; }
+    .ac-xp b { font-size: 1.3rem; }
+    .ac-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); margin: 10px 0 6px; overflow: hidden; }
+    .ac-bar i { display: block; height: 100%; background: #fde047; border-radius: 99px; transition: width .5s var(--ease); }
+    .ac-hero small { opacity: .9; font-weight: 600; }
+    .ac-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .ac-badge { padding: 4px 10px; border-radius: 99px; font-size: .74rem; font-weight: 800; background: rgba(255,255,255,.16); color: rgba(255,255,255,.75); }
+    .ac-badge.ok { background: #fff; color: var(--bc); }
+    .ac-intro { margin: 10px 0 0; font-size: .82rem; line-height: 1.45; opacity: .95; }
+    #ac_doc .ac-intro { color: var(--muted); margin: 0 0 12px; }
+    .ac-track { display: block; width: 100%; text-align: left; padding: 14px; margin-bottom: 10px; border-radius: var(--radius); border: 1.5px solid color-mix(in srgb, var(--tc) 35%, var(--border)); background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--tc) 8%, var(--card))); color: var(--text); font: inherit; cursor: pointer; }
+    .ac-track:active { transform: scale(.985); }
+    .ac-track.locked { opacity: .6; }
+    .ac-track-h { display: flex; justify-content: space-between; align-items: center; }
+    .ac-track-h b { font-size: 1.05rem; color: var(--tc); }
+    .ac-track small { color: var(--muted); font-weight: 600; font-size: .78rem; }
+    .ac-ok { font-size: .76rem; font-weight: 800; color: #fff; background: var(--success); padding: 3px 9px; border-radius: 99px; }
+    .ac-prog { font-size: .76rem; font-weight: 800; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); padding: 3px 9px; border-radius: 99px; }
+    .ac-strip { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+    .qz-sw { width: 18px; height: 18px; border-radius: 50%; background: var(--sw); flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); display: inline-block; position: relative; overflow: hidden; }
+    .qz-sw.big { width: 64px; height: 64px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18), 0 10px 24px -10px var(--sw); }
+    .qz-sw.tac { background: repeating-linear-gradient(90deg, var(--sw) 0 5px, #111 5px 7px); }
+    .qz-sw.big.tac { background: repeating-linear-gradient(90deg, var(--sw) 0 12px, #111 12px 16px); }
+    .qz-sw.trasp { background: repeating-conic-gradient(#e2e8f0 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+    .qz-sw.trasp.tac { background: repeating-linear-gradient(90deg, transparent 0 5px, #111 5px 7px), repeating-conic-gradient(#e2e8f0 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+    .ac-reset { margin: 6px auto 0; display: block; }
+    .ac-back { margin-bottom: 10px; }
+    .ac-study { padding: 14px; border-radius: var(--radius); background: var(--card); border: 1.5px solid color-mix(in srgb, var(--tc) 35%, var(--border)); margin-bottom: 12px; }
+    .ac-study-h b { display: block; font-size: 1.1rem; color: var(--tc); }
+    .ac-study-h small { color: var(--muted); font-weight: 600; }
+    .ac-seq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0 8px; }
+    .ac-seq-i { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px; background: var(--card-2); border: 1.5px solid transparent; }
+    .ac-seq-i.diff { border-color: var(--tc); }
+    .ac-seq-i span { width: 20px; text-align: right; font-weight: 800; color: var(--muted); font-size: .8rem; }
+    .ac-seq-i b { font-size: .82rem; }
+    .ac-tip { display: block; color: var(--muted); font-size: .76rem; line-height: 1.4; margin-top: 4px; font-weight: 600; }
+    .ac-missions { display: flex; flex-direction: column; gap: 8px; }
+    .ac-mis { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 64px; }
+    .ac-mis.locked { opacity: .55; }
+    .ac-mis.exam { border: 1.5px solid color-mix(in srgb, #f59e0b 55%, var(--border)); background: color-mix(in srgb, #f59e0b 8%, var(--card)); }
+    .ac-mis-n { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--card-2); flex-shrink: 0; }
+    .ac-mis-t { flex: 1; min-width: 0; }
+    .ac-mis-t b { display: block; font-size: .92rem; }
+    .ac-mis-t small { color: var(--muted); font-size: .76rem; font-weight: 600; }
+    .ac-mis-s { text-align: right; flex-shrink: 0; }
+    .ac-mis-s i { display: block; font-style: normal; color: #f59e0b; letter-spacing: 1px; }
+    .ac-mis-s small { color: var(--muted); font-weight: 700; font-size: .74rem; }
+    .ac-note { display: block; margin-top: 10px; color: var(--muted); font-size: .74rem; text-align: center; }
+    .qz-top { display: flex; align-items: center; gap: 8px; }
+    .qz-title { flex: 1; min-width: 0; font-weight: 800; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tc); }
+    .qz-pts { font-weight: 700; font-size: .82rem; }
+    .qz-prog { height: 6px; border-radius: 99px; background: var(--card-2); margin: 10px 0 4px; overflow: hidden; }
+    .qz-prog i { display: block; height: 100%; background: var(--tc); transition: width .3s; }
+    .qz-count { color: var(--muted); font-weight: 700; font-size: .74rem; }
+    .qz-time { height: 4px; border-radius: 99px; background: var(--card-2); margin-top: 6px; overflow: hidden; }
+    .qz-time i { display: block; height: 100%; width: 100%; background: #22c55e; transition: width .1s linear; }
+    .qz-time i.low { background: #ef4444; }
+    .qz-card { margin: 12px 0; padding: 20px 14px; border-radius: var(--radius); background: var(--card); border: 1.5px solid color-mix(in srgb, var(--tc) 30%, var(--border)); text-align: center; }
+    .qz-big { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 10px; }
+    .qz-num { font-size: 2.6rem; font-weight: 900; line-height: 1; color: var(--tc); }
+    .qz-num.sm { font-size: 2.1rem; }
+    .qz-cap { color: var(--muted); font-weight: 700; }
+    .qz-q { margin: 0; font-weight: 700; font-size: 1rem; line-height: 1.35; }
+    .qz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qz-opts.combo { grid-template-columns: 1fr; }
+    .qz-opts.op { grid-template-columns: 1fr; }
+    .qz-opt { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border-radius: 16px; border: 2px solid var(--border); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .12s, border-color .2s, background .2s; }
+    .qz-opt:active { transform: scale(.97); }
+    .qz-opt b { font-size: .9rem; }
+    .qz-opts.num .qz-opt { justify-content: center; }
+    .qz-onum { font-size: 1.5rem !important; }
+    .qz-tube { font-weight: 800; font-size: .8rem; padding: 3px 8px; border-radius: 8px; background: var(--card-2); }
+    .qz-opdot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+    .qz-opt.right { border-color: #16a34a; background: color-mix(in srgb, #16a34a 14%, var(--card)); }
+    .qz-opt.wrong { border-color: #dc2626; background: color-mix(in srgb, #dc2626 12%, var(--card)); animation: qzShake .35s; }
+    @keyframes qzShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .qz-fb { margin-top: 12px; padding: 12px 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 4px; font-size: .86rem; line-height: 1.4; }
+    .qz-fb.ok { background: color-mix(in srgb, #16a34a 14%, var(--card)); color: var(--text); }
+    .qz-fb.ko { background: color-mix(in srgb, #dc2626 10%, var(--card)); color: var(--text); }
+    .qz-next { margin-top: 8px; }
+    .qz-end { text-align: center; padding: 18px 14px; border-radius: var(--radius); background: var(--card); border: 1.5px solid color-mix(in srgb, var(--tc) 30%, var(--border)); }
+    .qz-end.pass { background: linear-gradient(160deg, color-mix(in srgb, #fde047 30%, var(--card)), var(--card) 60%); }
+    .qz-end-stars { font-size: 2.2rem; color: #f59e0b; letter-spacing: 4px; }
+    .qz-end h3 { margin: 6px 0 12px; }
+    .qz-end-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .qz-end-grid div { padding: 10px 4px; border-radius: 14px; background: var(--card-2); }
+    .qz-end-grid b { display: block; font-size: 1.3rem; }
+    .qz-end-grid small { color: var(--muted); font-weight: 700; font-size: .72rem; }
+    .qz-end-new { color: #16a34a; font-weight: 800; margin: 10px 0 0; }
+    .qz-end-hint { color: var(--muted); font-size: .82rem; margin: 10px 0 0; }
+    .qz-rev { text-align: left; margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .qz-rev-i { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, #dc2626 7%, var(--card-2)); font-size: .8rem; }
+    .qz-rev-i span { display: block; font-weight: 700; }
+    .qz-rev-i small { color: var(--muted); }
+    .qz-end-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .glo-search { position: relative; margin-bottom: 10px; }
+    .glo-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .glo-search input { padding-left: 38px; }
+    .glo-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .glo-cats .chip { flex-shrink: 0; white-space: nowrap; }
+    .glo-cats .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .glo-list { display: flex; flex-direction: column; gap: 6px; }
+    .glo-i { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+    .glo-h { display: flex; align-items: baseline; gap: 8px; }
+    .glo-h b { font-size: .95rem; }
+    .glo-h small { color: var(--muted); font-weight: 600; font-size: .76rem; flex: 1; min-width: 0; }
+    .glo-h .chev { margin-left: auto; color: var(--muted); transition: transform .2s; align-self: center; }
+    .glo-d, .glo-c { display: none; }
+    .glo-i.open .glo-d { display: block; margin-top: 6px; font-size: .86rem; line-height: 1.45; }
+    .glo-i.open .glo-c { display: inline-block; margin-top: 6px; font-size: .7rem; font-weight: 800; color: var(--primary); }
+    .glo-i.open .chev { transform: rotate(180deg); }
+    .doc-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .doc-cat { font-weight: 800; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 8px 2px 2px; }
+    .doc-i { display: flex; align-items: center; gap: 8px; }
+    .doc-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .doc-ico { width: 42px; height: 48px; border-radius: 8px; display: grid; place-items: center; background: #dc2626; color: #fff; font-weight: 900; font-size: .72rem; flex-shrink: 0; }
+    .doc-ico.big { width: 72px; height: 84px; font-size: 1rem; }
+    .doc-t { flex: 1; min-width: 0; }
+    .doc-t b { display: block; font-size: .9rem; }
+    .doc-t small { display: block; color: var(--muted); font-size: .74rem; font-weight: 600; }
+    .doc-off { color: var(--muted) !important; }
+    .doc-off.ok { color: var(--success) !important; }
+    .doc-pdf { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; }
     .share-prev { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, var(--card)); font: 500 .8rem/1.45 inherit; font-family: inherit; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; }
     .share-opts { gap: 8px; }
     .btn-wa { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #25d366; color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
@@ -1756,6 +1888,8 @@
       <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
       <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+      <symbol id="i-grad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9.5V15"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
       <symbol id="i-ruler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 16.5l13-13 4 4-13 13z"/><path d="M7.5 12.5l2 2M10.5 9.5l1.5 1.5M13.5 6.5l2 2"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
       <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/></symbol>
@@ -1934,6 +2068,16 @@
           <span class="badge-num">11</span>
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
+
+        <button class="btn-main full-width" type="button" style="--i:11" data-open="academyScreen" data-title="Formazione" data-sub="Per i nuovi tecnici">
+          <div class="tile-icon t-violet"><svg><use href="#i-grad"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Formazione</span>
+            <span class="btn-desc">Quiz sui colori, glossario FTTH e documenti tecnici</span>
+          </div>
+          <span class="badge-num">12</span>
+          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
+        </button>
       </div>
 
       <div class="donate-card" id="donateCard" hidden>
@@ -2104,6 +2248,20 @@
     </section>
 
     <!-- ================= SCHEMA GIUNZIONE ================= -->
+    <section id="academyScreen" class="screen">
+      <div class="screen-top">
+        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      </div>
+      <div class="ac-tabs" id="acTabs" role="tablist">
+        <button type="button" data-actab="quiz" class="on"><svg width="18" height="18"><use href="#i-grad"/></svg> Quiz</button>
+        <button type="button" data-actab="glo"><svg width="18" height="18"><use href="#i-book"/></svg> Glossario</button>
+        <button type="button" data-actab="doc"><svg width="18" height="18"><use href="#i-file"/></svg> Documenti</button>
+      </div>
+      <div id="ac_quiz"></div>
+      <div id="ac_glo" hidden></div>
+      <div id="ac_doc" hidden></div>
+    </section>
+
     <section id="spliceScreen" class="screen">
       <div class="screen-top">
         <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
@@ -3055,6 +3213,7 @@
       else if (screenId === 'fibercopScreen') { renderFcColors(); updateFiberCop(); }
       else if (screenId === 'ribattituraScreen') { renderRibattituraOttici(); loadRibattitureArchive(); setTimeout(() => syncFromGoogleSheets(true), 450); }
       else if (screenId === 'usersScreen') loadUsers();
+      else if (screenId === 'academyScreen') acOpen();
       else if (screenId === 'statsScreen') { loadStats(); loadBackupInfo(); }
       else if (screenId === 'pfsPosScreen') { setPosKind({ POP: 'pop', PD: 'pd', PFP: 'pfp', 'Centrali FiberCop': 'cen' }[title] || 'pfs'); renderPositions(); syncFromGoogleSheets(true); }
       else if (screenId === 'barcodeScreen') {
@@ -3901,7 +4060,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '55fa13f4';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'd90377bf';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -7493,7 +7652,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
     const IS_OWNER_LOCAL = (() => { try { const a = JSON.parse(localStorage.getItem('fiber_tools_account') || 'null'); return !!a && a.ruolo === 'proprietario' && a.stato === 'attivo'; } catch (e) { return false; } })();
     const GEM2 = true;   // provato dal proprietario e attivo per tutti dal 27/11/2026
     const GEM_FLASH = ['gemini-3.8-flash', 'gemini-flash-latest'];
-    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', metro_gps: 'metroScreen', colori_operatori: 'opsScreen', impostazioni: 'settings' };
+    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', metro_gps: 'metroScreen', colori_operatori: 'opsScreen', formazione: 'academyScreen', impostazioni: 'settings' };
     function gemOpen(name) {
       const id = GEM_SCREENS[name];
       if (name === 'home') { goHome(); return true; }
@@ -8556,6 +8715,13 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       }
     }
 
+    /** Risultati della Formazione (esame finale per operatore). */
+    function quizLineHtml(u) {
+      const q = u.quiz; if (!q) return '';
+      const parts = [['fibercop', 'FiberCop'], ['openfiber', 'Open Fiber'], ['enel', 'Enel'], ['mista', 'Diploma']].filter(([k]) => q[k])
+        .map(([k, n]) => `<span class="qz-ul${q[k].ok ? ' ok' : ''}" title="${escapeHtml(q[k].data || '')}">${q[k].ok ? '✓' : '…'} ${escapeHtml(T(n))}${q[k].ok ? '' : ' ' + q[k].best + '%'}</span>`);
+      return parts.length ? `<span class="qz-uline"><span>🎓</span>${parts.join('')}</span>` : '';
+    }
     /** Riga con i dispositivi usati: per tutti, amministratori compresi. */
     function devLineHtml(u) {
       const n = Number(u.disp30 || 0), lim = 4;
@@ -8599,7 +8765,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             <span class="acc-soc">🏢 ${u.societa ? escapeHtml(u.societa) : 'Società non indicata'}</span>
             ${u.stato === 'in attesa' ? '' : (() => { const si = seenInfo(u.ultimoAccesso); return `<div class="seen ${si.cls}" title="${escapeHtml(u.ultimoAccesso || '')}"><i></i><span>${si.txt}${u.dispositivo ? ` <small>· ${escapeHtml(u.dispositivo)}</small>` : ''}</span></div>`; })()}
             <small>${u.stato === 'in attesa' ? 'Richiesta del ' + escapeHtml(u.registrato) : 'Registrato: ' + escapeHtml(u.registrato || '—')}${u.approvatoDa && u.stato === 'attivo' && u.ruolo !== 'proprietario' ? ' • approvato da ' + escapeHtml(u.approvatoDa) : ''}</small>
-            ${badge}${u.stato === 'in attesa' || u.stato === 'da verificare' ? '' : devLineHtml(u)}${u.notaDisp ? `<small class="dev-note">✍️ <span>Spiegazione sui dispositivi</span> · ${escapeHtml(u.notaDisp.data)}<i>«${escapeHtml(u.notaDisp.testo)}»</i></small>` : ''}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
+            ${badge}${u.stato === 'in attesa' || u.stato === 'da verificare' ? '' : devLineHtml(u)}${quizLineHtml(u)}${u.notaDisp ? `<small class="dev-note">✍️ <span>Spiegazione sui dispositivi</span> · ${escapeHtml(u.notaDisp.data)}<i>«${escapeHtml(u.notaDisp.testo)}»</i></small>` : ''}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
           ${actions ? `<div class="user-actions">${actions}</div>` : ''}
         </div>`;
       };
@@ -10793,11 +10959,507 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('sjCsvBtn').addEventListener('click', sjCsv);
     }
 
+    /* Glossario FTTH: voci brevi per chi inizia (sempre disponibile, anche senza campo). */
+    const GLO_CATS = ['Rete', 'Punti della rete', 'Cavi e fibre', 'Connettori', 'Misure', 'Lavoro sul campo'];
+    const GLOSSARY = [
+      ['FTTH', 'Fiber To The Home', 'Rete', 'La fibra arriva fino dentro casa del cliente. È la rete su cui lavori con Fiber Tools.'],
+      ['FTTC', 'Fiber To The Cabinet', 'Rete', 'La fibra arriva fino all’armadio in strada; dall’armadio a casa si usa il vecchio doppino in rame.'],
+      ['GPON', 'Gigabit Passive Optical Network', 'Rete', 'Tecnologia più usata in FTTH: una sola fibra dalla centrale viene divisa dagli splitter tra più clienti. Fino a 2,5 Gbit/s in download e 1,25 in upload, condivisi.'],
+      ['XGS-PON', '', 'Rete', 'Evoluzione della GPON: 10 Gbit/s in download e in upload. Usa la stessa fibra e gli stessi splitter, cambiano gli apparati.'],
+      ['Rete passiva', '', 'Rete', 'Tra la centrale e il cliente non ci sono apparati alimentati: solo fibre, giunti e splitter. Per questo ogni giunto fatto male pesa sul segnale.'],
+      ['Primaria e secondaria', '', 'Rete', 'La rete primaria va dalla centrale (POP) agli armadi PFP; la secondaria va dagli armadi verso i PFS, i PTE e i clienti.'],
+      ['OLT', 'Optical Line Terminal', 'Rete', 'L’apparato in centrale che manda e riceve la luce su ogni linea GPON.'],
+      ['ONT', 'Optical Network Terminal', 'Rete', 'L’apparato a casa del cliente che trasforma la luce in segnale per il modem. Ha un numero di serie (S/N) che serve per l’attivazione.'],
+      ['POP', 'Point Of Presence', 'Punti della rete', 'La centrale da cui parte la fibra: qui ci sono gli OLT. In Fiber Tools trovi i POP nella voce Posizioni.'],
+      ['PCN', 'Punto di Consegna Neutro', 'Punti della rete', 'Nella rete Open Fiber è il punto in centrale dove gli operatori collegano i loro apparati alla rete.'],
+      ['PFP', 'Punto di Flessibilità Primario', 'Punti della rete', 'Armadio stradale dove la rete primaria incontra la secondaria. Qui si possono trovare splitter e permute.'],
+      ['PFS', 'Punto di Flessibilità Secondario', 'Punti della rete', 'Armadio o cassetta vicino agli edifici dove si fanno le permute verso i clienti. Si identifica con un codice tipo NA_05/08w22.'],
+      ['PD', 'Punto di Distribuzione', 'Punti della rete', 'Punto (spesso in pozzetto o su palo) che distribuisce le fibre del PFS verso i singoli edifici.'],
+      ['PTE', 'Punto di Terminazione di Edificio', 'Punti della rete', 'Scatola alla base o dentro l’edificio da cui partono le fibre verso i singoli appartamenti.'],
+      ['ROE', 'Ripartitore Ottico di Edificio', 'Punti della rete', 'Nella rete FiberCop è la scatola nell’edificio che fa la stessa funzione del PTE.'],
+      ['PTO / Borchia', 'Punto di Terminazione Ottica', 'Punti della rete', 'La presa ottica a muro in casa del cliente. Da qui un cavetto (bretella) va all’ONT.'],
+      ['Splitter', '', 'Punti della rete', 'Divide la luce di una fibra su più fibre: 1:8, 1:16, 1:32, 1:64. Più uscite ha, più attenua il segnale.'],
+      ['Cartolina', '', 'Punti della rete', 'Il vassoio dentro il PFS dove sono ordinate le giunzioni o le permute, di solito 12 alla volta.'],
+      ['Permuta', '', 'Punti della rete', 'Il collegamento tra una fibra in arrivo e una in uscita, per esempio dallo splitter verso il cliente. Ogni permuta ha un numero.'],
+      ['Tubetto', 'Loose tube', 'Cavi e fibre', 'Il tubicino colorato dentro il cavo che contiene le fibre: da 12 fibre fino ai cavi da 72, da 24 dai cavi da 96 in su.'],
+      ['Fibra tacchettata', '', 'Cavi e fibre', 'Fibra con piccoli anelli neri stampati sopra. Nei tubetti da 24 le fibre 13–24 ripetono i 12 colori, ma tacchettate. Il nero tacchettato si chiama trasparente.'],
+      ['Codice colori', '', 'Cavi e fibre', 'L’ordine dei 12 colori delle fibre. Cambia da operatore a operatore: FiberCop, Open Fiber ed Enel hanno sequenze diverse. Allenati nella sezione Quiz.'],
+      ['Fibra monomodale', 'G.652 / G.657', 'Cavi e fibre', 'Il tipo di fibra usato nelle reti FTTH. La G.657 sopporta meglio le curve strette, per questo si usa negli edifici.'],
+      ['Cavo N− / N+', '', 'Cavi e fibre', 'In uno schema di giunzione il cavo N− è quello che arriva (ingresso), il cavo N+ è quello che riparte (uscita).'],
+      ['Pigtail', '', 'Cavi e fibre', 'Spezzone di fibra con un connettore già montato da un lato: si giunta all’altra estremità.'],
+      ['Bretella / Patchcord', '', 'Cavi e fibre', 'Cavetto ottico con connettori ai due capi, per collegare per esempio la borchia all’ONT.'],
+      ['SC/APC', '', 'Connettori', 'Connettore con la punta tagliata in obliquo: è di colore VERDE. È quello standard nelle reti FTTH.'],
+      ['SC/UPC', '', 'Connettori', 'Connettore con la punta dritta: è di colore BLU. Non va mai collegato a un APC: si rovinano entrambi e il segnale crolla.'],
+      ['LC', '', 'Connettori', 'Connettore piccolo, usato soprattutto negli apparati e nei cassetti di centrale.'],
+      ['Pulizia connettori', '', 'Connettori', 'Prima di collegare, pulisci sempre il connettore con l’apposito pulitore. Un granello di polvere può far perdere decibel.'],
+      ['dB', 'decibel', 'Misure', 'Misura quanto segnale si perde (attenuazione). Ogni giunto, connettore e splitter toglie qualche dB.'],
+      ['dBm', '', 'Misure', 'Misura la potenza della luce. Più il numero è negativo, più il segnale è debole: −20 dBm è meglio di −26 dBm.'],
+      ['Power meter', 'Misuratore di potenza', 'Misure', 'Strumento che misura la potenza della luce in dBm, per esempio alla borchia del cliente.'],
+      ['OTDR', 'Optical Time Domain Reflectometer', 'Misure', 'Strumento che manda impulsi di luce e mostra dove ci sono giunti, connettori e rotture, con la distanza. In Metro GPS c’è il calcolo per trovare il punto del guasto.'],
+      ['Attenuazione', '', 'Misure', 'La perdita di segnale lungo la linea. Indicativamente 0,35 dB al km per la fibra, 0,1 dB per una buona giunzione, 0,3–0,5 dB per un connettore.'],
+      ['Budget ottico', '', 'Misure', 'Quanta attenuazione può sopportare una linea prima di non funzionare più. Si confronta con la somma di fibra, giunti, connettori e splitter.'],
+      ['Macrocurvatura', 'Macrobending', 'Misure', 'Quando una fibra è piegata troppo stretta perde luce. Spesso il guasto è una fibra schiacciata o arrotolata male nella cassetta.'],
+      ['Giunzione a fusione', '', 'Lavoro sul campo', 'Unione di due fibre fondendole con la giuntatrice. Poi si protegge con il tubetto termorestringente (protezione giunto).'],
+      ['Giuntatrice', 'Fusion splicer', 'Lavoro sul campo', 'Macchina che allinea e fonde le fibre e stima la perdita del giunto.'],
+      ['Taglierina', 'Cleaver', 'Lavoro sul campo', 'Attrezzo che taglia la fibra in modo perfettamente dritto prima della giunzione. Un taglio storto fa un giunto cattivo.'],
+      ['Muffola / Giunto', '', 'Lavoro sul campo', 'Contenitore stagno, in pozzetto o su palo, dove si fanno e si proteggono le giunzioni tra cavi.'],
+      ['Ribattitura', '', 'Lavoro sul campo', 'Il controllo che ogni permuta del PFS corrisponda all’ottico (PTE) giusto. In Fiber Tools la salvi per PFS e splitter.'],
+      ['Delivery / Attivazione', '', 'Lavoro sul campo', 'L’intervento per collegare un nuovo cliente: dalla permuta al PFS fino alla borchia e all’ONT acceso.'],
+      ['Pozzetto / Cameretta', '', 'Lavoro sul campo', 'Vani sotto la strada da cui passano i cavi. La cameretta è più grande e ci si può entrare.'],
+      ['Risalita / Montante', '', 'Lavoro sul campo', 'La risalita porta il cavo dal sottosuolo a un palo o a una facciata; il montante sale nell’edificio verso i piani.'],
+      ['Sicurezza laser', '', 'Lavoro sul campo', 'Non guardare mai dentro una fibra o un connettore: la luce non si vede ma può danneggiare gli occhi. Usa il power meter o un visualizzatore.']
+    ];
+
+    /* =====================================================================
+       FORMAZIONE: quiz sui colori, glossario e documenti per i nuovi tecnici
+       ===================================================================== */
+    const AC_KEY = 'fiber_tools_academy';
+    const AC_TRACKS = [
+      { k: 'fibercop', net: 'fibercop', name: 'FiberCop', sub: 'TIM / FiberCop – ST 908', c: '#2563eb' },
+      { k: 'openfiber', net: 'openfiber', name: 'Open Fiber', sub: 'Open Fiber – ST 1701', c: '#16a34a' },
+      { k: 'enel', net: 'enel', name: 'Enel', sub: 'Enel – codice colori fibre', c: '#ea580c' }
+    ];
+    const AC_MISSIONS = [
+      { t: 'La sequenza', d: 'Dal numero della fibra al colore (1–12)', n: 10, gen: 'num2col' },
+      { t: 'Al contrario', d: 'Dal colore al numero della fibra', n: 10, gen: 'col2num' },
+      { t: 'Le tacchettate', d: 'Tubetti da 24: fibre 13–24 e trasparente', n: 10, gen: 'tac' },
+      { t: 'Tubetto e fibra', d: 'In un cavo: quale tubetto e quale colore', n: 10, gen: 'cable' },
+      { t: 'Esame finale', d: '20 domande a tempo: serve il 90%', n: 20, gen: 'exam', exam: true, secs: 15 }
+    ];
+    const AC_MIX = { k: 'mista', name: 'Sfida mista', sub: 'Tutti e tre gli operatori insieme', c: '#7c3aed', n: 15, secs: 15 };
+    const AC_RANKS = [[0, 'Apprendista'], [300, 'Aiuto giuntista'], [900, 'Giuntista'], [1800, 'Esperto di fibra'], [3000, 'Maestro della fibra']];
+    const AC_UNLOCK = 70, AC_PASS = 90;
+
+    const acLoad = () => { try { return JSON.parse(lsGet(AC_KEY, '{}')) || {}; } catch (e) { return {}; } };
+    const acStore = d => { try { localStorage.setItem(AC_KEY, JSON.stringify(d)); } catch (e) {} };
+    const acSeq = net => SJ_NETS[net].seq;
+    const acStars = pct => pct >= 100 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0;
+    const acRand = n => Math.floor(Math.random() * n);
+    const acShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = acRand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const acXp = d => Object.values(d.m || {}).reduce((t, x) => t + (x.pts || 0), 0) + Object.values(d.x || {}).reduce((t, x) => t + (x.pts || 0), 0);
+    const acRank = xp => { let r = AC_RANKS[0]; AC_RANKS.forEach(x => { if (xp >= x[0]) r = x; }); const nx = AC_RANKS.find(x => x[0] > xp); return { name: r[1], next: nx ? nx[0] : null, from: r[0] }; };
+    const acPassed = (d, k) => !!(d.x && d.x[k] && d.x[k].ok);
+
+    /** Pallino del colore di una fibra (tacchettata: anelli neri; trasparente: a scacchi). */
+    function acSw(color, ring = 0, big = false) {
+      const tr = color === 'TRASPARENTE';
+      return `<span class="qz-sw${big ? ' big' : ''}${ring ? ' tac' : ''}${tr ? ' trasp' : ''}" style="--sw:${tr ? '#e2e8f0' : HEX[color] || '#999'}"></span>`;
+    }
+    const acColName = (color, ring) => `${T(color)}${ring ? ' ' + T('tacchettato') : ''}`;
+
+    /* ---------- generatori di domande ---------- */
+    function acPick(arr, not, k = 3) { return acShuffle(arr.filter(x => !not.includes(x))).slice(0, k); }
+    function acQ(gen, net) {
+      const seq = acSeq(net), op = AC_TRACKS.find(t => t.net === net);
+      if (gen === 'exam') gen = ['num2col', 'num2col', 'col2num', 'tac', 'cable'][acRand(5)];
+      if (gen === 'num2col') {
+        const n = acRand(12) + 1, col = seq[n - 1];
+        // distrattori: preferisci i colori vicini nella sequenza (quelli che si confondono)
+        const near = [seq[(n) % 12], seq[(n + 10) % 12]].filter(x => x !== col);
+        const opts = acShuffle([col, ...acShuffle(near).slice(0, 2), ...acPick(seq, [col, ...near], 1)].slice(0, 4));
+        return { op, kind: 'col', big: `<span class="qz-num">${n}</span>`, q: Tf('Fibra n. {0}: di che colore è?', n),
+          opts: opts.map(c => ({ v: c, html: `${acSw(c)}<b>${escapeHtml(T(c))}</b>` })), ok: col,
+          why: Tf('La fibra {0} è {1}.', n, T(col)) };
+      }
+      if (gen === 'col2num') {
+        const n = acRand(12) + 1, col = seq[n - 1];
+        const near = acShuffle([n - 1, n + 1, n - 2, n + 2].filter(x => x >= 1 && x <= 12));
+        const cand = [...near, ...acShuffle(Array.from({ length: 12 }, (_, i) => i + 1).filter(x => x !== n && !near.includes(x)))].slice(0, 3);
+        const opts = acShuffle([n, ...cand]);
+        return { op, kind: 'num', big: acSw(col, 0, true), q: Tf('Che numero è la fibra {0}?', T(col)),
+          opts: opts.map(x => ({ v: x, html: `<b class="qz-onum">${x}</b>` })), ok: n,
+          why: Tf('{0} è la fibra n. {1}.', T(col), n) };
+      }
+      if (gen === 'tac') {
+        const n = acRand(24) + 1, f = sjFiber(net, 96, n);
+        const key = (c, r) => c + '|' + r;
+        const base = seq[(f.pos - 1) % 12];
+        const pool = [[f.color, f.ring], [base === 'NERO' ? (f.ring ? 'NERO' : 'TRASPARENTE') : base, f.ring ? 0 : 1],
+          [seq[f.pos % 12], f.ring], [seq[(f.pos + 10) % 12], f.ring ? 0 : 1], [seq[(f.pos + 1) % 12], f.ring]];
+        const seen = new Set(), opts = [];
+        for (const [c, r] of pool) { const cc = r && c === 'NERO' ? 'TRASPARENTE' : (!r && c === 'TRASPARENTE' ? 'NERO' : c); const k = key(cc, r); if (!seen.has(k)) { seen.add(k); opts.push([cc, r]); } if (opts.length === 4) break; }
+        while (opts.length < 4) { const c = seq[acRand(12)], r = acRand(2); const cc = r && c === 'NERO' ? 'TRASPARENTE' : c; if (!seen.has(key(cc, r))) { seen.add(key(cc, r)); opts.push([cc, r]); } }
+        return { op, kind: 'col', big: `<span class="qz-num">${n}</span>`, q: Tf('Tubetto da 24 fibre: la fibra {0} com’è?', n),
+          opts: acShuffle(opts).map(([c, r]) => ({ v: key(c, r), html: `${acSw(c, r)}<b>${escapeHtml(acColName(c, r))}</b>` })), ok: key(f.color, f.ring),
+          why: n > 12 ? Tf('Dalla 13 alla 24 i colori ripartono tacchettati: la {0} è come la {1}, ma tacchettata.', n, n - 12) + (f.color === 'TRASPARENTE' ? ' ' + T('Il nero tacchettato si chiama trasparente.') : '') : Tf('Le prime 12 sono lisce: la {0} è {1}.', n, T(f.color)) };
+      }
+      // cable: tubetto + colore
+      const cap = [24, 48, 72, 96, 144][acRand(5)], n = acRand(cap) + 1, f = sjFiber(net, cap, n), ts = sjTubeSize(cap);
+      const key = (t, c, r) => `${t}|${c}|${r}`;
+      const cands = [[f.tube, f.color, f.ring], [f.tube + 1, f.color, f.ring], [Math.max(1, f.tube - 1), seq[(f.pos) % 12], f.ring], [f.tube, seq[(f.pos) % 12], f.ring], [f.tube, seq[(f.pos + 10) % 12], f.ring], [f.tube + 1, seq[(f.pos + 10) % 12], f.ring]]
+        .filter(([t]) => t >= 1 && t <= cap / ts).map(([t, c, r]) => [t, r && c === 'NERO' ? 'TRASPARENTE' : c, r]);
+      const seen = new Set(), opts = [];
+      for (const x of cands) { const k = key(...x); if (!seen.has(k)) { seen.add(k); opts.push(x); } if (opts.length === 4) break; }
+      while (opts.length < 4) { const x = [acRand(cap / ts) + 1, seq[acRand(12)], f.ring]; const k = key(...x); if (!seen.has(k)) { seen.add(k); opts.push(x); } }
+      return { op, kind: 'combo', big: `<span class="qz-num sm">${n}</span><small class="qz-cap">${Tf('cavo da {0} fo', cap)}</small>`,
+        q: Tf('Cavo da {0} fibre (tubetti da {1}): la fibra {2} in quale tubetto e di che colore?', cap, ts, n),
+        opts: acShuffle(opts).map(([t, c, r]) => ({ v: key(t, c, r), html: `<span class="qz-tube">${Tf('Tubetto {0}', t)}</span>${acSw(c, r)}<b>${escapeHtml(acColName(c, r))}</b>` })),
+        ok: key(f.tube, f.color, f.ring),
+        why: Tf('{0} diviso {1}: tubetto {2}, posizione {3} nel tubetto → {4}.', n, ts, f.tube, f.pos, acColName(f.color, f.ring)) };
+    }
+    /** Sfida mista: stessa domanda su operatori diversi, per non confonderli. */
+    function acQMix() {
+      const tr = AC_TRACKS[acRand(3)], seq = acSeq(tr.net);
+      if (acRand(3) === 0) {
+        // quale operatore ha questo colore in questa posizione?
+        for (let i = 0; i < 20; i++) {
+          const n = acRand(12) + 1, col = seq[n - 1];
+          const owners = AC_TRACKS.filter(t => acSeq(t.net)[n - 1] === col);
+          if (owners.length !== 1) continue;
+          return { op: AC_MIX, kind: 'op', big: acSw(col, 0, true), q: Tf('Per quale operatore la fibra n. {0} è {1}?', n, T(col)),
+            opts: AC_TRACKS.map(t => ({ v: t.k, html: `<i class="qz-opdot" style="background:${t.c}"></i><b>${escapeHtml(t.name)}</b>` })), ok: owners[0].k,
+            why: AC_TRACKS.map(t => `${t.name}: ${n} = ${T(acSeq(t.net)[n - 1])}`).join(' · ') };
+        }
+      }
+      const q = acQ(['num2col', 'col2num', 'tac'][acRand(3)], tr.net);
+      q.q = `${tr.name} · ${q.q}`; q.tag = tr;
+      return q;
+    }
+
+    /* ---------- stato e rendering ---------- */
+    let ac = { tab: 'quiz', view: 'home', track: null, run: null, docs: null, gloCat: '', gloQ: '' };
+    function acOpen() { ac.view = ac.run ? 'run' : ac.view === 'run' ? 'home' : ac.view; acTab(ac.tab); }
+    function acTab(t) {
+      ac.tab = t;
+      document.querySelectorAll('#acTabs [data-actab]').forEach(b => b.classList.toggle('on', b.dataset.actab === t));
+      ['quiz', 'glo', 'doc'].forEach(x => { $('ac_' + x).hidden = x !== t; });
+      if (t === 'quiz') acRender(); else if (t === 'glo') gloRender(); else docsOpen();
+    }
+    function acRender() {
+      if (ac.run && ac.view === 'run') { acRunRender(); return; }
+      const d = acLoad(), box = $('ac_quiz');
+      if (ac.view === 'track' && ac.track) { box.innerHTML = acTrackHtml(d, ac.track); return; }
+      const xp = acXp(d), rk = acRank(xp), learned = AC_TRACKS.filter(t => acPassed(d, t.k)).length;
+      const mixOpen = learned === 3;
+      box.innerHTML = `<div class="ac-hero">
+          <div class="ac-hero-top"><span class="ac-rank">🎓 ${escapeHtml(T(rk.name))}</span><span class="ac-xp"><b>${xp}</b> ${T('punti')}</span></div>
+          <div class="ac-bar"><i style="width:${rk.next ? Math.round((xp - rk.from) / (rk.next - rk.from) * 100) : 100}%"></i></div>
+          <small>${rk.next ? Tf('Mancano {0} punti al prossimo grado.', rk.next - xp) : T('Hai raggiunto il grado più alto!')}</small>
+          <div class="ac-badges">${AC_TRACKS.map(t => `<span class="ac-badge${acPassed(d, t.k) ? ' ok' : ''}" style="--bc:${t.c}">${acPassed(d, t.k) ? '✓' : '·'} ${escapeHtml(t.name)}</span>`).join('')}${acPassed(d, 'mista') ? `<span class="ac-badge ok" style="--bc:${AC_MIX.c}">🏆 ${T('Diploma')}</span>` : ''}</div>
+          <p class="ac-intro">${T('Impara i colori delle fibre dei tre operatori principali. Ogni percorso ha 4 esercizi e un esame finale: superato l’esame con almeno il 90%, il colore è imparato.')}</p>
+        </div>
+        ${AC_TRACKS.map(t => { const done = AC_MISSIONS.filter((m, i) => (d.m || {})[t.k + ':' + i] && d.m[t.k + ':' + i].best >= AC_UNLOCK).length;
+          return `<button type="button" class="ac-track" data-actrack="${t.k}" style="--tc:${t.c}">
+            <div class="ac-track-h"><b>${escapeHtml(t.name)}</b>${acPassed(d, t.k) ? `<span class="ac-ok">✓ ${T('Imparato')}</span>` : `<span class="ac-prog">${done}/5</span>`}</div>
+            <small>${escapeHtml(t.sub)}</small>
+            <div class="ac-strip">${acSeq(t.net).map(c => acSw(c)).join('')}</div>
+          </button>`; }).join('')}
+        <button type="button" class="ac-track mix${mixOpen ? '' : ' locked'}" data-acmix style="--tc:${AC_MIX.c}">
+          <div class="ac-track-h"><b>🏆 ${T('Sfida mista')}</b>${acPassed(d, 'mista') ? `<span class="ac-ok">✓ ${T('Diploma')}</span>` : mixOpen ? `<span class="ac-prog">${AC_MIX.n} ${T('domande')}</span>` : `<span class="ac-prog">🔒</span>`}</div>
+          <small>${mixOpen ? T('Domande su tutti e tre gli operatori insieme, a tempo. Superala per il diploma.') : T('Si sblocca quando superi l’esame finale di tutti e tre gli operatori.')}</small>
+        </button>
+        <button type="button" class="btn-xs ac-reset" data-acreset>${T('Azzera i miei progressi')}</button>`;
+    }
+    function acTrackHtml(d, k) {
+      const t = AC_TRACKS.find(x => x.k === k), seq = acSeq(t.net), fc = acSeq('fibercop');
+      return `<button type="button" class="btn-xs ac-back" data-acback><svg><use href="#i-back"/></svg> ${T('Percorsi')}</button>
+        <div class="ac-study" style="--tc:${t.c}">
+          <div class="ac-study-h"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.sub)}</small></div>
+          <div class="ac-seq">${seq.map((c, i) => `<div class="ac-seq-i${t.net !== 'fibercop' && fc[i] !== c ? ' diff' : ''}"><span>${i + 1}</span>${acSw(c)}<b>${escapeHtml(T(c))}</b></div>`).join('')}</div>
+          ${t.net !== 'fibercop' ? `<small class="ac-tip">${T('Bordo evidenziato = posizione diversa da FiberCop: sono quelle che si confondono più spesso.')}</small>` : `<small class="ac-tip">${T('Le prime sei sono uguali per FiberCop, Open Fiber ed Enel: rosso, verde, giallo, marrone, blu, viola.')}</small>`}
+          <small class="ac-tip">${T('Nei tubetti da 24 le fibre 13–24 ripetono gli stessi colori tacchettati; il nero tacchettato si chiama trasparente.')}</small>
+        </div>
+        <div class="ac-missions">${AC_MISSIONS.map((m, i) => {
+          const r = (d.m || {})[k + ':' + i], prev = i === 0 || ((d.m || {})[k + ':' + (i - 1)] || {}).best >= AC_UNLOCK, st = r ? acStars(r.best) : 0;
+          return `<button type="button" class="ac-mis${prev ? '' : ' locked'}${m.exam ? ' exam' : ''}" data-acmis="${i}" ${prev ? '' : 'aria-disabled="true"'}>
+            <span class="ac-mis-n">${m.exam ? '🎓' : i + 1}</span>
+            <span class="ac-mis-t"><b>${T(m.t)}</b><small>${T(m.d)}</small></span>
+            <span class="ac-mis-s">${prev ? (r ? `<i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i><small>${r.best}%</small>` : `<small>${T('Inizia')}</small>`) : '🔒'}</span>
+          </button>`; }).join('')}</div>
+        <small class="ac-note">${Tf('Ogni esercizio si sblocca quando fai almeno il {0}% in quello prima.', AC_UNLOCK)}</small>`;
+    }
+
+    /* ---------- partita ---------- */
+    function acStart(trackKey, mi) {
+      const isMix = trackKey === 'mista', m = isMix ? { t: 'Sfida mista', n: AC_MIX.n, exam: true, secs: AC_MIX.secs, gen: 'mix' } : AC_MISSIONS[mi];
+      const t = isMix ? AC_MIX : AC_TRACKS.find(x => x.k === trackKey);
+      const qs = []; let guard = 0;
+      while (qs.length < m.n && guard++ < 200) {
+        const q = isMix ? acQMix() : acQ(m.gen, t.net);
+        const sig = q.q + '|' + q.ok;
+        if (qs.some(x => x.q + '|' + x.ok === sig) && guard < 150) continue;
+        qs.push(q);
+      }
+      ac.run = { track: trackKey, mi: isMix ? -1 : mi, m, t, qs, i: 0, pts: 0, ok: 0, streak: 0, best: 0, wrong: [], at: Date.now(), answered: false, timer: 0 };
+      ac.view = 'run'; acRunRender(); window.scrollTo({ top: 0 });
+    }
+    function acRunRender() {
+      const r = ac.run, box = $('ac_quiz');
+      clearInterval(r.timer);
+      if (r.i >= r.qs.length) { acFinish(); return; }
+      const q = r.qs[r.i];
+      r.answered = false; r.at = Date.now();
+      box.innerHTML = `<div class="qz" style="--tc:${(q.tag || r.t).c}">
+          <div class="qz-top"><button type="button" class="btn-xs" data-acquit><svg><use href="#i-x"/></svg> ${T('Interrompi')}</button>
+            <span class="qz-title">${escapeHtml(T(r.m.t))} · ${escapeHtml(r.t.name)}</span>
+            <span class="qz-pts"><b id="qzPts">${r.pts}</b> pt${r.streak >= 3 ? ` · 🔥${r.streak}` : ''}</span></div>
+          <div class="qz-prog"><i style="width:${r.i / r.qs.length * 100}%"></i></div>
+          <small class="qz-count">${Tf('Domanda {0} di {1}', r.i + 1, r.qs.length)}</small>
+          ${r.m.secs ? `<div class="qz-time"><i id="qzTime"></i></div>` : ''}
+          <div class="qz-card"><div class="qz-big">${q.big}</div><p class="qz-q">${escapeHtml(q.q)}</p></div>
+          <div class="qz-opts ${q.kind}">${q.opts.map((o, j) => `<button type="button" class="qz-opt" data-qzo="${j}">${o.html}</button>`).join('')}</div>
+          <div class="qz-fb" id="qzFb" hidden></div>
+        </div>`;
+      if (r.m.secs) {
+        const tot = r.m.secs * 1000, bar = $('qzTime');
+        r.timer = setInterval(() => {
+          const left = Math.max(0, tot - (Date.now() - r.at));
+          if (bar) { bar.style.width = (left / tot * 100) + '%'; bar.classList.toggle('low', left < 4000); }
+          if (left <= 0) { clearInterval(r.timer); acAnswer(null); }
+        }, 100);
+      }
+    }
+    function acAnswer(j) {
+      const r = ac.run; if (!r || r.answered) return;
+      r.answered = true; clearInterval(r.timer);
+      const q = r.qs[r.i], o = j == null ? null : q.opts[j], right = !!o && String(o.v) === String(q.ok);
+      const secs = (Date.now() - r.at) / 1000;
+      let gain = 0;
+      if (right) { r.ok++; r.streak++; r.best = Math.max(r.best, r.streak); gain = 10 + (secs < 3 ? 5 : secs < 6 ? 2 : 0) + (r.streak >= 3 ? 2 : 0); r.pts += gain; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
+      else { r.streak = 0; r.wrong.push(q); try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {} }
+      document.querySelectorAll('#ac_quiz .qz-opt').forEach((b, k) => {
+        b.disabled = true;
+        if (String(q.opts[k].v) === String(q.ok)) b.classList.add('right');
+        else if (k === j) b.classList.add('wrong');
+      });
+      const fb = $('qzFb');
+      fb.hidden = false;
+      fb.className = 'qz-fb ' + (right ? 'ok' : 'ko');
+      fb.innerHTML = `<b>${right ? `✓ ${T('Giusto!')} +${gain}` : j == null ? `⏱ ${T('Tempo scaduto')}` : `✗ ${T('Sbagliato')}`}</b><span>${escapeHtml(q.why)}</span>
+        ${right ? '' : `<button type="button" class="btn-action qz-next" data-acnext>${T('Avanti')}</button>`}`;
+      $('qzPts').textContent = r.pts;
+      if (right) setTimeout(() => { if (ac.run === r && r.answered) { r.i++; acRunRender(); } }, 950);
+    }
+    function acFinish() {
+      const r = ac.run, d = acLoad(), pct = Math.round(r.ok / r.qs.length * 100), st = acStars(pct);
+      ac.run = null; ac.view = r.track === 'mista' ? 'home' : 'track'; ac.track = r.track === 'mista' ? null : r.track;
+      d.m = d.m || {}; d.x = d.x || {};
+      let newBest = false, passedNow = false;
+      if (r.track === 'mista' || r.m.exam) {
+        const prev = d.x[r.track] || {};
+        passedNow = pct >= AC_PASS && !prev.ok;
+        d.x[r.track] = { best: Math.max(prev.best || 0, pct), pts: Math.max(prev.pts || 0, r.pts), ok: !!(prev.ok || pct >= AC_PASS), data: passedNow ? new Date().toLocaleDateString('it-IT') : (prev.data || '') };
+        if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts }).catch(() => {});
+      }
+      if (r.mi >= 0) {
+        const key = r.track + ':' + r.mi, prev = d.m[key] || {};
+        newBest = pct > (prev.best || 0);
+        d.m[key] = { best: Math.max(prev.best || 0, pct), pts: Math.max(prev.pts || 0, r.pts), n: (prev.n || 0) + 1 };
+      }
+      acStore(d);
+      const next = r.mi >= 0 && r.mi < AC_MISSIONS.length - 1 && pct >= AC_UNLOCK;
+      const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
+      $('ac_quiz').innerHTML = `<div class="qz-end${passedNow ? ' pass' : ''}" style="--tc:${r.t.c}">
+          <div class="qz-end-stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>
+          <h3>${escapeHtml(title)}</h3>
+          <div class="qz-end-grid"><div><b>${pct}%</b><small>${T('risposte giuste')}</small></div><div><b>${r.pts}</b><small>${T('punti')}</small></div><div><b>${r.best}</b><small>${T('di fila')}</small></div></div>
+          ${newBest ? `<p class="qz-end-new">${T('Nuovo record personale!')}</p>` : ''}
+          ${r.m.exam && pct < AC_PASS ? `<p class="qz-end-hint">${Tf('Per superare l’esame serve almeno il {0}%. Ripassa la sequenza e riprova.', AC_PASS)}</p>` : ''}
+          ${passedNow && !canWrite() ? `<p class="qz-end-hint">${T('Accedi con il tuo account per far vedere il risultato al tuo responsabile.')}</p>` : ''}
+          ${r.wrong.length ? `<div class="qz-rev"><b>${T('Da ripassare')}</b>${r.wrong.slice(0, 8).map(q => `<div class="qz-rev-i"><span>${escapeHtml(q.q)}</span><small>${escapeHtml(q.why)}</small></div>`).join('')}</div>` : ''}
+          <div class="qz-end-btns">
+            <button type="button" class="btn-secondary" data-acretry="${r.track}|${r.mi}">${T('Riprova')}</button>
+            ${next ? `<button type="button" class="btn-action" data-acstart="${r.track}|${r.mi + 1}">${T('Prossimo esercizio')}</button>` : `<button type="button" class="btn-action" data-acback>${T('Percorsi')}</button>`}
+          </div>
+        </div>`;
+      if (passedNow) toast(r.track === 'mista' ? T('Diploma Fiber Tools!') : Tf('Hai imparato i colori {0}!', r.t.name), 'success', 3500);
+    }
+    function acClick(e) {
+      const g = s => e.target.closest(s);
+      let b;
+      if ((b = g('[data-qzo]'))) { acAnswer(+b.dataset.qzo); return; }
+      if (g('[data-acnext]')) { ac.run.i++; acRunRender(); return; }
+      if (g('[data-acquit]')) { clearInterval(ac.run.timer); ac.run = null; ac.view = ac.track ? 'track' : 'home'; acRender(); return; }
+      if ((b = g('[data-actrack]'))) { ac.track = b.dataset.actrack; ac.view = 'track'; acRender(); window.scrollTo({ top: 0 }); return; }
+      if ((b = g('[data-acmix]'))) { if (b.classList.contains('locked')) { toast(T('Si sblocca quando superi l’esame finale di tutti e tre gli operatori.'), 'info', 3500); return; } ac.track = null; acStart('mista', -1); return; }
+      if ((b = g('[data-acmis]'))) { if (b.classList.contains('locked')) { toast(Tf('Prima fai almeno il {0}% nell’esercizio precedente.', AC_UNLOCK), 'info'); return; } acStart(ac.track, +b.dataset.acmis); return; }
+      if ((b = g('[data-acretry],[data-acstart]'))) { const [t, i] = (b.dataset.acretry || b.dataset.acstart).split('|'); ac.track = t === 'mista' ? null : t; acStart(t, +i); return; }
+      if (g('[data-acback]')) { ac.view = ac.track && ac.view !== 'track' ? 'track' : 'home'; if (ac.view === 'home') ac.track = null; acRender(); return; }
+      if (g('[data-acreset]')) {
+        const old = acLoad(); acStore({}); acRender();
+        undoToast(T('Progressi azzerati.'), { undo: () => { acStore(old); acRender(); } });
+      }
+    }
+
+    /* ---------- glossario ---------- */
+    const acNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    function gloRender() {
+      const box = $('ac_glo');
+      if (!box.dataset.ready) {
+        box.dataset.ready = '1';
+        box.innerHTML = `<div class="glo-search"><svg width="18" height="18"><use href="#i-search"/></svg>
+            <input type="search" id="gloQ" class="custom-input" placeholder="${escapeHtml(T('Cerca una parola: PTE, OTDR, splitter…'))}" autocomplete="off"></div>
+          <div class="glo-cats" id="gloCats"></div><div id="gloList" class="glo-list"></div>`;
+        $('gloQ').addEventListener('input', () => { ac.gloQ = $('gloQ').value; gloList(); });
+        $('gloCats').addEventListener('click', e => { const b = e.target.closest('[data-glocat]'); if (!b) return; ac.gloCat = ac.gloCat === b.dataset.glocat ? '' : b.dataset.glocat; gloList(); });
+        $('gloList').addEventListener('click', e => { const b = e.target.closest('.glo-i'); if (b) b.classList.toggle('open'); });
+      }
+      gloList();
+    }
+    function gloList() {
+      $('gloCats').innerHTML = GLO_CATS.map(c => `<button type="button" class="chip${ac.gloCat === c ? ' on' : ''}" data-glocat="${escapeHtml(c)}">${escapeHtml(T(c))}</button>`).join('');
+      const q = acNorm(ac.gloQ || '');
+      const list = GLOSSARY.filter(([t, s, c, d]) => (!ac.gloCat || c === ac.gloCat) && (!q || acNorm([t, s, T(t), T(d), d].join(' ')).includes(q)));
+      $('gloList').innerHTML = list.length ? list.map(([t, s, c, d]) => `<button type="button" class="glo-i${q ? ' open' : ''}">
+          <span class="glo-h"><b>${escapeHtml(T(t))}</b>${s ? `<small>${escapeHtml(s)}</small>` : ''}<svg class="chev" width="16" height="16"><use href="#i-down"/></svg></span>
+          <span class="glo-d">${escapeHtml(T(d))}</span><span class="glo-c">${escapeHtml(T(c))}</span></button>`).join('')
+        : `<p class="ps-none">${T('Nessuna voce trovata.')}</p>`;
+    }
+
+    /* ---------- documenti ---------- */
+    const DOCS_KEY = 'fiber_tools_docs';
+    const docsCached = () => { try { return JSON.parse(lsGet(DOCS_KEY, 'null')); } catch (e) { return null; } };
+    let docsBusy = false;
+    async function docsOpen() {
+      const box = $('ac_doc');
+      if (!canRead()) {
+        box.innerHTML = `<div class="data-lock"><div class="lock-ico"><svg><use href="#i-lock"/></svg></div><h3>${T('Documenti riservati')}</h3><p>${T('I documenti tecnici sono visibili solo agli account approvati.')}</p><button type="button" class="btn-action" data-open-account><svg><use href="#i-user"/></svg> ${T('Accedi o registrati')}</button></div>`;
+        box.querySelector('[data-open-account]').addEventListener('click', () => openAccount());
+        return;
+      }
+      const c = docsCached();
+      ac.docs = c;
+      await docsRender();
+      if (navigator.onLine === false || scriptVersion < 26 && scriptVersion > 1) return;
+      try {
+        const d = await accountCall({ action: 'docsList', token: account.token });
+        if (d.status !== 'success') throw new Error(d.message);
+        ac.docs = { docs: d.docs || [], cats: d.cats || [], canEdit: !!d.canEdit, at: Date.now() };
+        try { localStorage.setItem(DOCS_KEY, JSON.stringify(ac.docs)); } catch (e) {}
+        await docsRender();
+        docsAutoSave();
+      } catch (e) { if (!c) $('docList').innerHTML = `<p class="ps-none">${escapeHtml(accountError(e))}</p>`; }
+    }
+    const docKey = d => 'doc:' + d.id;
+    async function docHas(d) { try { const x = await idbGet(docKey(d)); return !!(x && x.ver === d.ver); } catch (e) { return false; } }
+    const fmtMb = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+    async function docsRender() {
+      const box = $('ac_doc'), D = ac.docs;
+      const edit = D && D.canEdit;
+      box.innerHTML = `<p class="ac-intro">${T('Procedure, schede tecniche e standard caricati dal tuo responsabile. Si salvano sul telefono: li apri anche senza campo.')}</p>
+        ${edit ? `<button type="button" class="btn-action" id="docAdd"><svg><use href="#i-plus"/></svg> ${T('Aggiungi documento')}</button>` : ''}
+        <div id="docList" class="doc-list">${D ? '' : `<p class="ps-none">${T('Carico…')}</p>`}</div>`;
+      if (edit) $('docAdd').addEventListener('click', docUpload);
+      if (!D) return;
+      if (!D.docs.length) { $('docList').innerHTML = `<p class="ps-none">${edit ? T('Nessun documento: tocca “Aggiungi documento” per caricare il primo PDF.') : T('Ancora nessun documento.')}</p>`; return; }
+      const cats = [...new Set([...(D.cats || []), ...D.docs.map(x => x.cat)])];
+      const have = {}; for (const d of D.docs) have[d.id] = await docHas(d);
+      $('docList').innerHTML = cats.filter(c => D.docs.some(x => x.cat === c)).map(c => `<div class="doc-cat">${escapeHtml(T(c))}</div>` + D.docs.filter(x => x.cat === c).map(d => `
+          <div class="doc-i" data-docid="${escapeHtml(d.id)}">
+            <button type="button" class="doc-open" data-docopen><span class="doc-ico">${d.mime === 'application/pdf' ? 'PDF' : 'IMG'}</span>
+              <span class="doc-t"><b>${escapeHtml(d.titolo)}</b><small>${escapeHtml([d.note, fmtMb(d.size), d.data && d.data.slice(0, 10)].filter(Boolean).join(' · '))}</small>
+              <small class="doc-off${have[d.id] ? ' ok' : ''}">${have[d.id] ? '✓ ' + T('Sul telefono') : T('Da scaricare')}</small></span></button>
+            ${edit ? `<button type="button" class="btn-xs danger" data-docdel aria-label="${escapeHtml(T('Togli'))}"><svg><use href="#i-trash"/></svg></button>` : ''}
+          </div>`).join('')).join('');
+      $('docList').onclick = e => {
+        const it = e.target.closest('[data-docid]'); if (!it) return;
+        const d = ac.docs.docs.find(x => x.id === it.dataset.docid); if (!d) return;
+        if (e.target.closest('[data-docdel]')) { docDelete(d); return; }
+        if (e.target.closest('[data-docopen]')) docView(d);
+      };
+    }
+    async function docFetch(d) {
+      const r = await accountCall({ action: 'docGet', token: account.token, id: d.id });
+      if (r.status !== 'success') throw new Error(r.message);
+      const bin = atob(r.b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const blob = new Blob([u8], { type: d.mime });
+      try { await idbSet(docKey(d), { ver: d.ver, blob }); } catch (e) {}
+      return blob;
+    }
+    /** Scarica sul telefono i documenti nuovi, uno alla volta, così ci sono anche senza campo. */
+    async function docsAutoSave() {
+      if (docsBusy || !ac.docs) return; docsBusy = true;
+      try {
+        for (const d of ac.docs.docs) {
+          if (navigator.onLine === false) break;
+          if (await docHas(d)) continue;
+          try { await docFetch(d); } catch (e) { break; }
+          const el = document.querySelector(`[data-docid="${CSS.escape(d.id)}"] .doc-off`);
+          if (el) { el.classList.add('ok'); el.textContent = '✓ ' + T('Sul telefono'); }
+        }
+        // toglie dal telefono i documenti che non ci sono più
+        const ids = new Set(ac.docs.docs.map(x => 'doc:' + x.id));
+        try { const keys = await idbReq('readonly', st => st.getAllKeys()); for (const k of keys || []) if (String(k).startsWith('doc:') && !ids.has(k)) await idbDel(k); } catch (e) {}
+      } finally { docsBusy = false; }
+    }
+    async function docView(d) {
+      let blob = null;
+      try { const x = await idbGet(docKey(d)); if (x && x.ver === d.ver) blob = x.blob; } catch (e) {}
+      if (!blob) {
+        if (navigator.onLine === false) { toast(T('Questo documento non è ancora sul telefono: aprilo quando c’è campo.'), 'error', 4000); return; }
+        const t = toast(T('Scarico il documento…'), 'info', 20000);
+        try { blob = await docFetch(d); } catch (e) { t.remove(); toast(accountError(e), 'error'); return; }
+        t.remove(); docsRender();
+      }
+      const url = URL.createObjectURL(blob), name = d.titolo.replace(/[^\w .-]+/g, '_') + (d.mime === 'application/pdf' ? '.pdf' : d.mime === 'image/png' ? '.png' : '.jpg');
+      $('modalOk').hidden = true;
+      await openModal({ title: d.titolo, cancelText: 'Chiudi',
+        bodyHtml: `${d.mime.startsWith('image/') ? `<img class="gcv-img" src="${url}" alt="">` : `<div class="doc-pdf"><span class="doc-ico big">PDF</span><small>${escapeHtml(fmtMb(d.size))}</small></div>`}
+          <div class="opt-list" style="margin-top:12px">
+            <a class="btn-action" href="${url}" target="_blank" rel="noopener"><svg><use href="#i-eye"/></svg> ${T('Apri')}</a>
+            <a class="btn-secondary" href="${url}" download="${escapeHtml(name)}"><svg><use href="#i-download"/></svg> ${T('Salva nel telefono')}</a>
+            ${navigator.canShare ? `<button type="button" class="btn-secondary" id="docShare"><svg><use href="#i-share"/></svg> ${T('Invia')}</button>` : ''}
+          </div>`,
+        onOpen: () => { const s = $('docShare'); if (s) s.addEventListener('click', async () => { const f = new File([blob], name, { type: d.mime }); if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: d.titolo }); } catch (e) {} } else toast(T('Invio non disponibile su questo telefono.'), 'error'); }); }
+      });
+      $('modalOk').hidden = false;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    async function docUpload() {
+      const cats = (ac.docs && ac.docs.cats) || ['Procedure', 'Colori e standard', 'Schede tecniche', 'Sicurezza', 'Altro'];
+      let file = null, busy = false, done = false;
+      const p = openModal({ title: 'Aggiungi documento', okText: 'Carica', cancelText: 'Annulla',
+        bodyHtml: `<div class="field-group"><label class="field-label" for="docFile">${T('File (PDF, JPG o PNG, massimo 15 MB)')}</label><input type="file" id="docFile" accept="application/pdf,image/jpeg,image/png" class="custom-input"></div>
+          <div class="field-group"><label class="field-label" for="docTit">${T('Titolo')}</label><input id="docTit" class="custom-input" maxlength="80" placeholder="${escapeHtml(T('Es. Procedura attivazione FTTH'))}"></div>
+          <div class="field-group"><label class="field-label" for="docCat">${T('Categoria')}</label><select id="docCat" class="custom-select">${cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(T(c))}</option>`).join('')}</select></div>
+          <div class="field-group"><label class="field-label" for="docNote">${T('Nota (facoltativa)')}</label><input id="docNote" class="custom-input" maxlength="200"></div>
+          <div id="docMsg" class="form-msg" hidden></div>`,
+        onOpen: () => { $('docFile').addEventListener('change', () => { file = $('docFile').files[0] || null; if (file && !$('docTit').value) $('docTit').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 80); }); }
+      });
+      const ok = $('modalOk');
+      const msg = (m, c) => { $('docMsg').className = 'form-msg ' + c; $('docMsg').hidden = false; $('docMsg').textContent = m; };
+      const h = async ev => {
+        ev.stopImmediatePropagation();
+        if (busy) return;
+        if (!file) { msg(T('Scegli un file.'), 'err'); return; }
+        if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) { msg(T('Puoi caricare solo PDF o immagini (JPG, PNG).'), 'err'); return; }
+        if (file.size > 15 * 1048576) { msg(T('Il file supera 15 MB.'), 'err'); return; }
+        const titolo = $('docTit').value.trim(); if (titolo.length < 3) { msg(T('Scrivi un titolo per il documento.'), 'err'); return; }
+        busy = true; ok.disabled = true; msg(T('Carico… con file grandi può volerci un minuto.'), 'info');
+        try {
+          const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(file); });
+          const r = await accountCall({ action: 'docUpload', token: account.token, titolo, cat: $('docCat').value, note: $('docNote').value, mime: file.type, b64 });
+          if (r.status !== 'success') throw new Error(r.message);
+          try { await idbSet(docKey(r.doc), { ver: r.doc.ver, blob: file }); } catch (e) {}
+          done = true; closeModal(true);
+        } catch (e) { msg(accountError(e), 'err'); }
+        finally { busy = false; ok.disabled = false; }
+      };
+      ok.addEventListener('click', h, true);
+      await p; ok.removeEventListener('click', h, true); ok.disabled = false;
+      if (done) { toast(T('Documento caricato: i tecnici lo trovano in Formazione.'), 'success', 3500); docsOpen(); }
+    }
+    function docDelete(d) {
+      const D = ac.docs, pos = D.docs.findIndex(x => x.id === d.id); if (pos < 0) return;
+      D.docs.splice(pos, 1); try { localStorage.setItem(DOCS_KEY, JSON.stringify(D)); } catch (e) {} docsRender();
+      undoToast(Tf('«{0}» tolto.', d.titolo), {
+        undo: () => { D.docs.splice(Math.min(pos, D.docs.length), 0, d); try { localStorage.setItem(DOCS_KEY, JSON.stringify(D)); } catch (e) {} docsRender(); },
+        commit: () => { accountCall({ action: 'docDelete', token: account.token, id: d.id }).then(r => { if (r.status !== 'success') throw new Error(r.message); idbDel(docKey(d)).catch(() => {}); }).catch(e => { toast(accountError(e), 'error'); docsOpen(); }); }
+      });
+    }
+
+    function initAcademy() {
+      $('acTabs').addEventListener('click', e => { const b = e.target.closest('[data-actab]'); if (b) acTab(b.dataset.actab); });
+      $('ac_quiz').addEventListener('click', acClick);
+    }
+
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20a';
+    const NEWS_ID = '2026-12-20b';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#7c3aed', i: 'i-grad', t: 'Formazione per i nuovi tecnici', d: 'Nuova voce 12 “Formazione”. Nel Quiz impari i colori delle fibre di FiberCop, Open Fiber ed Enel con 4 esercizi a punti e un esame finale: superato con il 90% il colore è imparato, e con la Sfida mista prendi il diploma. Nel Glossario trovi le parole della fibra spiegate in breve, anche senza campo. In Documenti il tuo responsabile carica procedure e schede tecniche, che restano sul telefono.' },
       { c: '#16a34a', i: 'i-share', t: 'Invia, Annulla e scorciatoie', d: 'Nella scheda di un PFS o CNO il tasto verde “Invia” prepara un messaggio completo (comune, note, navigazione e link all’app) e lo manda su WhatsApp con un tocco. Se elimini per sbaglio una ribattitura, una posizione, una foto, una misura o un cavo dello schema, tocca “Annulla” nell’avviso in basso entro pochi secondi. Su Android, tenendo premuta l’icona di Fiber Tools, trovi le scorciatoie per Foto GPS, Metro GPS, Ribattitura e Posizioni PFS.' },
       { c: '#059669', i: 'i-mic', t: 'Guida a voce, guasto OTDR e 5 lingue', d: 'Nello Schema di giunzione tocca “Guida a voce”: l’app legge ogni giunto (tubetto, fibra e colore) e tu dici «avanti», «indietro» o «ripeti», oppure tocchi lo schermo: giunti a mani libere. Nel Metro GPS scrivi la distanza letta all’OTDR e l’app ti mostra sulla mappa dove cade il guasto lungo la tratta, con Naviga. In Impostazioni → Lingua puoi usare l’app in italiano, inglese, rumeno, albanese o spagnolo (traduzione fatta con l’intelligenza artificiale).' },
       { c: '#ea580c', i: 'i-ruler', t: 'Metro GPS e Foto GPS più completa', d: 'Nuova voce 08 “Metro GPS”: tocca Avvia e cammina lungo la tratta, oppure tocca i punti sulla mappa (toccando un PFS il punto si aggancia). Vedi i metri, segni pozzetti e PFS lungo la strada e l’app ti dice il cavo da preparare con la tua scorta. Salvi la misura e la mandi su WhatsApp o come file KML/GPX. La Foto GPS ora mette nel timbro una piccola mappa, la direzione della foto e il PFS che scegli tu (anche dalla scheda del PFS, tasto “Foto”), con le etichette Prima, Dopo, Guasto, Collaudo. Le foto restano nell’app divise per PFS: le ritrovi nella scheda e le invii tutte insieme.' },
@@ -10950,6 +11612,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initSjVoice();
       initStats();
       initSplice();
+      initAcademy();
       initRibAutocomplete();
       initGemini();
       initDonate();

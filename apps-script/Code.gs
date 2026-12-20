@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 28;
+const SCRIPT_VERSION = 29;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -635,23 +635,40 @@ function appeal_(b) {
   log_('Richiesta di sblocco', 'ACCOUNT', email, nome, testo.slice(0, 300));
   return { status: 'success' };
 }
-function touch_(a, device, did) {
+/** Dispositivi fisici usati negli ultimi 30 giorni. Lo stesso telefono può avere più codici (un altro browser,
+    l'app sulla Home dell'iPhone, dati cancellati): i codici con la stessa impronta del telefono contano una volta sola. */
+function recentDevices_(dids) {
+  const g = {};
+  dids.forEach(x => {
+    const ms = itMs_(x[1]); if (!(Date.now() - ms < 30 * 864e5)) return;
+    const k = x[2] || x[0];
+    if (!g[k] || g[k] < ms) g[k] = ms;
+  });
+  return Object.keys(g).map(k => ({ key: k, last: g[k] }));
+}
+function touch_(a, device, did, sig) {
   try {
     const dev = cleanDev_(device), row = a.user.row, email = normEmail_(row[U.EMAIL]);
     did = String(did || '').replace(/[^\w-]/g, '').slice(0, 24);
+    sig = /^[a-z0-9]{6,16}$/.test(String(sig || '')) ? String(sig) : '';
     let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
-    const newDid = did && !dids.some(x => x[0] === did);
+    const prev = dids.find(x => x[0] === did);
+    const newDid = did && !prev;
+    const sigNew = !!(sig && prev && prev[2] !== sig);
+    // telefono nuovo solo se né il codice né l'impronta erano già noti
+    const newDevice = newDid && !(sig && dids.some(x => x[2] === sig));
     const cache = CacheService.getScriptCache(), ck = 'seen_' + email;
-    if (cache.get(ck) && (!dev || dev === String(row[U.DEV] || '')) && !newDid) return;
+    if (cache.get(ck) && (!dev || dev === String(row[U.DEV] || '')) && !newDid && !sigNew) return;
     const today = nowIt_().slice(0, 10);
-    if (did) { dids = dids.filter(x => x[0] !== did); dids.push([did, today]); dids = dids.slice(-40); row[U.DIDS] = JSON.stringify(dids); }
+    if (did) { dids = dids.filter(x => x[0] !== did); dids.push(sig ? [did, today, sig] : (prev && prev[2] ? [did, today, prev[2]] : [did, today])); dids = dids.slice(-40); row[U.DIDS] = JSON.stringify(dids); }
     row[U.LAST] = nowIt_(); if (dev) row[U.DEV] = dev;
     writeUser_(a.users, a.user);
     cache.put(ck, '1', 600);
     // dispositivi usati negli ultimi 30 giorni
-    const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length;
-    if (newDid && recent >= DEV_BLOCK && !props_().getProperty('ab_free_' + email)) return autoBlock_(email, 'dev', recent);
-    else if (newDid && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
+    const recent = recentDevices_(dids).length;
+    const newDid_ = newDevice;
+    if (newDid_ && recent >= DEV_BLOCK && !props_().getProperty('ab_free_' + email)) return autoBlock_(email, 'dev', recent);
+    else if (newDid_ && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
       cache.put('alert_dev_' + email, '1', 21600);
       log_('Uso anomalo', 'ACCOUNT', email, row[U.NOME], 'Account usato da ' + recent + ' dispositivi diversi in 30 giorni');
     }
@@ -674,7 +691,7 @@ function countFullDownload_(a) {
 function me_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
-  if (touch_(a, b.device, b.did) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
+  if (touch_(a, b.device, b.did, b.dsig) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
   const res = { status: 'success', user: publicUser_(a.user.row) };
   if (ROLE_LEVEL[res.user.ruolo] >= 2) { res.pendingCount = pendingCount_(a.users); res.pendingFixes = pendingFixes_(); }
   const w = devWarn_(a.user.row);
@@ -684,7 +701,7 @@ function me_(b) {
 /** Dispositivi usati negli ultimi 30 giorni e in totale (ultimi 40 ricordati). */
 function devCounts_(row) {
   let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
-  return { d30: dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length, tot: dids.length };
+  return { d30: recentDevices_(dids).length, tot: new Set(dids.map(x => x[2] || x[0])).size };
 }
 /** Il tecnico ha letto l'avviso sui dispositivi: non verrà più mostrato. */
 function devAck_(b) {
@@ -742,13 +759,13 @@ function devWarn_(row) {
     const ok = Number(p.getProperty('ab_ok_' + email) || 0);
     if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) return null;
     let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
-    const recent = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5);
+    const recent = recentDevices_(dids);
     if (recent.length < DEV_BLOCK - 1) {   // tornato sotto soglia: un nuovo superamento verrà avvisato di nuovo
       if (p.getProperty('dw_' + email)) p.deleteProperty('dw_' + email);
       return null;
     }
     if (p.getProperty('dw_' + email)) return null;   // avviso già visto: si mostra una volta sola
-    const oldest = recent.map(x => itMs_(x[1])).sort((x, y) => x - y)[0];
+    const oldest = recent.map(x => x.last).sort((x, y) => x - y)[0];
     const libero = Utilities.formatDate(new Date(oldest + 31 * 864e5), 'Europe/Rome', 'dd/MM/yyyy');
     return { tipo: 'dev', n: recent.length, max: DEV_BLOCK, libero: libero };
   } catch (e) { return null; }
@@ -824,6 +841,11 @@ function manageUser_(b) {
     const p = props_(), wasAuto = !!p.getProperty('ab_why_' + tEmail);
     target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = wasAuto ? 'Account riattivato dopo il blocco automatico' : 'Account riattivato';
     p.deleteProperty('ab_why_' + tEmail); p.deleteProperty('ab_long_' + tEmail); p.deleteProperty('appeal_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
+  } else if (op === 'azzeraDisp') {
+    target.row[U.DIDS] = '[]'; writeUser_(a.users, target);
+    props_().deleteProperty('dw_' + tEmail);
+    log_('Dispositivi azzerati', 'ACCOUNT', tEmail, who, '');
+    return { status: 'success', user: publicUser_(target.row) };
   } else if (op === 'esenta' || op === 'togliEsenzione') {
     const p = props_();
     if (op === 'esenta') { p.setProperty('ab_free_' + tEmail, who + ' · ' + nowIt_()); detail = 'Dispositivi illimitati concessi'; }
@@ -1773,7 +1795,7 @@ function readAction_(b) {
   }
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
-  if (b.action === 'data') touch_(a, b.device, b.did);
+  if (b.action === 'data') touch_(a, b.device, b.did, b.dsig);
   if (b.action === 'comments') return listComments_(a, b.pfs);
   if (b.action === 'pushInbox') return pushInbox_(a);
   if (b.action === 'history') return { status: 'success', version: SCRIPT_VERSION, history: history_(norm_(b.pfs), norm_(b.splitter), viewerOf_(a)) };

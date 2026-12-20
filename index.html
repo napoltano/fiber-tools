@@ -4197,7 +4197,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '402be4f3';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'ec9d79bf';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -5221,7 +5221,7 @@
       try {
         await processQueue();
         // sincronizzazione leggera: chiede solo le parti cambiate (la sincronizzazione manuale scarica sempre tutto)
-        const req = { action: 'data', device: deviceLabel(), did: deviceId(), posFmt: 2, ...(silent ? syncRevs() : posDeltaRevs()) };
+        const req = { action: 'data', device: deviceLabel(), did: deviceId(), dsig: deviceSig(), posFmt: 2, ...(silent ? syncRevs() : posDeltaRevs()) };
         const r = await sheetsPost(req);
         if (!r.confirmed) throw new NetError('Risposta non leggibile');
         const json = r.data;
@@ -8350,7 +8350,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       return `<div class="form-msg warn">${escapeHtml(devWarnText(w))}</div>
         <ul class="small" style="margin:10px 0 0;padding-left:18px;line-height:1.5">
           <li>Non dare email e password ad altre persone: ognuno deve avere il proprio account.</li>
-          <li>Contano come dispositivo nuovo anche un altro browser, la modalità in incognito o la cancellazione dei dati dell’app.</li>
+          <li>Un altro browser o l’app aggiunta alla Home dello stesso telefono non contano come dispositivo nuovo: conta un altro telefono, tablet o PC.</li>
           <li>Un dispositivo che non usi più smette di contare dopo 30 giorni: il primo si libera dal ${escapeHtml(w.libero || '')}.</li>
         </ul>`;
     }
@@ -8510,6 +8510,20 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     /** Aggiorna ruolo e stato dal foglio (un admin può averli cambiati). */
     /** Descrizione breve del dispositivo, es. "Android · Chrome · app" (si vede in Gestione utenti). */
     /** Codice casuale di questo telefono/PC: serve solo a contare quanti dispositivi usa un account. */
+    /** Impronta del telefono: uguale in Safari, Chrome, Firefox e nell'app sulla Home dello stesso telefono
+        (schermo in pixel reali, sistema, processori), così un altro browser non conta come dispositivo nuovo.
+        Non contiene dati personali e non permette di risalire a chi sei. */
+    function deviceSig() {
+      try {
+        const ua = navigator.userAgent, touch = (navigator.maxTouchPoints || 0) > 0;
+        const os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'ios' : /Android/.test(ua) ? 'and' : /Windows/.test(ua) ? 'win' : /CrOS/.test(ua) ? 'cros' : /Mac OS X/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'lin' : 'x';
+        const dpr = window.devicePixelRatio || 1, w = Math.round(screen.width * dpr), h = Math.round(screen.height * dpr);
+        const dims = [Math.min(w, h), Math.max(w, h)].map(v => Math.round(v / 8) * 8).join('x');
+        const raw = [os, dims, navigator.hardwareConcurrency || 0, touch ? 't' : 'n'].join('|');
+        const fnv = (str, seed) => { let x = seed >>> 0; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
+        return (fnv(raw, 2166136261) + fnv(raw + '#', 2166136261)).slice(0, 14).padEnd(8, '0');
+      } catch (e) { return ''; }
+    }
     function deviceId() {
       let id = lsGet('fiber_tools_did', '');
       if (!/^[\w-]{8,24}$/.test(id)) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, '').slice(0, 16); lsSet('fiber_tools_did', id); }
@@ -8550,7 +8564,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (!account || navigator.onLine === false) return;
       lastAccountRefresh = Date.now();
       try {
-        const d = await accountCall({ action: 'me', token: account.token, device: deviceLabel(), did: deviceId() });
+        const d = await accountCall({ action: 'me', token: account.token, device: deviceLabel(), did: deviceId(), dsig: deviceSig() });
         if (d.status === 'success' && d.user) {
           accountPending = Number(d.pendingCount || 0); fixesPending = Number(d.pendingFixes || 0);
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
@@ -8899,7 +8913,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         let actions = '';
         if (canManage(u)) {
           if (u.stato === 'in attesa' || u.stato === 'da verificare' || u.nuovaPassword) actions = `<button type="button" class="btn-xs ok" data-op="approva">Approva</button><button type="button" class="btn-xs danger" data-op="rifiuta" style="margin-left:0">Rifiuta</button>`;
-          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
+          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${Number(u.disp30 || 0) >= 2 ? `<button type="button" class="btn-xs" data-op="azzeraDisp">Azzera dispositivi</button>` : ''}${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
           else actions = `<button type="button" class="btn-xs ok" data-op="riattiva">Riattiva</button><button type="button" class="btn-xs danger" data-op="elimina">Elimina</button>`;
         }
         return `<div class="user-item ${u.stato === 'in attesa' || u.nuovaPassword ? 'pending' : ''}" data-email="${escapeHtml(u.email)}" style="--i:${Math.min(i, 10)}">
@@ -8920,7 +8934,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     async function manageUser(email, op, ruolo) {
       const u = usersCache.find(x => x.email === email); if (!u) return;
-      const confirmText = { esenta: `Dare dispositivi illimitati a ${u.nome}? Non verrà più bloccato automaticamente per i troppi dispositivi (gli altri controlli restano).`, togliEsenzione: `Togliere i dispositivi illimitati a ${u.nome}? Dal 4° dispositivo in 30 giorni verrà bloccato automaticamente.`, blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` }[op];
+      const confirmText = { azzeraDisp: `Azzerare i dispositivi di ${u.nome}? Il conteggio riparte da zero: utile se l’app li ha contati per errore (stesso telefono con browser diversi).`, esenta: `Dare dispositivi illimitati a ${u.nome}? Non verrà più bloccato automaticamente per i troppi dispositivi (gli altri controlli restano).`, togliEsenzione: `Togliere i dispositivi illimitati a ${u.nome}? Dal 4° dispositivo in 30 giorni verrà bloccato automaticamente.`, blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` }[op];
       let societa;
       if (op === 'societa') {
         const ok = await openModal({ title: `Società di ${u.nome}`, bodyHtml: `<div class="field-group"><label class="field-label" for="socEdit">Società</label>${socInputHtml('socEdit', u.societa || '')}</div>`, okText: 'Salva', cancelText: 'Annulla', onOpen: () => bindSocSelect('socEdit') });
@@ -8931,11 +8945,11 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (op === 'ruolo') {
         const ok = await confirmBox(ruolo === 'admin' ? 'Nomina amministratore' : 'Togli amministratore', ruolo === 'admin' ? `${u.nome} potrà eliminare ribattiture e PFS e approvare i tecnici.` : `${u.nome} tornerà tecnico: potrà salvare ma non eliminare.`, 'Conferma');
         if (!ok) { renderUsers(); return; }
-      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta'))) return;
+      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta' && op !== 'azzeraDisp'))) return;
       try {
         const d = await accountCall({ action: 'manageUser', token: account.token, email, op, ruolo, societa });
         if (d.status !== 'success') throw new Error(d.message);
-        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.` }[op];
+        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, azzeraDisp: `Dispositivi di ${u.nome} azzerati.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.` }[op];
         toast(msg, 'success');
         await loadUsers();
       } catch (e) { toast(e instanceof AuthError ? e.message : accountError(e), 'error', 4500); renderUsers(); }

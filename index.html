@@ -1705,6 +1705,22 @@
     .ont-i-f small { color: var(--muted); font-size: .72rem; }
     .ont-i-f span { display: flex; gap: 6px; }
     .ac-cert { margin: 4px 0 8px; }
+    .qz { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .qz-verdict { display: inline-block; margin: 0 auto 6px; padding: 6px 18px; border: 4px solid currentColor; border-radius: 12px; font-weight: 900; font-size: 1.7rem; letter-spacing: .08em; transform: rotate(-6deg); box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 4px currentColor; animation: qzStamp .45s cubic-bezier(.2,1.6,.4,1); }
+    .qz-verdict.ok { color: #16a34a; }
+    .qz-verdict.ko { color: #dc2626; }
+    @keyframes qzStamp { from { transform: rotate(-6deg) scale(2.2); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+    .qz-annul { color: #dc2626; font-weight: 800; margin: 6px 0; font-size: .88rem; }
+    .board-flag { margin-top: 4px; }
+    .board-flag summary { font-size: .74rem; font-weight: 800; color: #b45309; cursor: pointer; }
+    .board-flag small { display: block; font-size: .72rem; color: var(--muted); margin-top: 2px; }
+    .ac-certbox { padding: 12px 14px; margin: 4px 0 10px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, #7c3aed 45%, var(--border)); background: color-mix(in srgb, #7c3aed 6%, var(--card)); }
+    .ac-certbox b { display: block; }
+    .ac-certbox small { color: var(--muted); font-size: .78rem; font-weight: 600; line-height: 1.4; }
+    .ac-bar.dark { background: var(--card-2); margin: 8px 0 0; }
+    .ac-bar.dark i { background: linear-gradient(90deg, #7c3aed, #db2777); }
+    .board-cert { font-style: normal; font-size: .7rem; font-weight: 800; color: #7c3aed; background: color-mix(in srgb, #7c3aed 12%, var(--card)); padding: 1px 6px; border-radius: 99px; }
+    .sig-pad { display: block; width: 100%; border-radius: 14px; border: 1.5px solid var(--border); background: #fff; touch-action: none; cursor: crosshair; }
     .ac-boardbtn { margin: 0 0 8px; }
     .ac-hero.board { background: linear-gradient(135deg, #0f766e, #0891b2 60%, #4f46e5); }
     .ac-hero.board .qz-end-grid div { background: rgba(255,255,255,.16); }
@@ -4197,7 +4213,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'ec9d79bf';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '03ed1942';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -11358,7 +11374,9 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           return `<button type="button" class="ac-track" data-actrack="tecnica" style="--tc:${AC_TECH.c}">
             <div class="ac-track-h"><b>🔌 ${T(AC_TECH.name)}</b>${acPassed(d, 'tecnica') ? `<span class="ac-ok">✓ ${T('Imparato')}</span>` : `<span class="ac-prog">${done}/${TECH_MISSIONS.length}</span>`}</div>
             <small>${T(AC_TECH.sub)}</small></button>`; })()}
-        ${['fibercop', 'openfiber', 'enel', 'mista', 'tecnica'].some(k => acPassed(d, k)) ? `<button type="button" class="btn-action ac-cert" data-accert><svg><use href="#i-file"/></svg> ${T('Scarica il tuo attestato (PDF)')}</button>` : ''}
+        ${certDone(d) === CERT_TRACKS.length ? `<button type="button" class="btn-action ac-cert" data-accert><svg><use href="#i-grad"/></svg> ${T('Scarica il tuo attestato finale (PDF)')}</button>`
+          : `<div class="ac-certbox"><b>📜 ${T('Attestato finale')}</b><small>${Tf('Supera tutti e 5 gli esami finali per ricevere l’attestato con il timbro di Fiber Tools: {0} su 5.', certDone(d))}</small><div class="ac-bar dark"><i style="width:${certDone(d) / CERT_TRACKS.length * 100}%"></i></div></div>`}
+        ${account && account.ruolo === 'proprietario' ? `<button type="button" class="btn-secondary ac-boardbtn" data-acsig><svg><use href="#i-edit"/></svg> ${T('La tua firma per gli attestati')}</button>` : ''}
         ${isAdminRole() ? `<button type="button" class="btn-secondary ac-boardbtn" data-acboard><svg><use href="#i-user"/></svg> ${T('Classifica e risultati dei tecnici')}</button>` : ''}
         <button type="button" class="btn-xs ac-reset" data-acreset>${T('Azzera i miei progressi')}</button>`;
     }
@@ -11412,7 +11430,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         if (qs.some(x => x.q + '|' + x.ok === sig) && guard < 150) continue;
         qs.push(q);
       }
-      ac.run = { track: trackKey, mi: isMix ? -1 : mi, m, t, qs, i: 0, pts: 0, ok: 0, streak: 0, best: 0, wrong: [], at: Date.now(), answered: false, timer: 0 };
+      ac.run = { track: trackKey, mi: isMix ? -1 : mi, m, t, qs, i: 0, pts: 0, ok: 0, streak: 0, best: 0, wrong: [], at: Date.now(), answered: false, timer: 0,
+        exam: !!(isMix || m.exam), t0: Date.now(), uscite: 0, copie: 0, annullato: false, hiddenAt: 0 };
       ac.view = 'run'; acRunRender(); window.scrollTo({ top: 0 });
     }
     function acRunRender() {
@@ -11462,8 +11481,19 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('qzPts').textContent = r.pts;
       if (right) setTimeout(() => { if (ac.run === r && r.answered) { r.i++; acRunRender(); } }, 950);
     }
+    /** Controllo anti-imbroglio: uscire dalla pagina durante un esame. Prima volta avviso, seconda esame annullato. */
+    function acVisibility() {
+      const r = ac.run; if (!r || ac.view !== 'run') return;
+      if (document.hidden) { r.hiddenAt = Date.now(); return; }
+      if (!r.hiddenAt) return;
+      r.hiddenAt = 0; r.uscite++;
+      if (!r.exam) return;
+      if (r.uscite >= 2) { clearInterval(r.timer); r.annullato = true; acFinish(); return; }
+      toast(T('Hai lasciato la pagina durante l’esame. Se succede di nuovo l’esame viene annullato e risulti bocciato.'), 'error', 6000);
+      try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
+    }
     function acFinish() {
-      const r = ac.run, d = acLoad(), pct = Math.round(r.ok / r.qs.length * 100), st = acStars(pct);
+      const r = ac.run, d = acLoad(), pct = r.annullato ? 0 : Math.round(r.ok / r.qs.length * 100), st = acStars(pct);
       ac.run = null; ac.view = r.track === 'mista' ? 'home' : 'track'; ac.track = r.track === 'mista' ? null : r.track;
       d.m = d.m || {}; d.x = d.x || {};
       let newBest = false, passedNow = false;
@@ -11479,11 +11509,15 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       }
       acStore(d);
       // i punti e i risultati vanno al server: gli amministratori vedono la classifica
-      if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: !!(r.track === 'mista' || r.m.exam), xp: acXp(d), grado: acRank(acXp(d)).name }).catch(() => {});
+      if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: r.exam, xp: acXp(d), grado: acRank(acXp(d)).name,
+        uscite: r.uscite, copie: r.copie, annullato: r.annullato, n: r.qs.length, durata: Date.now() - r.t0 }).catch(() => {});
       const nMis = r.track === 'tecnica' ? TECH_MISSIONS.length : AC_MISSIONS.length;
       const next = r.mi >= 0 && r.mi < nMis - 1 && pct >= AC_UNLOCK;
       const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : r.track === 'tecnica' ? '🎓 ' + T('Hai superato l’esame su connettori, misure e sicurezza!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
+      const verdict = r.exam ? (pct >= AC_PASS ? 'ok' : 'ko') : '';
       $('ac_quiz').innerHTML = `<div class="qz-end${passedNow ? ' pass' : ''}" style="--tc:${r.t.c}">
+          ${verdict ? `<div class="qz-verdict ${verdict}">${verdict === 'ok' ? T('PROMOSSO') : T('BOCCIATO')}</div>` : ''}
+          ${r.annullato ? `<p class="qz-annul">⚠️ ${T('Esame annullato: hai lasciato la pagina durante l’esame.')}</p>` : ''}
           <div class="qz-end-stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>
           <h3>${escapeHtml(title)}</h3>
           <div class="qz-end-grid"><div><b>${pct}%</b><small>${T('risposte giuste')}</small></div><div><b>${r.pts}</b><small>${T('punti')}</small></div><div><b>${r.best}</b><small>${T('di fila')}</small></div></div>
@@ -11511,6 +11545,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (g('[data-acback]')) { ac.view = ac.track && ac.view !== 'track' ? 'track' : 'home'; if (ac.view === 'home') ac.track = null; acRender(); return; }
       if (g('[data-accert]')) { acCertificate(); return; }
       if (g('[data-acboard]')) { acBoard(); return; }
+      if (g('[data-acsig]')) { sigEditor(); return; }
       if ((b = g('[data-actab-go]'))) { acTab(b.dataset.actabGo); return; }
       if (g('[data-acreset]')) {
         const old = acLoad(); acStore({}); acRender();
@@ -11689,6 +11724,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     function initAcademy() {
       $('acTabs').addEventListener('click', e => { const b = e.target.closest('[data-actab]'); if (b) acTab(b.dataset.actab); });
       $('ac_quiz').addEventListener('click', acClick);
+      document.addEventListener('visibilitychange', acVisibility);
+      // niente copia del testo delle domande (per incollarlo altrove e cercare la risposta)
+      document.addEventListener('copy', e => { if (ac.run && ac.view === 'run') { e.preventDefault(); ac.run.copie++; toast(T('Durante il quiz non si può copiare il testo.'), 'info'); } });
+      $('ac_quiz').addEventListener('contextmenu', e => { if (ac.run && ac.view === 'run') e.preventDefault(); });
     }
 
     /* =====================================================================
@@ -11947,42 +11986,147 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
       return new Blob(parts, { type: 'application/pdf' });
     }
+    const CERT_TRACKS = ['fibercop', 'openfiber', 'enel', 'tecnica', 'mista'];
+    const certDone = d => CERT_TRACKS.filter(k => acPassed(d, k)).length;
+    const certLabel = k => k === 'tecnica' ? T('Connettori, misure e sicurezza') : k === 'mista' ? T('Sfida mista (tutti gli operatori)') : Tf('Codice colori {0}', AC_TRACKS.find(t => t.k === k).name);
+    const SIG_AR = 2.4;   // proporzioni del riquadro della firma
+
+    /** Disegna i tratti della firma (coordinate 0–1000) dentro un riquadro. */
+    function drawSig(g, strokes, x, y, w, h, color, lw) {
+      g.save(); g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+      strokes.forEach(st => {
+        g.beginPath();
+        st.forEach((pt, i) => { const px = x + pt[0] / 1000 * w, py = y + pt[1] / 1000 * h; if (i === 0) g.moveTo(px, py); else { const pr = st[i - 1], mx = (x + pr[0] / 1000 * w + px) / 2, my = (y + pr[1] / 1000 * h + py) / 2; g.quadraticCurveTo(x + pr[0] / 1000 * w, y + pr[1] / 1000 * h, mx, my); } });
+        g.stroke();
+      });
+      g.restore();
+    }
+    /** Timbro rotondo di Fiber Tools. */
+    function drawStamp(g, cx, cy, r, year) {
+      g.save(); g.translate(cx, cy); g.rotate(-0.21);
+      const ink = 'rgba(67, 56, 202, .86)';
+      g.strokeStyle = ink; g.fillStyle = ink;
+      g.lineWidth = 7; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r - 14, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, r * .56, 0, Math.PI * 2); g.stroke();
+      // testo lungo il bordo
+      const txt = 'FIBER TOOLS  ★  ' + T('FORMAZIONE TECNICA').toUpperCase() + '  ★  ';
+      g.font = `800 ${Math.round(r * .15)}px Inter, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const rr = r - 36, step = (Math.PI * 2) / txt.length;
+      for (let i = 0; i < txt.length; i++) { g.save(); g.rotate(-Math.PI / 2 + i * step); g.translate(rr, 0); g.rotate(Math.PI / 2); g.fillText(txt[i], 0, 0); g.restore(); }
+      // centro: fibre stilizzate, scritta e anno
+      g.lineWidth = 4; [-1, 0, 1].forEach(k => { g.beginPath(); g.moveTo(-r * .34, k * 11 - 18); g.bezierCurveTo(-r * .1, k * 11 - 40, r * .1, k * 11 + 4, r * .34, k * 11 - 18); g.stroke(); });
+      g.font = `900 ${Math.round(r * .17)}px Inter, Arial, sans-serif`; g.fillText(T('CERTIFICATO').toUpperCase(), 0, r * .14);
+      g.font = `800 ${Math.round(r * .13)}px Inter, Arial, sans-serif`; g.fillText('★ ' + year + ' ★', 0, r * .36);
+      g.restore();
+    }
+    /** Attestato finale: tutti gli esami superati, con risultato, timbro e firma del titolare. */
     async function acCertificate() {
-      const d = acLoad();
-      let nome = (account && account.nome) || '';
-      if (!nome) {
-        nome = await promptBox(T('Nome sull’attestato'), T('Scrivi nome e cognome come vuoi che compaiano.'), '');
-        if (!nome) return;
+      if (!canWrite()) { toast(T('Accedi con il tuo account per ricevere l’attestato.'), 'info', 3500); openAccount(); return; }
+      const t = toast(T('Preparo il tuo attestato…'), 'info', 20000);
+      let r;
+      try { r = await accountCall({ action: 'certIssue', token: account.token }); } catch (e) { t.remove(); toast(accountError(e), 'error'); return; }
+      t.remove();
+      if (r.status !== 'success') {
+        if (r.code === 'incomplete') {
+          await infoBox(T('Attestato non ancora disponibile'), `<p style="margin:0 0 8px">${T('Il server non ha ancora registrato questi esami fatti con il tuo account. Rifalli con l’account aperto (i progressi restano):')}</p><ul style="margin:0;padding-left:18px">${r.missing.map(k => `<li>${escapeHtml(certLabel(k))}</li>`).join('')}</ul>`);
+        } else toast(r.message || T('Attestato non disponibile.'), 'error');
+        return;
       }
-      const items = [...AC_TRACKS.map(t => [t.k, Tf('Codice colori {0}', t.name)]), ['tecnica', T('Connettori, misure e sicurezza')], ['mista', T('Sfida mista (tutti gli operatori)')]]
-        .filter(([k]) => acPassed(d, k)).map(([k, n]) => [n, (d.x[k] || {}).best || 0, (d.x[k] || {}).data || '']);
-      const xp = acXp(d), rk = acRank(xp);
-      const cw = 1754, ch = 1240, c = document.createElement('canvas'); c.width = cw; c.height = ch;
-      const g = c.getContext('2d');
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch);
-      const grd = g.createLinearGradient(0, 0, cw, 0); grd.addColorStop(0, '#4f46e5'); grd.addColorStop(.6, '#7c3aed'); grd.addColorStop(1, '#db2777');
-      g.fillStyle = grd; g.fillRect(0, 0, cw, 26); g.fillRect(0, ch - 26, cw, 26);
-      g.strokeStyle = '#c7d2fe'; g.lineWidth = 4; g.strokeRect(60, 70, cw - 120, ch - 140);
-      g.textAlign = 'center'; g.fillStyle = '#4f46e5'; g.font = '700 40px Inter, Arial, sans-serif';
-      g.fillText('FIBER TOOLS · ' + T('FORMAZIONE').toUpperCase(), cw / 2, 170);
-      g.fillStyle = '#0f172a'; g.font = '800 92px Inter, Arial, sans-serif'; g.fillText(T('Attestato'), cw / 2, 290);
-      g.fillStyle = '#475569'; g.font = '500 38px Inter, Arial, sans-serif'; g.fillText(T('si attesta che'), cw / 2, 370);
-      g.fillStyle = '#111827'; g.font = '800 76px Inter, Arial, sans-serif'; g.fillText(String(nome).toUpperCase().slice(0, 40), cw / 2, 470);
-      g.fillStyle = '#475569'; g.font = '500 36px Inter, Arial, sans-serif'; g.fillText(T('ha superato in Fiber Tools gli esami di:'), cw / 2, 550);
-      g.font = '700 40px Inter, Arial, sans-serif'; g.fillStyle = '#1e1b4b';
-      items.slice(0, 5).forEach(([n, p, dt], i) => g.fillText(`✓ ${n} — ${p}%${dt ? ' · ' + dt : ''}`, cw / 2, 630 + i * 62));
-      const y = 630 + Math.min(items.length, 5) * 62 + 40;
-      g.fillStyle = '#7c3aed'; g.font = '700 38px Inter, Arial, sans-serif'; g.fillText(`${T('Grado')}: ${T(rk.name)} · ${xp} ${T('punti')}`, cw / 2, y);
-      g.fillStyle = '#64748b'; g.font = '500 30px Inter, Arial, sans-serif';
-      g.fillText(`${T('Rilasciato il')} ${new Date().toLocaleDateString('it-IT')}${account && account.societa ? ' · ' + account.societa : ''}`, cw / 2, ch - 170);
-      g.font = 'italic 500 26px Inter, Arial, sans-serif'; g.fillText(T('Attestato interno di Fiber Tools: non è una certificazione ufficiale.'), cw / 2, ch - 120);
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+      const c = r.cert, firma = r.firma, titolare = r.titolare || 'Fiber Tools';
+      const cw = 1754, ch = 1240, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d');
+      // carta e cornice
+      g.fillStyle = '#fffdf7'; g.fillRect(0, 0, cw, ch);
+      const grd = g.createLinearGradient(0, 0, cw, ch); grd.addColorStop(0, '#4f46e5'); grd.addColorStop(.55, '#7c3aed'); grd.addColorStop(1, '#db2777');
+      g.strokeStyle = grd; g.lineWidth = 18; g.strokeRect(40, 40, cw - 80, ch - 80);
+      g.strokeStyle = '#c4b5fd'; g.lineWidth = 3; g.strokeRect(70, 70, cw - 140, ch - 140);
+      [[70, 70], [cw - 70, 70], [70, ch - 70], [cw - 70, ch - 70]].forEach(([x, y]) => { g.fillStyle = '#7c3aed'; g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); });
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillStyle = '#4f46e5'; g.font = '800 34px Inter, Arial, sans-serif'; g.fillText('FIBER TOOLS', cw / 2, 150);
+      g.fillStyle = '#0f172a'; g.font = '700 78px Georgia, "Times New Roman", serif'; g.fillText(T('Attestato di formazione'), cw / 2, 245);
+      g.fillStyle = '#7c3aed'; g.font = 'italic 700 50px Georgia, serif'; g.fillText(T('Complimenti!'), cw / 2, 325);
+      g.fillStyle = '#475569'; g.font = '500 32px Inter, Arial, sans-serif'; g.fillText(T('si attesta che'), cw / 2, 385);
+      g.fillStyle = '#111827'; g.font = '800 70px Inter, Arial, sans-serif'; g.fillText(String(c.nome).toUpperCase().slice(0, 36), cw / 2, 470);
+      g.fillStyle = '#334155'; g.font = '500 31px Inter, Arial, sans-serif';
+      g.fillText(T('ha completato con successo l’intero percorso di formazione tecnica Fiber Tools,'), cw / 2, 530);
+      g.fillText(T('superando tutti gli esami finali:'), cw / 2, 572);
+      // esami su due colonne
+      g.font = '600 30px Inter, Arial, sans-serif'; g.textAlign = 'left';
+      c.esami.forEach((e, i) => { const col = i < 3 ? 0 : 1, row = i < 3 ? i : i - 3, x = col ? 930 : 230, y = 640 + row * 50;
+        g.fillStyle = '#16a34a'; g.fillText('✓', x, y); g.fillStyle = '#1e1b4b'; g.fillText(`${certLabel(e.k)} — ${e.best}%`, x + 40, y); });
+      // risultato finale
+      g.textAlign = 'center';
+      g.fillStyle = '#475569'; g.font = 'italic 500 27px Georgia, serif';
+      g.fillText(T('Un ottimo traguardo: ora conosci i codici colore dei principali operatori e le regole per lavorare in sicurezza sulla fibra. Buon lavoro!'), cw / 2, 805, cw - 260);
+      const by = 885; g.fillStyle = 'rgba(124,58,237,.09)'; g.beginPath(); g.roundRect(330, by - 52, cw - 660, 78, 39); g.fill();
+      g.fillStyle = '#5b21b6'; g.font = '800 36px Inter, Arial, sans-serif';
+      g.fillText(`${T('Risultato finale')}: ${c.media}%  ·  ${T(c.grado || acRank(c.xp).name)}  ·  ${c.xp} ${T('punti')}`, cw / 2, by);
+      g.save(); g.translate(255, 370); g.rotate(-0.26); g.strokeStyle = 'rgba(22,163,74,.85)'; g.fillStyle = 'rgba(22,163,74,.85)'; g.lineWidth = 6;
+      g.beginPath(); g.roundRect(-130, -40, 260, 80, 14); g.stroke(); g.lineWidth = 2; g.beginPath(); g.roundRect(-121, -31, 242, 62, 10); g.stroke();
+      g.font = '900 44px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(T('PROMOSSO'), 0, 3); g.restore(); g.textBaseline = 'alphabetic';
+      // dati in basso a sinistra
+      g.textAlign = 'left'; g.fillStyle = '#334155'; g.font = '600 28px Inter, Arial, sans-serif';
+      g.fillText(`${T('Rilasciato il')} ${c.data}`, 150, 1000);
+      g.fillText(`${T('Codice attestato')}: ${c.codice}`, 150, 1042);
+      if (c.societa) g.fillText(`${T('Società')}: ${c.societa}`, 150, 1084);
+      g.fillStyle = '#94a3b8'; g.font = 'italic 500 21px Inter, Arial, sans-serif';
+      g.fillText(T('Attestato interno di Fiber Tools: non è una certificazione ufficiale.'), 150, 1132);
+      // timbro, firma e titolare in basso a destra
+      const sx = cw - 400, sy = 1010;
+      drawStamp(g, sx, sy, 118, new Date().getFullYear());
+      if (firma && firma.strokes && firma.strokes.length) drawSig(g, firma.strokes, sx - 210, sy - 95, 420, 420 / SIG_AR, '#0b1f5c', 6);
+      else { g.save(); g.fillStyle = '#0b1f5c'; g.font = 'italic 64px "Brush Script MT", "Segoe Script", cursive'; g.textAlign = 'center'; g.fillText(titolare, sx, sy - 20); g.restore(); }
+      g.textAlign = 'center'; g.strokeStyle = '#94a3b8'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 230, sy + 106); g.lineTo(sx + 230, sy + 106); g.stroke();
+      g.fillStyle = '#334155'; g.font = '600 25px Inter, Arial, sans-serif'; g.fillText(`${T('Il titolare')} — ${titolare}`, sx, sy + 140);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .93));
       const pdf = jpegToPdf(new Uint8Array(await blob.arrayBuffer()), cw, ch);
-      const name = `Attestato_FiberTools_${String(nome).replace(/[^\w]+/g, '_')}.pdf`;
+      const name = `Attestato_FiberTools_${String(c.nome).replace(/[^\w]+/g, '_')}.pdf`;
       const f = new File([pdf], name, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: T('Attestato') }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: T('Attestato di formazione') }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       downloadBlob(pdf, name);
       toast(T('Attestato salvato nel telefono (Download).'), 'success');
+    }
+    async function infoBox(title, html) { $('modalCancel').hidden = true; await openModal({ title, bodyHtml: html, okText: 'Ho capito' }); $('modalCancel').hidden = false; }
+
+    /** Il titolare disegna la sua firma per gli attestati. */
+    async function sigEditor() {
+      let strokes = [], cur = null, saved = false;
+      try { const r = await accountCall({ action: 'sigGet', token: account.token }); if (r.status === 'success' && r.firma) strokes = r.firma.strokes || []; } catch (e) {}
+      const p = openModal({ title: T('La tua firma per gli attestati'), okText: 'Salva',
+        bodyHtml: `<p class="small" style="margin:0 0 8px">${T('Firma con il dito nel riquadro. Comparirà sopra il timbro di Fiber Tools negli attestati di chi completa il corso.')}</p>
+          <canvas id="sigPad" class="sig-pad"></canvas>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><button type="button" class="btn-xs" id="sigClear"><svg><use href="#i-trash"/></svg> ${T('Cancella')}</button><button type="button" class="btn-xs" id="sigUndo"><svg><use href="#i-back"/></svg> ${T('Annulla tratto')}</button></div>
+          <p class="small" style="margin:8px 0 0;color:var(--muted)">${T('La firma resta su Google Drive del titolare e viene usata solo per gli attestati.')}</p>
+          <div id="sigMsg" class="form-msg" hidden></div>`,
+        onOpen: () => {
+          const cv = $('sigPad'), dpr = window.devicePixelRatio || 1;
+          const W = cv.clientWidth, H = Math.round(W / SIG_AR); cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+          const g = cv.getContext('2d'); g.scale(dpr, dpr);
+          const redraw = () => { g.clearRect(0, 0, W, H); g.strokeStyle = '#cbd5e1'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(16, H * .78); g.lineTo(W - 16, H * .78); g.stroke(); g.setLineDash([]); drawSig(g, strokes.concat(cur ? [cur] : []), 0, 0, W, H, '#0b1f5c', 3.2); };
+          const pt = e => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / W * 1000), Math.round((e.clientY - b.top) / H * 1000)]; };
+          cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cur = [pt(e)]; e.preventDefault(); });
+          cv.addEventListener('pointermove', e => { if (!cur) return; const q = pt(e), l = cur[cur.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 6) { cur.push(q); redraw(); } e.preventDefault(); });
+          const end = () => { if (cur && cur.length > 1) strokes.push(cur); cur = null; redraw(); };
+          cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+          $('sigClear').addEventListener('click', () => { strokes = []; redraw(); });
+          $('sigUndo').addEventListener('click', () => { strokes.pop(); redraw(); });
+          redraw();
+        } });
+      const ok = $('modalOk');
+      const h = async ev => {
+        ev.stopImmediatePropagation(); ok.disabled = true;
+        try {
+          if (!strokes.length) throw new Error(T('Disegna la firma prima di salvarla.'));
+          const r = await accountCall({ action: 'sigSet', token: account.token, strokes });
+          if (r.status !== 'success') throw new Error(r.message);
+          saved = true; closeModal(true);
+        } catch (e) { $('sigMsg').className = 'form-msg err'; $('sigMsg').hidden = false; $('sigMsg').textContent = accountError(e); }
+        finally { ok.disabled = false; }
+      };
+      ok.addEventListener('click', h, true);
+      await p; ok.removeEventListener('click', h, true); ok.disabled = false;
+      if (saved) toast(T('Firma salvata: comparirà sugli attestati.'), 'success');
     }
 
     /* ---------- classifica per gli amministratori ---------- */
@@ -12009,7 +12153,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         ${socs.length ? `<select class="custom-select" id="boardSoc" style="margin-bottom:10px"><option value="">${T('Tutte le società')}</option>${socs.map(x => `<option${x === soc ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select>` : ''}
         <div class="board-list">${list.length ? list.map((x, i) => `<div class="board-i">
             <span class="board-pos${i < 3 ? ' top' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-            <span class="board-t"><b>${escapeHtml(x.nome)}</b><small>${escapeHtml([x.societa, T(x.grado || ''), x.ultimo && Tf('ultimo quiz {0}', x.ultimo.slice(0, 10))].filter(Boolean).join(' · '))}</small>
+            <span class="board-t"><b>${escapeHtml(x.nome)}${x.cert ? ` <i class="board-cert" title="${escapeHtml(x.cert.data || '')}">📜 ${escapeHtml(x.cert.codice)}</i>` : ''}</b><small>${escapeHtml([x.societa, T(x.grado || ''), x.ultimo && Tf('ultimo quiz {0}', x.ultimo.slice(0, 10))].filter(Boolean).join(' · '))}</small>
+              ${x.flag && x.flag.length ? `<details class="board-flag"><summary>⚠️ ${Tf('{0} segnalazioni durante i quiz', x.flag.length)}</summary>${x.flag.slice().reverse().map(f => `<small>${escapeHtml((f.data || '').slice(0, 16))} · ${escapeHtml(T(lab[f.track] || f.track))} · ${escapeHtml(f.motivo)}</small>`).join('')}</details>` : ''}
               <span class="board-tr">${Object.entries(x.tracks).map(([k, t]) => `<i class="${t.ok ? 'ok' : ''}">${t.ok ? '✓' : ''} ${escapeHtml(T(lab[k] || k))}${t.ok ? '' : ' ' + t.best + '%'}</i>`).join('')}</span></span>
             <span class="board-xp"><b>${x.xp}</b><small>${T('punti')}</small></span></div>`).join('') : `<p class="ps-none">${T('Ancora nessun tecnico ha fatto il quiz.')}</p>`}</div>
         <small class="ac-note">${T('Contano solo i quiz fatti con l’account aperto. I punti sono il totale migliore di ogni esercizio.')}</small>`;
@@ -12179,9 +12324,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20d';
+    const NEWS_ID = '2026-12-20e';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#16a34a', i: 'i-grad', t: 'Attestato finale con timbro e firma', d: 'Chi supera tutti e 5 gli esami della Formazione riceve l’attestato finale in PDF, con il risultato, il timbro di Fiber Tools e la firma del titolare. Alla fine di ogni esame compare PROMOSSO o BOCCIATO. Durante gli esami non si può uscire dalla pagina: la prima volta arriva un avviso, la seconda l’esame viene annullato.' },
       { c: '#0891b2', i: 'i-grad', t: 'Formazione completa e I miei dati', d: 'In Formazione c’è il nuovo percorso “Connettori, misure e sicurezza” con esame finale, e quando superi un esame puoi scaricare il tuo attestato in PDF. I risultati e i punti li vede il tuo responsabile nella classifica. Nel menu del tuo account trovi “I miei dati”: scarichi tutto quello che l’app conserva su di te, scegli se condividere la località approssimativa e puoi cancellare il tuo account.' },
       { c: '#0d9488', i: 'i-book', t: 'Guide installazione e Seriali ONT', d: 'Nuova voce 13 “Guide installazione”: la prima è l’ONT Nokia G-010G-D di Open Fiber, con IP, subnet mask e indirizzo da copiare, i passi da spuntare mentre lavori e le credenziali di accesso (solo per gli account approvati). Nuova voce 14 “Seriali ONT”: scansioni S/N e MAC dall’etichetta, aggiungi cliente e PFS e li ritrovi, copi o invii quando servono. Restano solo sul tuo telefono.' },
       { c: '#7c3aed', i: 'i-grad', t: 'Formazione per i nuovi tecnici', d: 'Nuova voce 12 “Formazione”. Nel Quiz impari i colori delle fibre di FiberCop, Open Fiber ed Enel con 4 esercizi a punti e un esame finale: superato con il 90% il colore è imparato, e con la Sfida mista prendi il diploma. Nel Glossario trovi le parole della fibra spiegate in breve, anche senza campo. In Documenti il tuo responsabile carica procedure e schede tecniche, che restano sul telefono.' },

@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 29;
+const SCRIPT_VERSION = 30;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -989,10 +989,58 @@ function quizBoard_(b) {
     if (!q) return;
     const tracks = {};
     QUIZ_TRACKS.forEach(k => { if (q[k]) tracks[k] = { best: q[k].best || 0, ok: !!q[k].ok, data: q[k].data || '' }; });
-    out.push({ nome: String(u.row[U.NOME] || email), email, societa: String(u.row[U.SOC] || ''), ruolo: ruolo_(u.row), xp: Number(q._xp) || 0, grado: q._grado || '', ultimo: q._ultimo || '', partite: Number(q._partite) || 0, tracks });
+    out.push({ nome: String(u.row[U.NOME] || email), email, societa: String(u.row[U.SOC] || ''), ruolo: ruolo_(u.row), cert: q._cert || null, flag: Array.isArray(q._flag) ? q._flag : [], xp: Number(q._xp) || 0, grado: q._grado || '', ultimo: q._ultimo || '', partite: Number(q._partite) || 0, tracks });
   });
   out.sort((x, y) => y.xp - x.xp || Object.values(y.tracks).filter(t => t.ok).length - Object.values(x.tracks).filter(t => t.ok).length);
   return { status: 'success', board: out, iscritti: a.users.rows.filter(u => stato_(u.row) === 'attivo').length };
+}
+
+/* ------------------------------------------------------------------ attestato finale e firma del titolare */
+const CERT_TRACKS = ['fibercop', 'openfiber', 'enel', 'tecnica', 'mista'];
+function sigFile_() {
+  const p = props_(), id = p.getProperty('SIG_FILE_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  return null;
+}
+function sigRead_() { const f = sigFile_(); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString()); } catch (e) { return null; } }
+/** Firma del titolare, disegnata nell'app: tratti con coordinate 0–1000. */
+function sigSet_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  if (ruolo_(a.user.row) !== 'proprietario') return err_('forbidden', 'Solo il titolare può firmare gli attestati.');
+  const strokes = (Array.isArray(b.strokes) ? b.strokes : []).slice(0, 60).map(st => (Array.isArray(st) ? st : []).slice(0, 400)
+    .map(pt => [Math.max(0, Math.min(1000, Math.round(Number(pt[0]) || 0))), Math.max(0, Math.min(1000, Math.round(Number(pt[1]) || 0)))])).filter(st => st.length > 1);
+  if (!strokes.length) return err_('input', 'Disegna la firma prima di salvarla.');
+  const data = { strokes, nome: String(a.user.row[U.NOME] || ''), data: nowIt_() };
+  const f = sigFile_();
+  if (f) f.setContent(JSON.stringify(data));
+  else props_().setProperty('SIG_FILE_ID', docFolder_().createFile('firma-attestati.json', JSON.stringify(data), 'application/json').getId());
+  log_('Firma degli attestati aggiornata', 'FORMAZIONE', '', a.user.row[U.NOME], '');
+  return { status: 'success' };
+}
+function sigGet_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  return { status: 'success', firma: sigRead_() };
+}
+/** Rilascia l'attestato finale solo se il server ha registrato tutti gli esami superati. */
+function certIssue_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const row = a.user.row, email = normEmail_(row[U.EMAIL]), p = props_();
+  let q = {}; try { q = JSON.parse(p.getProperty('quiz_' + email) || '{}'); } catch (e) {}
+  const missing = CERT_TRACKS.filter(k => !(q[k] && q[k].ok));
+  if (missing.length) return { status: 'error', code: 'incomplete', missing, message: 'Per l’attestato servono tutti gli esami superati con l’account aperto.' };
+  const media = Math.round(CERT_TRACKS.reduce((t, k) => t + (q[k].best || 0), 0) / CERT_TRACKS.length);
+  if (!q._cert) {
+    q._cert = { codice: 'FT-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(), data: nowIt_().slice(0, 10) };
+    p.setProperty('quiz_' + email, JSON.stringify(q));
+    log_('Attestato rilasciato', 'FORMAZIONE', q._cert.codice, row[U.NOME], media + '%');
+  }
+  const owner = a.users.rows.find(u => ruolo_(u.row) === 'proprietario');
+  return { status: 'success', cert: { codice: q._cert.codice, data: q._cert.data, nome: String(row[U.NOME] || ''), societa: String(row[U.SOC] || ''), media, xp: Number(q._xp) || 0, grado: q._grado || '',
+    esami: CERT_TRACKS.map(k => ({ k, best: q[k].best || 0, data: q[k].data || '' })) },
+    firma: sigRead_(), titolare: owner ? String(owner.row[U.NOME] || '') : '' };
 }
 
 /* ------------------------------------------------------------------ località di connessione */
@@ -1158,7 +1206,22 @@ function quizSave_(b) {
   let q = {}; try { q = JSON.parse(p.getProperty(key) || '{}'); } catch (e) {}
   const prev = q[track] || {};
   const exam = b.exam !== false;
-  const passed = exam && pct >= 90;
+  // controlli contro chi bara: pagina lasciata durante l'esame, testo copiato, esame finito troppo in fretta
+  const uscite = Math.max(0, Math.min(99, Math.round(Number(b.uscite) || 0))), copie = Math.max(0, Math.min(99, Math.round(Number(b.copie) || 0)));
+  const nDom = Math.max(1, Math.min(50, Math.round(Number(b.n) || 10))), durata = Math.max(0, Number(b.durata) || 0);
+  const motivi = [];
+  if (b.annullato) motivi.push('esame annullato: pagina lasciata ' + uscite + ' volte');
+  else if (uscite) motivi.push('pagina lasciata ' + uscite + (uscite === 1 ? ' volta' : ' volte'));
+  if (copie) motivi.push('testo copiato ' + copie + (copie === 1 ? ' volta' : ' volte'));
+  const troppoVeloce = exam && b.durata != null && durata < nDom * 1200;
+  if (troppoVeloce) motivi.push('finito in ' + Math.round(durata / 1000) + ' s per ' + nDom + ' domande');
+  if (motivi.length) {
+    const f = Array.isArray(q._flag) ? q._flag : [];
+    f.push({ track, data: nowIt_(), motivo: motivi.join(' · '), pct });
+    q._flag = f.slice(-10);
+    if (exam) log_('Formazione: comportamento sospetto', 'FORMAZIONE', track, a.user.row[U.NOME], motivi.join(' · '));
+  }
+  const passed = exam && pct >= 90 && !b.annullato && !troppoVeloce;
   // riepilogo generale (punti totali e grado) per la classifica degli amministratori
   q._xp = Math.max(Number(q._xp) || 0, Math.max(0, Math.min(100000, Math.round(Number(b.xp) || 0))));
   q._grado = String(b.grado || q._grado || '').slice(0, 40);
@@ -1920,6 +1983,9 @@ function doPost(e) {
     if (action === 'guideSecrets') return json_(guideSecrets_(b));
     if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
     if (action === 'quizBoard') return json_(quizBoard_(b));
+    if (action === 'sigSet') return json_(sigSet_(b));
+    if (action === 'sigGet') return json_(sigGet_(b));
+    if (action === 'certIssue') return json_(certIssue_(b));
     if (action === 'geo') return json_(geo_(b));
     if (action === 'geoStats') return json_(geoStats_(b));
     if (action === 'myData') return json_(myData_(b));

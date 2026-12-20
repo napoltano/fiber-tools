@@ -353,6 +353,9 @@
     }
 
     .row-fields { display: flex; gap: 10px; }
+    .sj-cab .row-fields { flex-wrap: wrap; }
+    .sj-cab .row-fields > .field-group { flex: 1 1 110px; min-width: 0; }
+    .sj-cab .row-fields:has(> :nth-child(3)) > :first-child { flex: 1 1 100% !important; }
     .row-fields .field-group { flex: 1; min-width: 0; }
 
     .field-group { display: flex; flex-direction: column; gap: 6px; }
@@ -2467,7 +2470,7 @@
         </div>
         <button class="btn-secondary sj-reset" type="button" id="sjResetBtn"><svg><use href="#i-trash"/></svg> Nuovo schema</button>
       </div>
-      <p class="sj-note">Tubetti da 12 fibre fino ai cavi da 72, da 24 dai cavi da 96 in su; i cavi da 288 e 432 hanno tubetti da 36 (fibre 13–24 tacchettate, 25–36 doppio tacchettate). Strumento di supporto: verifica sempre lo schema con le specifiche del gestore di rete.</p>
+      <p class="sj-note">In automatico: tubetti da 12 fibre fino ai cavi da 72, da 24 dai cavi da 96 in su, da 36 nei cavi da 288 e 432. Se il tuo cavo è diverso scegli “Fibre per tubetto”. Nel tubetto le fibre 1–12 sono lisce, 13–24 tacchettate e 25–36 doppio tacchettate, con gli stessi colori. Strumento di supporto: verifica sempre lo schema con le specifiche del gestore di rete.</p>
       </div>
     </section>
 
@@ -4213,7 +4216,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '03ed1942';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '36cfd559';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -10765,11 +10768,13 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const RING_TXT = ['', 'tacchettato', 'doppio tacchettato'];
 
     /** Fibre per tubetto: 12 fino ai cavi da 72, 24 dai 96 in su; i cavi da 288 e 432 hanno tubetti da 36 (8 e 12 tubetti). */
-    function sjTubeSize(cap) { if (cap === 288 || cap === 432) return 36; return cap <= 72 ? 12 : 24; }
+    const SJ_TUBES = [12, 24, 36];
+    /** Fibre per tubetto: quella scelta sul cavo, altrimenti la regola automatica per capacità. */
+    function sjTubeSize(cap, ts) { if (SJ_TUBES.includes(+ts)) return +ts; if (cap === 288 || cap === 432) return 36; return cap <= 72 ? 12 : 24; }
 
     /** Fibra n di un cavo: tubetto e colore; nel tubetto le fibre 13–24 sono tacchettate e le 25–36 doppio tacchettate. Nelle tacchettate il nero diventa trasparente. */
-    function sjFiber(net, cap, n) {
-      const ts = sjTubeSize(cap, net);
+    function sjFiber(net, cap, n, tsel) {
+      const ts = sjTubeSize(cap, tsel);
       const tube = Math.ceil(n / ts), pos = ((n - 1) % ts) + 1;
       const ring = Math.floor((pos - 1) / 12);
       let color = SJ_NETS[net].seq[(pos - 1) % 12];
@@ -10797,10 +10802,11 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (!SJ_NETS[s.net]) s.net = 'fibercop';
       // il cavo da 396 non esiste più: gli schemi salvati passano al 432 invece di perdere il cavo
       [...(s.ins || []), ...(s.outs || [])].forEach(c => { if (c && +c.cap === 396) c.cap = 432; });
-      s.ins = s.ins.filter(c => c && SJ_CAPS.includes(+c.cap)).map(c => ({ name: String(c.name || ''), cap: +c.cap }));
+      const tsOk = v => SJ_TUBES.includes(+v) ? +v : 0;
+      s.ins = s.ins.filter(c => c && SJ_CAPS.includes(+c.cap)).map(c => ({ name: String(c.name || ''), cap: +c.cap, ts: tsOk(c.ts) }));
       if (!s.ins.length) s.ins = sjDefault().ins;
       s.outs = (s.outs || []).filter(Boolean).map(o => ({ name: String(o.name || ''), src: Math.min(Math.max(0, +o.src || 0), s.ins.length - 1),
-        a: +o.a || 0, cap: SJ_CAPS.includes(+o.cap) ? +o.cap : 12, b: +o.b || 0, k: +o.k || 0 }));
+        a: +o.a || 0, cap: SJ_CAPS.includes(+o.cap) ? +o.cap : 12, ts: tsOk(o.ts), b: +o.b || 0, k: +o.k || 0 }));
       s.act = Math.min(Math.max(0, +s.act || 0), Math.max(0, s.outs.length - 1));
       s.pfs = String(s.pfs || '');
       return s;
@@ -10812,29 +10818,34 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const sjColor = i => SJ_PAL[i % SJ_PAL.length];
     const sjCapOpts = v => SJ_CAPS.map(c => `<option value="${c}"${c === v ? ' selected' : ''}>${c} fibre</option>`).join('');
     const sjSrcOpts = v => sj.ins.map((c, j) => `<option value="${j}"${j === v ? ' selected' : ''}>${escapeHtml(sjInName(j))}</option>`).join('');
-    function sjTubesTxt(cap) { const ts = sjTubeSize(cap), nt = Math.ceil(cap / ts); return `${nt} ${nt === 1 ? 'tubetto' : 'tubetti'} da ${ts}`; }
+    function sjTubesTxt(cap, tsel) { const ts = sjTubeSize(cap, tsel), nt = Math.ceil(cap / ts); return `${nt} ${nt === 1 ? 'tubetto' : 'tubetti'} da ${ts}`; }
+    const sjTsOpts = (cap, v) => `<option value="0"${!v ? ' selected' : ''}>Automatico (${sjTubeSize(cap)})</option>` + SJ_TUBES.map(t => `<option value="${t}"${t === v ? ' selected' : ''}>${t} fibre</option>`).join('');
 
     function sjForms() {
       $('sjIns').innerHTML = sj.ins.map((c, i) => `
         <div class="sj-cab" data-k="ins" data-i="${i}">
-          <div class="sj-cab-head"><span class="sj-tag minus">N− ${i + 1}</span><span class="sj-cab-meta">${sjTubesTxt(c.cap)}</span>
+          <div class="sj-cab-head"><span class="sj-tag minus">N− ${i + 1}</span><span class="sj-cab-meta">${sjTubesTxt(c.cap, c.ts)}</span>
             ${sj.ins.length > 1 ? `<button type="button" class="sj-del" data-del="ins" data-i="${i}" aria-label="Rimuovi cavo N− ${i + 1}"><svg><use href="#i-trash"/></svg></button>` : ''}</div>
           <div class="row-fields">
             <div class="field-group" style="flex:1.6"><label class="field-label" for="sjInN${i}">Nome cavo</label>
               <input type="text" id="sjInN${i}" class="custom-input" data-f="name" value="${escapeHtml(c.name)}" placeholder="es. Primario da POP"></div>
             <div class="field-group"><label class="field-label" for="sjInC${i}">Capacità</label>
               <select id="sjInC${i}" class="custom-select" data-f="cap">${sjCapOpts(c.cap)}</select></div>
+            <div class="field-group"><label class="field-label" for="sjInT${i}">Fibre per tubetto</label>
+              <select id="sjInT${i}" class="custom-select" data-f="ts">${sjTsOpts(c.cap, c.ts)}</select></div>
           </div>
         </div>`).join('');
       $('sjOuts').innerHTML = sj.outs.length ? sj.outs.map((o, i) => `
         <div class="sj-cab out${i === sj.act ? ' act' : ''}" data-k="outs" data-i="${i}" style="--cc:${sjColor(i)}">
-          <div class="sj-cab-head"><span class="sj-dotc"></span><span class="sj-tag plus">N+ ${i + 1}</span><span class="sj-cab-meta">${sjTubesTxt(o.cap)}</span>
+          <div class="sj-cab-head"><span class="sj-dotc"></span><span class="sj-tag plus">N+ ${i + 1}</span><span class="sj-cab-meta">${sjTubesTxt(o.cap, o.ts)}</span>
             <button type="button" class="sj-del" data-del="outs" data-i="${i}" aria-label="Rimuovi cavo N+ ${i + 1}"><svg><use href="#i-trash"/></svg></button></div>
           <div class="row-fields">
             <div class="field-group" style="flex:1.6"><label class="field-label" for="sjOutN${i}">Nome cavo</label>
               <input type="text" id="sjOutN${i}" class="custom-input" data-f="name" value="${escapeHtml(o.name)}" placeholder="es. PTE Via Roma 12"></div>
             <div class="field-group"><label class="field-label" for="sjOutC${i}">Capacità</label>
               <select id="sjOutC${i}" class="custom-select" data-f="cap">${sjCapOpts(o.cap)}</select></div>
+            <div class="field-group"><label class="field-label" for="sjOutT${i}">Fibre per tubetto</label>
+              <select id="sjOutT${i}" class="custom-select" data-f="ts">${sjTsOpts(o.cap, o.ts)}</select></div>
           </div>
           <div class="row-fields">
             <div class="field-group" style="flex:1.6"><label class="field-label" for="sjOutS${i}">Parte dal cavo N−</label>
@@ -10865,7 +10876,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         for (let j = 0; j < o.k; j++) {
           const n = o.a + j, m = o.b + j;
           if (n <= I.cap) own[o.src][n].push(i);
-          if (n <= I.cap && m <= o.cap) rows.push([sjFiber(sj.net, I.cap, n), sjFiber(sj.net, o.cap, m)]);
+          if (n <= I.cap && m <= o.cap) rows.push([sjFiber(sj.net, I.cap, n, I.ts), sjFiber(sj.net, o.cap, m, o.ts)]);
         }
         if (rows.length) cables.push({ i, o, src: o.src, rows });
       });
@@ -10878,12 +10889,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     function sjMapsHtml(own) {
       return sj.ins.map((I, s) => {
-        const ts = sjTubeSize(I.cap), used = own[s].filter((o, n) => n && o.length).length;
+        const ts = sjTubeSize(I.cap, I.ts), used = own[s].filter((o, n) => n && o.length).length;
         let h = '';
         for (let tb = 1; tb <= Math.ceil(I.cap / ts); tb++) {
           h += `<div class="sj-tube"><span class="sj-tube-n">T${tb}</span><div class="sj-fibs">`;
           for (let n = (tb - 1) * ts + 1; n <= Math.min(tb * ts, I.cap); n++) {
-            const f = sjFiber(sj.net, I.cap, n), o = own[s][n];
+            const f = sjFiber(sj.net, I.cap, n, I.ts), o = own[s][n];
             const who = o.length ? o.map(sjOutName).join(' + ') : 'libera';
             const bg = o.length ? sjColor(o[0]) : (f.color === 'TRASPARENTE' ? '#f8fafc' : HEX[f.color]);
             h += `<button type="button" class="sj-fb${o.length ? ' used' : ''}${o.length > 1 ? ' clash' : ''}${f.ring && !o.length ? ' ring' + (f.ring > 1 ? ' ring2' : '') : ''}" data-s="${s}" data-n="${n}" style="--fc:${bg}" title="Fibra ${n} · ${escapeHtml(f.name)} · ${escapeHtml(who)}" aria-label="Fibra ${n}, ${escapeHtml(f.name)}, ${escapeHtml(who)}"><span>${n}</span></button>`;
@@ -11077,9 +11088,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (f === 'name') {
         item.name = el.value;
         if (k === 'ins') document.querySelectorAll('#sjOuts select[data-f="src"]').forEach(sel => { if (sel.options[i]) sel.options[i].textContent = sjInName(i); });
-      } else if (f === 'cap' || f === 'src') {
+      } else if (f === 'cap' || f === 'src' || f === 'ts') {
         item[f] = +el.value;
-        if (f === 'cap') box.querySelector('.sj-cab-meta').textContent = sjTubesTxt(item.cap);
+        if (f === 'cap' || f === 'ts') {
+          box.querySelector('.sj-cab-meta').textContent = sjTubesTxt(item.cap, item.ts);
+          const tsel = box.querySelector('select[data-f="ts"]'); if (tsel && f === 'cap') tsel.options[0].textContent = `Automatico (${sjTubeSize(item.cap)})`;
+        }
       } else item[f] = el.value === '' ? 0 : Math.trunc(+el.value);
       if (k === 'outs') sjSetAct(i);
       sjDraw();
@@ -11837,8 +11851,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         ${g.secret ? `<div class="gd-sec">
           <div class="gd-sec-h"><svg><use href="#i-lock"/></svg><b>${T('Credenziali di accesso')}</b>${guideSec && guideSec.canEdit ? `<button type="button" class="btn-xs" data-gsecedit>${T('Modifica')}</button>` : ''}</div>
           ${!canRead() ? `<p class="gd-sec-p">${T('Le credenziali si vedono solo con un account approvato.')}</p><button type="button" class="btn-action" data-open-account><svg><use href="#i-user"/></svg> ${T('Accedi o registrati')}</button>`
-            : sec ? `<div class="gd-f"><span>${T('Utente')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.user)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.user)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>
-              <div class="gd-f"><span>${T('Password')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.pass)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
+            : sec ? `<div class="gd-f"><span>${T('Utente')}</span><b data-noi18n data-gval="${escapeHtml(sec.user)}">${escapeHtml(sec.user)}</b><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.user)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>
+              <div class="gd-f"><span>${T('Password')}</span><b data-noi18n data-gval="${escapeHtml(sec.pass)}">${escapeHtml(sec.pass)}</b><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
             : `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Non ancora inserite: tocca “Modifica” e scrivile tu. Restano sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per averle anche offline.') : T('Non ancora inserite da un amministratore.')}</p>`}
           <p class="gd-warn">⚠️ ${T(g.secretNote || 'Credenziali riservate: non comunicarle all’esterno né al cliente finale.')}</p></div>` : ''}
         ${M.how ? `<details class="gd-win" open><summary>${T(M.how[0])}</summary><ol>${M.how[1].map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>` : ''}
@@ -12324,9 +12338,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20e';
+    const NEWS_ID = '2026-12-20f';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#ea580c', i: 'i-table', t: 'Schema giunzione: fibre per tubetto', d: 'Ogni cavo dello schema di giunzione ha la nuova scelta “Fibre per tubetto” (12, 24 o 36). Nei tubetti da 36 i colori si ripetono: 1–12 lisce, 13–24 tacchettate, 25–36 doppio tacchettate. In automatico resta la regola di prima.' },
       { c: '#16a34a', i: 'i-grad', t: 'Attestato finale con timbro e firma', d: 'Chi supera tutti e 5 gli esami della Formazione riceve l’attestato finale in PDF, con il risultato, il timbro di Fiber Tools e la firma del titolare. Alla fine di ogni esame compare PROMOSSO o BOCCIATO. Durante gli esami non si può uscire dalla pagina: la prima volta arriva un avviso, la seconda l’esame viene annullato.' },
       { c: '#0891b2', i: 'i-grad', t: 'Formazione completa e I miei dati', d: 'In Formazione c’è il nuovo percorso “Connettori, misure e sicurezza” con esame finale, e quando superi un esame puoi scaricare il tuo attestato in PDF. I risultati e i punti li vede il tuo responsabile nella classifica. Nel menu del tuo account trovi “I miei dati”: scarichi tutto quello che l’app conserva su di te, scegli se condividere la località approssimativa e puoi cancellare il tuo account.' },
       { c: '#0d9488', i: 'i-book', t: 'Guide installazione e Seriali ONT', d: 'Nuova voce 13 “Guide installazione”: la prima è l’ONT Nokia G-010G-D di Open Fiber, con IP, subnet mask e indirizzo da copiare, i passi da spuntare mentre lavori e le credenziali di accesso (solo per gli account approvati). Nuova voce 14 “Seriali ONT”: scansioni S/N e MAC dall’etichetta, aggiungi cliente e PFS e li ritrovi, copi o invii quando servono. Restano solo sul tuo telefono.' },

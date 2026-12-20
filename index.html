@@ -12099,7 +12099,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       const sx = cw - 400, sy = 1010;
       drawStamp(g, sx, sy, 118, new Date().getFullYear());
       if (firma && firma.strokes && firma.strokes.length) drawSig(g, firma.strokes, sx - 210, sy - 95, 420, 420 / SIG_AR, '#0b1f5c', 6);
-      else { g.save(); g.fillStyle = '#0b1f5c'; g.font = 'italic 64px "Brush Script MT", "Segoe Script", cursive'; g.textAlign = 'center'; g.fillText(titolare, sx, sy - 20); g.restore(); }
+      else { g.save(); g.fillStyle = '#0b1f5c'; let fs = 64; g.textAlign = 'center'; do { g.font = `italic ${fs}px "Brush Script MT", "Segoe Script", cursive`; fs -= 2; } while (fs > 28 && g.measureText(titolare).width > 520); g.fillText(titolare, sx, sy - 20); g.restore(); }
       g.textAlign = 'center'; g.strokeStyle = '#94a3b8'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 230, sy + 106); g.lineTo(sx + 230, sy + 106); g.stroke();
       g.fillStyle = '#334155'; g.font = '600 25px Inter, Arial, sans-serif'; g.fillText(`${T('Il titolare')} — ${titolare}`, sx, sy + 140);
       const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .93));

@@ -606,6 +606,13 @@
       background-color: #ffffff; border: 1px solid rgba(0, 0, 0, 0.4); border-radius: 2px;
     }
     .bg-bianco.has-stripe::after, .bg-giallo.has-stripe::after { background-color: #000000; }
+    /* doppia riga (fibre 25–36 dei tubetti da 36): due righe nello stesso ::after (il ::before serve all'animazione del risultato) */
+    .has-stripe2::after {
+      height: 46%; min-height: 9px; border: 0; border-radius: 0;
+      background: linear-gradient(#fff 0 34%, transparent 34% 66%, #fff 66% 100%) !important;
+      filter: drop-shadow(0 0 0.6px rgba(0,0,0,.7)) drop-shadow(0 0 0.6px rgba(0,0,0,.7));
+    }
+    .bg-bianco.has-stripe2::after, .bg-giallo.has-stripe2::after { background: linear-gradient(#000 0 34%, transparent 34% 66%, #000 66% 100%) !important; }
 
     .color-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .color-name { font-size: 0.88rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -2667,6 +2674,7 @@
             <select id="tubeSizeSelect" class="custom-select">
               <option value="12">12 fibre</option>
               <option value="24">24 fibre</option>
+              <option value="36">36 fibre</option>
             </select>
           </div>
         </div>
@@ -2686,6 +2694,8 @@
             <option value="1-12">Fibre 1 – 12 (lisce)</option>
             <option value="13-24">Fibre 13 – 24 (tacchettate)</option>
             <option value="all">Fibre 1 – 24 (tutte)</option>
+            <option value="25-36" data-t36>Fibre 25 – 36 (doppia riga)</option>
+            <option value="all36" data-t36>Fibre 1 – 36 (tutte)</option>
           </select>
         </div>
       </div>
@@ -3131,10 +3141,10 @@
     const isC16 = () => $('pfsOperatorSelect').value === 'c16';
     const PFS_CARD = 12;   // sezione PFS: cartoline sempre da 12 permute
 
-    /** Posizione 1..24 -> { color, striped } */
+    /** Posizione 1..36 -> { color, striped, double }: 13–24 una riga bianca, 25–36 doppia (tubetti da 36). */
     function fiberAt(palette, pos) {
       const striped = pos > 12;
-      return { color: palette[(pos - 1) % 12], striped };
+      return { color: palette[(pos - 1) % 12], striped, double: pos > 24 };
     }
 
     /** Divide un numero in gruppo/posizione (1-based). */
@@ -3157,8 +3167,8 @@
       if (hintId) $(hintId).textContent = msg || '';
     }
 
-    function swatchHtml(color, striped, extra = '') {
-      return `<div class="color-badge ${color.class}${striped ? ' has-stripe' : ''}" ${extra}></div>`;
+    function swatchHtml(color, striped, extra = '', double = false) {
+      return `<div class="color-badge ${color.class}${striped ? ' has-stripe' : ''}${double ? ' has-stripe2' : ''}" ${extra}></div>`;
     }
 
     /** Mostra il risultato con animazione solo se il contenuto cambia. */
@@ -3175,10 +3185,10 @@
     }
     function hideResult(cardId) { const c = $(cardId); c.hidden = true; c.dataset.key = ''; }
 
-    function setBadge(id, color, striped) {
-      $(id).className = `color-badge ${color.class}` + (striped ? ' has-stripe' : '');
+    function setBadge(id, color, striped, double = false) {
+      $(id).className = `color-badge ${color.class}` + (striped ? ' has-stripe' : '') + (double ? ' has-stripe2' : '');
     }
-    function setTag(id, striped) { $(id).hidden = !striped; }
+    function setTag(id, striped, double = false) { const el = $(id); el.hidden = !striped; el.textContent = T(double ? 'DOPPIA RIGA BIANCA' : 'RIGA BIANCA'); }
 
     /* ---------- Toast ---------- */
     function toast(msg, type = 'success', ms = 2800) {
@@ -3446,7 +3456,11 @@
     function updateApp() {
       const op = $('operatorSelect').value;
       const tubeSize = parseInt($('tubeSizeSelect').value, 10);
-      const range = $('rangeSelect').value;
+      // le voci 25–36 compaiono solo con il tubetto da 36
+      const rs = $('rangeSelect');
+      rs.querySelectorAll('[data-t36]').forEach(o => { o.hidden = tubeSize !== 36; o.disabled = tubeSize !== 36; });
+      if (tubeSize !== 36 && (rs.value === '25-36' || rs.value === 'all36')) rs.value = 'all';
+      const range = rs.value;
       const palette = baseColors[op];
       const num = intVal('fiberInput');
       let highlightPos = null;
@@ -3455,14 +3469,14 @@
 
       if (num > 0) {
         const { group: tubeNum, pos } = split(num, tubeSize);
-        const { color, striped } = fiberAt(palette, pos);
+        const { color, striped, double } = fiberAt(palette, pos);
         highlightPos = pos;
 
         $('resTitle').textContent = `Fibra N° ${num}`;
         $('resName').textContent = color.name;
-        setTag('resTag', striped);
+        setTag('resTag', striped, double);
         $('resSubtext').textContent = `Tubetto N° ${tubeNum} • Posizione ${pos} su ${tubeSize}`;
-        setBadge('resBadge', color, striped);
+        setBadge('resBadge', color, striped, double);
         showResult('searchResultCard', { op, tubeSize, num, hex: HEX[color.name] });
       } else {
         hideResult('searchResultCard');
@@ -3471,20 +3485,24 @@
       let start = 1, end = 12;
       if (range === '13-24') { start = 13; end = 24; }
       else if (range === 'all') { start = 1; end = 24; }
+      else if (range === '25-36') { start = 25; end = 36; }
+      else if (range === 'all36') { start = 1; end = 36; }
+      // con il tubetto da 36, «tutte» mostra tutte e 36 le fibre
+      if (tubeSize === 36 && range === 'all') end = 36;
 
-      const listKey = `${op}|${range}`;
+      const listKey = `${op}|${range}|${end}`;
       const list = $('colorList');
       if (list.dataset.key !== listKey) {
         let html = '';
         for (let i = start; i <= end; i++) {
-          const { color, striped } = fiberAt(palette, i);
+          const { color, striped, double } = fiberAt(palette, i);
           html += `
             <li class="color-item" data-pos="${i}" style="--i:${i - start}">
               <span class="color-number">${i}</span>
-              <div class="color-badge-wrapper">${swatchHtml(color, striped)}</div>
+              <div class="color-badge-wrapper">${swatchHtml(color, striped, '', double)}</div>
               <div class="color-info">
                 <span class="color-name">${color.name}</span>
-                ${striped ? '<span class="stripe-tag">RIGA BIANCA</span>' : ''}
+                ${striped ? `<span class="stripe-tag">${double ? 'DOPPIA RIGA BIANCA' : 'RIGA BIANCA'}</span>` : ''}
               </div>
             </li>`;
         }
@@ -4222,7 +4240,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cbb51ecf';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '759ae1e7';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },

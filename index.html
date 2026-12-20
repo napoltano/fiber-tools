@@ -1704,6 +1704,42 @@
     .ont-i-f { justify-content: space-between; margin-top: 6px; }
     .ont-i-f small { color: var(--muted); font-size: .72rem; }
     .ont-i-f span { display: flex; gap: 6px; }
+    .ac-cert { margin: 4px 0 8px; }
+    .ac-boardbtn { margin: 0 0 8px; }
+    .ac-hero.board { background: linear-gradient(135deg, #0f766e, #0891b2 60%, #4f46e5); }
+    .ac-hero.board .qz-end-grid div { background: rgba(255,255,255,.16); }
+    .ac-hero.board .qz-end-grid small { color: rgba(255,255,255,.85); }
+    .board-list { display: flex; flex-direction: column; gap: 6px; }
+    .board-i { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+    .board-pos { width: 32px; text-align: center; font-weight: 800; color: var(--muted); flex-shrink: 0; }
+    .board-pos.top { font-size: 1.4rem; }
+    .board-t { flex: 1; min-width: 0; }
+    .board-t b { display: block; font-size: .92rem; }
+    .board-t small { color: var(--muted); font-size: .74rem; font-weight: 600; }
+    .board-tr { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .board-tr i { font-style: normal; font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--card-2); color: var(--muted); }
+    .board-tr i.ok { background: color-mix(in srgb, #7c3aed 14%, var(--card)); color: #7c3aed; }
+    .board-xp { text-align: right; flex-shrink: 0; }
+    .board-xp b { display: block; font-size: 1.1rem; }
+    .board-xp small { color: var(--muted); font-size: .7rem; }
+    .gd-admin { display: flex; gap: 6px; margin-bottom: 10px; }
+    .md-box { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--card-2); display: flex; flex-direction: column; gap: 6px; }
+    .md-box small { color: var(--muted); font-size: .78rem; line-height: 1.4; }
+    .md-box.danger { background: color-mix(in srgb, #dc2626 7%, var(--card-2)); }
+    .md-box .btn-xs { align-self: flex-start; }
+    .md-sw { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: .86rem; margin: 6px 0; }
+    .md-sw input { width: 22px; height: 22px; accent-color: var(--primary); flex-shrink: 0; }
+    .qz-uline.geo small { color: var(--muted); font-weight: 600; }
+    .geo-sum { font-size: .84rem; color: var(--muted); margin-bottom: 10px; }
+    .geo-sum b { color: var(--text); }
+    .geo-map { height: 300px; border-radius: 14px; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--border); }
+    .geo-regs { display: flex; flex-direction: column; gap: 6px; }
+    .geo-reg { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 32px; align-items: center; gap: 8px; font-size: .82rem; }
+    .geo-reg span { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .geo-reg i { display: block; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+    .geo-reg b { text-align: right; }
+    .geo-city { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .84rem; }
+    .geo-city small { color: var(--muted); }
     .share-prev { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, var(--card)); font: 500 .8rem/1.45 inherit; font-family: inherit; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; }
     .share-opts { gap: 8px; }
     .btn-wa { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #25d366; color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
@@ -2730,6 +2766,10 @@
         </div>
       </div>
       <div id="stBody"><div class="st-empty">Caricamento…</div></div>
+      <div class="controls-card" id="geoCard" hidden>
+        <div class="section-title"><span>Diffusione sul territorio</span><svg width="18" height="18" style="color:var(--primary)"><use href="#i-map"/></svg></div>
+        <div id="geoBody"></div>
+      </div>
       <div class="controls-card" id="bkCard">
         <div class="section-title"><span>Backup del foglio Google</span><svg width="18" height="18" style="color:var(--primary)"><use href="#i-cloud"/></svg></div>
         <div id="bkInfo" class="bk-line">—</div>
@@ -4157,7 +4197,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '72960342';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '402be4f3';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -8282,7 +8322,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     /** Toglie dal telefono i dati riservati (chi non ha un account attivo non deve vederli). La coda di invio resta. */
     function purgeData() {
       let had = false;
-      try { localStorage.removeItem('fiber_tools_guide_sec'); guideSec = null; } catch (e) {}   // credenziali delle guide
+      try { localStorage.removeItem('fiber_tools_guide_sec'); localStorage.removeItem('fiber_tools_guides'); localStorage.removeItem('fiber_tools_geo'); guideSec = null; guidesCustom = null; } catch (e) {}   // guide e credenziali riservate
       [STORAGE_KEY, POS_KEY].forEach(k => { try { if (localStorage.getItem(k)) had = true; localStorage.removeItem(k); } catch (e) {} });
       if (posCache && Object.keys(posCache).length) had = true;
       clearPositionsStore();
@@ -8516,6 +8556,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
           if (canWrite() && !account.societa) askSocieta();
           if (d.avviso) showDevWarning(d.avviso);
+          setTimeout(() => geoPing(), 4000);
         }
       } catch (e) {
         if (e instanceof AuthError) {
@@ -8756,6 +8797,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             ${admin ? `<button type="button" class="btn-secondary" data-choice="stats"><svg><use href="#i-table"/></svg> Statistiche e backup</button>` : ''}
             ${account.stato === 'attivo' ? `<button type="button" class="btn-secondary" data-choice="soc"><svg><use href="#i-user"/></svg> ${account.societa ? 'Cambia società' : 'Indica la tua società'}</button>` : ''}
             <button type="button" class="btn-secondary" data-choice="pwd"><svg><use href="#i-lock"/></svg> Cambia password</button>
+            <button type="button" class="btn-secondary" data-choice="mydata"><svg><use href="#i-shield"/></svg> I miei dati</button>
             <button type="button" class="btn-secondary" data-choice="logout"><svg><use href="#i-back"/></svg> Esci</button>
           </div>`,
         cancelText: 'Chiudi',
@@ -8767,6 +8809,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       else if (choice === 'stats') openScreen('statsScreen', 'Statistiche', 'Attività per tecnico e società');
       else if (choice === 'fixes') openFixes();
       else if (choice === 'pwd') changePassword();
+      else if (choice === 'mydata') openMyData();
       else if (choice === 'appeal') openAppeal();
       else if (choice === 'soc') askSocieta(true);
       else if (choice === 'logout') {
@@ -8818,7 +8861,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     /** Risultati della Formazione (esame finale per operatore). */
     function quizLineHtml(u) {
       const q = u.quiz; if (!q) return '';
-      const parts = [['fibercop', 'FiberCop'], ['openfiber', 'Open Fiber'], ['enel', 'Enel'], ['mista', 'Diploma']].filter(([k]) => q[k])
+      const parts = [['fibercop', 'FiberCop'], ['openfiber', 'Open Fiber'], ['enel', 'Enel'], ['tecnica', 'Tecnica'], ['mista', 'Diploma']].filter(([k]) => q[k])
         .map(([k, n]) => `<span class="qz-ul${q[k].ok ? ' ok' : ''}" title="${escapeHtml(q[k].data || '')}">${q[k].ok ? '✓' : '…'} ${escapeHtml(T(n))}${q[k].ok ? '' : ' ' + q[k].best + '%'}</span>`);
       return parts.length ? `<span class="qz-uline"><span>🎓</span>${parts.join('')}</span>` : '';
     }
@@ -8865,7 +8908,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             <span class="acc-soc">🏢 ${u.societa ? escapeHtml(u.societa) : 'Società non indicata'}</span>
             ${u.stato === 'in attesa' ? '' : (() => { const si = seenInfo(u.ultimoAccesso); return `<div class="seen ${si.cls}" title="${escapeHtml(u.ultimoAccesso || '')}"><i></i><span>${si.txt}${u.dispositivo ? ` <small>· ${escapeHtml(u.dispositivo)}</small>` : ''}</span></div>`; })()}
             <small>${u.stato === 'in attesa' ? 'Richiesta del ' + escapeHtml(u.registrato) : 'Registrato: ' + escapeHtml(u.registrato || '—')}${u.approvatoDa && u.stato === 'attivo' && u.ruolo !== 'proprietario' ? ' • approvato da ' + escapeHtml(u.approvatoDa) : ''}</small>
-            ${badge}${u.stato === 'in attesa' || u.stato === 'da verificare' ? '' : devLineHtml(u)}${quizLineHtml(u)}${u.notaDisp ? `<small class="dev-note">✍️ <span>Spiegazione sui dispositivi</span> · ${escapeHtml(u.notaDisp.data)}<i>«${escapeHtml(u.notaDisp.testo)}»</i></small>` : ''}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
+            ${badge}${u.stato === 'in attesa' || u.stato === 'da verificare' ? '' : devLineHtml(u)}${quizLineHtml(u)}${u.geo ? `<span class="qz-uline geo"><span>📍</span><span class="qz-ul">${escapeHtml([u.geo.citta, u.geo.regione, u.geo.cc && u.geo.cc !== 'IT' ? u.geo.cc : ''].filter(Boolean).join(' · '))}</span><small>${escapeHtml((u.geo.data || '').slice(0, 10))}</small></span>` : ''}${u.notaDisp ? `<small class="dev-note">✍️ <span>Spiegazione sui dispositivi</span> · ${escapeHtml(u.notaDisp.data)}<i>«${escapeHtml(u.notaDisp.testo)}»</i></small>` : ''}${u.bloccoAuto ? `<small class="ab-why">🤖 <span>Blocco automatico:</span> <b>${escapeHtml(u.bloccoAuto)}</b></small>` : ''}${u.sblocco ? `<small class="ab-appeal">📩 <span>Richiesta di sblocco</span> · ${escapeHtml(u.sblocco.data)}<i>«${escapeHtml(u.sblocco.testo)}»</i></small>` : ''}</div></div>
           ${actions ? `<div class="user-actions">${actions}</div>` : ''}
         </div>`;
       };
@@ -9139,6 +9182,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         const d = await accountCall({ action: 'stats', token: account.token });
         if (d.status !== 'success') throw new Error(d.message);
         stData = d;
+        loadGeoStats();
         const socs = [...new Set(Object.values(d.societa || {}).filter(Boolean))].sort();
         const cur = $('stSoc').value;
         $('stSoc').innerHTML = '<option value="">Tutte</option>' + socs.map(x => `<option${x === cur ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('') + '<option value="__none">Senza società</option>';
@@ -11147,6 +11191,54 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }
     const acColName = (color, ring) => `${T(color)}${ring ? ' ' + T('tacchettato') : ''}`;
 
+    /* Percorso «Connettori, misure e sicurezza»: domande dal glossario (q, risposta giusta, 3 sbagliate, spiegazione). */
+    const AC_TECH = { k: 'tecnica', name: 'Connettori, misure e sicurezza', sub: 'Le basi che ogni tecnico deve sapere', c: '#0891b2' };
+    const TECH_MISSIONS = [
+      { t: 'Connettori', d: 'APC, UPC, pulizia, pigtail e bretelle', n: 8, cat: 'con' },
+      { t: 'Misure e attenuazione', d: 'dB, dBm, power meter, OTDR', n: 8, cat: 'mis' },
+      { t: 'Rete e sicurezza', d: 'Dalla centrale al cliente, senza rischi', n: 8, cat: 'sic' },
+      { t: 'Esame finale', d: '15 domande a tempo: serve il 90%', n: 15, cat: '', exam: true, secs: 20 }
+    ];
+    const TECH_Q = [
+      ['con', 'Di che colore è un connettore SC/APC?', 'Verde', ['Blu', 'Nero', 'Giallo'], 'APC ha la punta tagliata in obliquo ed è verde.'],
+      ['con', 'Di che colore è un connettore SC/UPC?', 'Blu', ['Verde', 'Rosso', 'Bianco'], 'UPC ha la punta dritta ed è blu.'],
+      ['con', 'Si può collegare un connettore APC a uno UPC?', 'No: si rovinano e il segnale crolla', ['Sì, sempre', 'Sì, ma solo in casa del cliente', 'Sì, se la fibra è G.657'], 'APC e UPC non vanno mai accoppiati: le punte non combaciano.'],
+      ['con', 'Cosa fai prima di collegare un connettore?', 'Lo pulisco con il pulitore apposito', ['Ci soffio sopra', 'Lo strofino sulla maglietta', 'Niente, è nuovo'], 'Un granello di polvere può far perdere decibel.'],
+      ['con', 'Qual è il connettore standard nelle reti FTTH?', 'SC/APC', ['SC/UPC', 'LC/UPC', 'RJ45'], 'Nelle reti FTTH si usa l’SC/APC, verde.'],
+      ['con', 'Cos’è un pigtail?', 'Fibra con un connettore già montato da un solo lato', ['Cavetto con connettori ai due capi', 'Il tubicino che contiene le fibre', 'Un tipo di splitter'], 'Il pigtail si giunta all’altra estremità.'],
+      ['con', 'Cos’è una bretella (patchcord)?', 'Cavetto ottico con connettori ai due capi', ['Fibra senza connettori', 'La presa a muro del cliente', 'Il contenitore delle giunzioni'], 'Serve per esempio tra borchia e ONT.'],
+      ['con', 'Dove si usa soprattutto il connettore LC?', 'Negli apparati e nei cassetti di centrale', ['Nella borchia del cliente, per legge', 'Solo nei pozzetti', 'Solo sui pali'], 'L’LC è piccolo e si trova soprattutto sugli apparati.'],
+      ['mis', 'Cosa misura il power meter?', 'La potenza della luce in dBm', ['La distanza del guasto', 'La lunghezza del cavo', 'La tensione elettrica'], 'Il power meter misura la potenza ottica in dBm.'],
+      ['mis', 'Quale di questi segnali è il più forte?', '−20 dBm', ['−26 dBm', '−30 dBm', '−35 dBm'], 'Più il numero è vicino a zero, più il segnale è forte.'],
+      ['mis', 'Quale strumento mostra giunti, connettori e rotture con la distanza?', 'OTDR', ['Power meter', 'Giuntatrice', 'Taglierina'], 'L’OTDR manda impulsi di luce e misura dove tornano indietro.'],
+      ['mis', 'Quanto fa perdere, indicativamente, una buona giunzione a fusione?', 'Circa 0,1 dB', ['Circa 1 dB', 'Circa 3 dB', 'Circa 10 dB'], 'Una buona fusione perde circa 0,1 dB.'],
+      ['mis', 'Quanto attenua, indicativamente, la fibra?', 'Circa 0,35 dB al km', ['Circa 3,5 dB al km', 'Circa 35 dB al km', 'Niente'], 'La fibra perde poco: circa 0,35 dB per ogni chilometro.'],
+      ['mis', 'Quanto fa perdere, indicativamente, un connettore?', '0,3–0,5 dB', ['5 dB', '0 dB', '20 dB'], 'Ogni connettore toglie qualche decimo di dB.'],
+      ['mis', 'Uno splitter 1:64 rispetto a un 1:8…', 'attenua di più', ['attenua di meno', 'attenua uguale', 'amplifica il segnale'], 'Più uscite ha lo splitter, più divide la luce.'],
+      ['mis', 'Cos’è il budget ottico?', 'L’attenuazione massima che la linea sopporta', ['Il costo del materiale', 'Il numero di clienti per PFS', 'La lunghezza massima di un cavo'], 'Si confronta con la somma di fibra, giunti, connettori e splitter.'],
+      ['mis', 'Cosa succede a una fibra piegata troppo stretta?', 'Perde luce (macrocurvatura)', ['Il segnale va più veloce', 'Non succede niente', 'Cambia colore'], 'Spesso il guasto è una fibra schiacciata o arrotolata male.'],
+      ['mis', 'Con quale unità si misura la perdita di segnale?', 'dB', ['dBm', 'km', 'Mbit/s'], 'dB misura la perdita, dBm la potenza.'],
+      ['sic', 'Si può guardare dentro un connettore collegato alla rete?', 'Mai: la luce non si vede ma danneggia gli occhi', ['Sì, se il connettore è verde', 'Sì, per pochi secondi', 'Sì, con gli occhiali da sole'], 'Usa il power meter o un visualizzatore, mai gli occhi.'],
+      ['sic', 'Dove si trova l’OLT?', 'In centrale (POP)', ['A casa del cliente', 'Nel PFS', 'Nella borchia'], 'L’OLT manda e riceve la luce su ogni linea GPON.'],
+      ['sic', 'Dove si trova l’ONT?', 'A casa del cliente', ['In centrale', 'Nel PFP', 'Nel pozzetto'], 'L’ONT trasforma la luce in segnale per il modem.'],
+      ['sic', 'Cosa c’è tra la centrale e il cliente in una rete passiva?', 'Solo fibre, giunti e splitter', ['Amplificatori alimentati', 'Router in ogni armadio', 'Ripetitori a batteria'], 'Nessun apparato alimentato: per questo ogni giunto conta.'],
+      ['sic', 'Cosa vuol dire PTE?', 'Punto di Terminazione di Edificio', ['Punto Tecnico Esterno', 'Pannello di Test Elettrico', 'Presa Telefonica Esterna'], 'Dal PTE partono le fibre verso gli appartamenti.'],
+      ['sic', 'Cos’è la borchia ottica (PTO)?', 'La presa ottica a muro in casa del cliente', ['L’armadio in strada', 'Uno splitter 1:8', 'La muffola in pozzetto'], 'Dalla borchia una bretella va all’ONT.'],
+      ['sic', 'Come si chiama la scatola di edificio nella rete FiberCop?', 'ROE', ['PCN', 'OLT', 'PFP'], 'ROE = Ripartitore Ottico di Edificio.'],
+      ['sic', 'Quale dei due è il punto di flessibilità primario?', 'PFP', ['PFS', 'PTE', 'PD'], 'PFP primario, PFS secondario.'],
+      ['sic', 'Cosa cambia con XGS-PON rispetto a GPON?', '10 Gbit/s in download e upload, sulla stessa fibra', ['Serve una fibra nuova', 'È più lenta', 'Funziona solo in rame'], 'Cambiano gli apparati, non la fibra né gli splitter.'],
+      ['sic', 'Con cosa si protegge una giunzione a fusione?', 'Tubetto termorestringente', ['Nastro isolante', 'Colla', 'Niente'], 'La protezione giunto evita che la fibra si spezzi.'],
+      ['sic', 'A cosa serve la taglierina (cleaver)?', 'A tagliare la fibra perfettamente dritta prima della giunzione', ['A spellare il cavo', 'A misurare la potenza', 'A pulire i connettori'], 'Un taglio storto fa un giunto cattivo.'],
+      ['sic', 'In un tubetto da 24, come si chiama la fibra nera tacchettata?', 'Trasparente', ['Nera 2', 'Grigia', 'Bianca'], 'Il nero tacchettato si chiama trasparente.'],
+      ['sic', 'Nei cavi da 96 fibre in su, quante fibre ha ogni tubetto?', '24', ['12', '6', '48'], 'Fino a 72 fibre i tubetti sono da 12, da 96 in su da 24.'],
+      ['sic', 'In uno schema di giunzione, il cavo N+ è…', 'quello che riparte (uscita)', ['quello che arriva (ingresso)', 'il cavo di riserva', 'il cavo guasto'], 'N− arriva, N+ riparte.']
+    ];
+    function acTechQ(cat) {
+      const pool = TECH_Q.filter(x => !cat || x[0] === cat);
+      const [, q, ok, bad, why] = pool[acRand(pool.length)];
+      const opts = acShuffle([ok, ...bad]);
+      return { op: AC_TECH, kind: 'combo', big: `<span class="qz-num sm">?</span>`, q: T(q), opts: opts.map(o => ({ v: o, html: `<b>${escapeHtml(T(o))}</b>` })), ok, why: T(why) };
+    }
     /* ---------- generatori di domande ---------- */
     function acPick(arr, not, k = 3) { return acShuffle(arr.filter(x => !not.includes(x))).slice(0, k); }
     function acQ(gen, net) {
@@ -11248,9 +11340,16 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <div class="ac-track-h"><b>🏆 ${T('Sfida mista')}</b>${acPassed(d, 'mista') ? `<span class="ac-ok">✓ ${T('Diploma')}</span>` : mixOpen ? `<span class="ac-prog">${AC_MIX.n} ${T('domande')}</span>` : `<span class="ac-prog">🔒</span>`}</div>
           <small>${mixOpen ? T('Domande su tutti e tre gli operatori insieme, a tempo. Superala per il diploma.') : T('Si sblocca quando superi l’esame finale di tutti e tre gli operatori.')}</small>
         </button>
+        ${(() => { const done = TECH_MISSIONS.filter((m, i) => ((d.m || {})['tecnica:' + i] || {}).best >= AC_UNLOCK).length;
+          return `<button type="button" class="ac-track" data-actrack="tecnica" style="--tc:${AC_TECH.c}">
+            <div class="ac-track-h"><b>🔌 ${T(AC_TECH.name)}</b>${acPassed(d, 'tecnica') ? `<span class="ac-ok">✓ ${T('Imparato')}</span>` : `<span class="ac-prog">${done}/${TECH_MISSIONS.length}</span>`}</div>
+            <small>${T(AC_TECH.sub)}</small></button>`; })()}
+        ${['fibercop', 'openfiber', 'enel', 'mista', 'tecnica'].some(k => acPassed(d, k)) ? `<button type="button" class="btn-action ac-cert" data-accert><svg><use href="#i-file"/></svg> ${T('Scarica il tuo attestato (PDF)')}</button>` : ''}
+        ${isAdminRole() ? `<button type="button" class="btn-secondary ac-boardbtn" data-acboard><svg><use href="#i-user"/></svg> ${T('Classifica e risultati dei tecnici')}</button>` : ''}
         <button type="button" class="btn-xs ac-reset" data-acreset>${T('Azzera i miei progressi')}</button>`;
     }
     function acTrackHtml(d, k) {
+      if (k === 'tecnica') return acTechTrackHtml(d);
       const t = AC_TRACKS.find(x => x.k === k), seq = acSeq(t.net), fc = acSeq('fibercop');
       return `<button type="button" class="btn-xs ac-back" data-acback><svg><use href="#i-back"/></svg> ${T('Percorsi')}</button>
         <div class="ac-study" style="--tc:${t.c}">
@@ -11269,13 +11368,32 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         <small class="ac-note">${Tf('Ogni esercizio si sblocca quando fai almeno il {0}% in quello prima.', AC_UNLOCK)}</small>`;
     }
 
+    function acTechTrackHtml(d) {
+      const t = AC_TECH;
+      return `<button type="button" class="btn-xs ac-back" data-acback><svg><use href="#i-back"/></svg> ${T('Percorsi')}</button>
+        <div class="ac-study" style="--tc:${t.c}">
+          <div class="ac-study-h"><b>🔌 ${T(t.name)}</b><small>${T(t.sub)}</small></div>
+          <small class="ac-tip">${T('Le risposte sono nel Glossario: ripassalo prima di iniziare.')}</small>
+          <button type="button" class="btn-xs" data-actab-go="glo" style="margin-top:8px"><svg><use href="#i-book"/></svg> ${T('Apri il Glossario')}</button>
+        </div>
+        <div class="ac-missions">${TECH_MISSIONS.map((m, i) => {
+          const r = (d.m || {})['tecnica:' + i], prev = i === 0 || ((d.m || {})['tecnica:' + (i - 1)] || {}).best >= AC_UNLOCK, st = r ? acStars(r.best) : 0;
+          return `<button type="button" class="ac-mis${prev ? '' : ' locked'}${m.exam ? ' exam' : ''}" data-acmis="${i}" ${prev ? '' : 'aria-disabled="true"'}>
+            <span class="ac-mis-n">${m.exam ? '🎓' : i + 1}</span>
+            <span class="ac-mis-t"><b>${T(m.t)}</b><small>${T(m.d)}</small></span>
+            <span class="ac-mis-s">${prev ? (r ? `<i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i><small>${r.best}%</small>` : `<small>${T('Inizia')}</small>`) : '🔒'}</span>
+          </button>`; }).join('')}</div>
+        <small class="ac-note">${Tf('Ogni esercizio si sblocca quando fai almeno il {0}% in quello prima.', AC_UNLOCK)}</small>`;
+    }
+
     /* ---------- partita ---------- */
     function acStart(trackKey, mi) {
-      const isMix = trackKey === 'mista', m = isMix ? { t: 'Sfida mista', n: AC_MIX.n, exam: true, secs: AC_MIX.secs, gen: 'mix' } : AC_MISSIONS[mi];
-      const t = isMix ? AC_MIX : AC_TRACKS.find(x => x.k === trackKey);
+      const isMix = trackKey === 'mista', isTech = trackKey === 'tecnica';
+      const m = isMix ? { t: 'Sfida mista', n: AC_MIX.n, exam: true, secs: AC_MIX.secs, gen: 'mix' } : isTech ? TECH_MISSIONS[mi] : AC_MISSIONS[mi];
+      const t = isMix ? AC_MIX : isTech ? AC_TECH : AC_TRACKS.find(x => x.k === trackKey);
       const qs = []; let guard = 0;
       while (qs.length < m.n && guard++ < 200) {
-        const q = isMix ? acQMix() : acQ(m.gen, t.net);
+        const q = isMix ? acQMix() : isTech ? acTechQ(m.cat) : acQ(m.gen, t.net);
         const sig = q.q + '|' + q.ok;
         if (qs.some(x => x.q + '|' + x.ok === sig) && guard < 150) continue;
         qs.push(q);
@@ -11291,7 +11409,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       r.answered = false; r.at = Date.now();
       box.innerHTML = `<div class="qz" style="--tc:${(q.tag || r.t).c}">
           <div class="qz-top"><button type="button" class="btn-xs" data-acquit><svg><use href="#i-x"/></svg> ${T('Interrompi')}</button>
-            <span class="qz-title">${escapeHtml(T(r.m.t))} · ${escapeHtml(r.t.name)}</span>
+            <span class="qz-title">${escapeHtml(T(r.m.t))} · ${escapeHtml(T(r.t.name))}</span>
             <span class="qz-pts"><b id="qzPts">${r.pts}</b> pt${r.streak >= 3 ? ` · 🔥${r.streak}` : ''}</span></div>
           <div class="qz-prog"><i style="width:${r.i / r.qs.length * 100}%"></i></div>
           <small class="qz-count">${Tf('Domanda {0} di {1}', r.i + 1, r.qs.length)}</small>
@@ -11339,7 +11457,6 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         const prev = d.x[r.track] || {};
         passedNow = pct >= AC_PASS && !prev.ok;
         d.x[r.track] = { best: Math.max(prev.best || 0, pct), pts: Math.max(prev.pts || 0, r.pts), ok: !!(prev.ok || pct >= AC_PASS), data: passedNow ? new Date().toLocaleDateString('it-IT') : (prev.data || '') };
-        if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts }).catch(() => {});
       }
       if (r.mi >= 0) {
         const key = r.track + ':' + r.mi, prev = d.m[key] || {};
@@ -11347,8 +11464,11 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         d.m[key] = { best: Math.max(prev.best || 0, pct), pts: Math.max(prev.pts || 0, r.pts), n: (prev.n || 0) + 1 };
       }
       acStore(d);
-      const next = r.mi >= 0 && r.mi < AC_MISSIONS.length - 1 && pct >= AC_UNLOCK;
-      const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
+      // i punti e i risultati vanno al server: gli amministratori vedono la classifica
+      if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: !!(r.track === 'mista' || r.m.exam), xp: acXp(d), grado: acRank(acXp(d)).name }).catch(() => {});
+      const nMis = r.track === 'tecnica' ? TECH_MISSIONS.length : AC_MISSIONS.length;
+      const next = r.mi >= 0 && r.mi < nMis - 1 && pct >= AC_UNLOCK;
+      const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : r.track === 'tecnica' ? '🎓 ' + T('Hai superato l’esame su connettori, misure e sicurezza!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
       $('ac_quiz').innerHTML = `<div class="qz-end${passedNow ? ' pass' : ''}" style="--tc:${r.t.c}">
           <div class="qz-end-stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>
           <h3>${escapeHtml(title)}</h3>
@@ -11362,7 +11482,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
             ${next ? `<button type="button" class="btn-action" data-acstart="${r.track}|${r.mi + 1}">${T('Prossimo esercizio')}</button>` : `<button type="button" class="btn-action" data-acback>${T('Percorsi')}</button>`}
           </div>
         </div>`;
-      if (passedNow) toast(r.track === 'mista' ? T('Diploma Fiber Tools!') : Tf('Hai imparato i colori {0}!', r.t.name), 'success', 3500);
+      if (passedNow) toast(r.track === 'mista' ? T('Diploma Fiber Tools!') : r.track === 'tecnica' ? T('Esame superato!') : Tf('Hai imparato i colori {0}!', r.t.name), 'success', 3500);
     }
     function acClick(e) {
       const g = s => e.target.closest(s);
@@ -11375,6 +11495,9 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if ((b = g('[data-acmis]'))) { if (b.classList.contains('locked')) { toast(Tf('Prima fai almeno il {0}% nell’esercizio precedente.', AC_UNLOCK), 'info'); return; } acStart(ac.track, +b.dataset.acmis); return; }
       if ((b = g('[data-acretry],[data-acstart]'))) { const [t, i] = (b.dataset.acretry || b.dataset.acstart).split('|'); ac.track = t === 'mista' ? null : t; acStart(t, +i); return; }
       if (g('[data-acback]')) { ac.view = ac.track && ac.view !== 'track' ? 'track' : 'home'; if (ac.view === 'home') ac.track = null; acRender(); return; }
+      if (g('[data-accert]')) { acCertificate(); return; }
+      if (g('[data-acboard]')) { acBoard(); return; }
+      if ((b = g('[data-actab-go]'))) { acTab(b.dataset.actabGo); return; }
       if (g('[data-acreset]')) {
         const old = acLoad(); acStore({}); acRender();
         undoToast(T('Progressi azzerati.'), { undo: () => { acStore(old); acRender(); } });
@@ -11617,6 +11740,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const guideSecCached = () => { try { return JSON.parse(lsGet(GUIDE_SEC_KEY, 'null')); } catch (e) { return null; } };
     async function guideOpen() {
       guideRender();
+      guidesLoad();
       if (!canRead()) return;
       guideSec = guideSecCached();
       if (navigator.onLine === false || (scriptVersion > 1 && scriptVersion < 27)) { guideRender(); return; }
@@ -11632,23 +11756,27 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       const box = $('guideBody');
       if (!guideCur) {
         box.innerHTML = `<p class="ac-intro" style="color:var(--muted);margin:0 0 12px">${T('Procedure passo passo per installare e configurare gli apparati. Spunta i passi mentre lavori.')}</p>` +
-          GUIDES.map(g => `<button type="button" class="ac-track" data-guide="${g.id}" style="--tc:${g.c}">
-            <div class="ac-track-h"><b>${escapeHtml(T(g.title))}</b><span class="ac-prog">${escapeHtml(g.op)}</span></div>
-            <small>${escapeHtml(T(g.intro))}</small></button>`).join('') +
-          `<small class="ac-note">${T('Altre guide arriveranno con i prossimi aggiornamenti.')}</small>`;
+          allGuides().map(g => `<button type="button" class="ac-track" data-guide="${g.id}" style="--tc:${g.c || '#0d9488'}">
+            <div class="ac-track-h"><b>${escapeHtml(T(g.title))}</b>${g.op ? `<span class="ac-prog">${escapeHtml(g.op)}</span>` : ''}</div>
+            <small>${escapeHtml(T(g.intro || ''))}</small></button>`).join('') +
+          (guidesCustom && guidesCustom.canEdit ? `<button type="button" class="btn-action" data-gnew><svg><use href="#i-plus"/></svg> ${T('Nuova guida')}</button>` : '') +
+          `<small class="ac-note">${guidesCustom && guidesCustom.canEdit ? T('Le guide che crei le vedono solo gli account approvati.') : T('Altre guide arriveranno con i prossimi aggiornamenti.')}</small>`;
         return;
       }
-      const g = GUIDES.find(x => x.id === guideCur), mode = guideMode(g), M = g.modes[mode], dk = g.id + ':' + mode, done = guideDone[dk] || (guideDone[dk] = new Set());
+      const g = allGuides().find(x => x.id === guideCur);
+      if (!g) { guideCur = null; guideRender(); return; }
+      const mode = guideMode(g), M = g.modes[mode], dk = g.id + ':' + mode, done = guideDone[dk] || (guideDone[dk] = new Set());
       const sec = guideSec && guideSec.s && guideSec.s[g.id];
       box.innerHTML = `<button type="button" class="btn-xs ac-back" data-gback><svg><use href="#i-back"/></svg> ${T('Guide')}</button>
         <div class="ac-study" style="--tc:${g.c}">
           <div class="ac-study-h"><b>${escapeHtml(T(g.title))}</b><small>${escapeHtml(g.op)}</small></div>
           <p class="gd-intro">${escapeHtml(T(g.intro))}</p>
-          <div class="gd-fields">${g.fields.map(([k, v, link]) => `<div class="gd-f"><span>${escapeHtml(T(k))}</span><b data-noi18n>${escapeHtml(v)}</b>
+          ${g.intro ? '' : ''}<div class="gd-fields"${g.fields && g.fields.length ? '' : ' hidden'}>${(g.fields || []).map(([k, v, link]) => `<div class="gd-f"><span>${escapeHtml(T(k))}</span><b data-noi18n>${escapeHtml(v)}</b>
             <button type="button" class="btn-xs" data-gcopy="${escapeHtml(v)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button>
             ${link ? `<a class="btn-xs" href="${escapeHtml(v)}" target="_blank" rel="noopener" aria-label="${escapeHtml(T('Apri'))}"><svg><use href="#i-eye"/></svg></a>` : ''}</div>`).join('')}</div>
         </div>
-        <div class="gd-modes" role="tablist">${Object.entries(g.modes).map(([k, m]) => `<button type="button" data-gmode="${k}" class="${k === mode ? 'on' : ''}">${escapeHtml(T(m.label))}</button>`).join('')}</div>
+        ${g.custom && guidesCustom && guidesCustom.canEdit ? `<div class="gd-admin"><button type="button" class="btn-xs" data-gedit><svg><use href="#i-edit"/></svg> ${T('Modifica guida')}</button><button type="button" class="btn-xs danger" data-gdel><svg><use href="#i-trash"/></svg> ${T('Togli')}</button></div>` : ''}
+        <div class="gd-modes" role="tablist"${Object.keys(g.modes).length < 2 ? ' hidden' : ''}>${Object.entries(g.modes).map(([k, m]) => `<button type="button" data-gmode="${k}" class="${k === mode ? 'on' : ''}">${escapeHtml(T(m.label))}</button>`).join('')}</div>
         <div class="gd-steps">${M.steps.map((t, i) => `<button type="button" class="gd-step${done.has(i) ? ' done' : ''}" data-gstep="${i}">
             <span class="gd-n">${done.has(i) ? '✓' : i + 1}</span><span class="gd-t">${escapeHtml(T(t))}</span></button>`).join('')}
           <div class="gd-prog"><span>${Tf('{0} passi su {1}', done.size, M.steps.length)}</span>${done.size ? `<button type="button" class="btn-xs" data-greset>${T('Ricomincia')}</button>` : ''}</div>
@@ -11659,7 +11787,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
             : sec ? `<div class="gd-f"><span>${T('Utente')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.user)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.user)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>
               <div class="gd-f"><span>${T('Password')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.pass)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
             : `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Non ancora inserite: tocca “Modifica” e scrivile tu. Restano sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per averle anche offline.') : T('Non ancora inserite da un amministratore.')}</p>`}
-          <p class="gd-warn">⚠️ ${T(g.secretNote)}</p></div>` : ''}
+          <p class="gd-warn">⚠️ ${T(g.secretNote || 'Credenziali riservate: non comunicarle all’esterno né al cliente finale.')}</p></div>` : ''}
         ${M.how ? `<details class="gd-win" open><summary>${T(M.how[0])}</summary><ol>${M.how[1].map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>` : ''}
         ${g.doc ? `<p class="ac-note">${Tf('Documento completo: «{0}». Caricalo in Formazione → Documenti per averlo sempre sul telefono.', g.doc)}</p>` : ''}`;
     }
@@ -11688,7 +11816,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     function initGuides() {
       $('guideBody').addEventListener('click', e => {
         const g = s => e.target.closest(s); let b;
-        const cur = GUIDES.find(x => x.id === guideCur);
+        const cur = allGuides().find(x => x.id === guideCur);
+        if (g('[data-gnew]')) { guideEditor(null); return; }
+        if (g('[data-gedit]')) { guideEditor(guidesCustom.guides.find(x => x.id === cur.id)); return; }
+        if (g('[data-gdel]')) { guideRemove(guidesCustom.guides.find(x => x.id === cur.id)); return; }
         if ((b = g('[data-guide]'))) { guideCur = b.dataset.guide; guideRender(); window.scrollTo({ top: 0 }); return; }
         if (g('[data-gback]')) { guideCur = null; guideRender(); return; }
         if ((b = g('[data-gcopy]'))) { copyText(b.dataset.gcopy).then(ok => toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600)); return; }
@@ -11776,11 +11907,268 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       });
     }
 
+    /** Finestra con un campo di testo: restituisce il testo scritto o null. */
+    async function promptBox(title, msg, val) {
+      let v = val || '';
+      const ok = await openModal({ title, okText: 'OK', cancelText: 'Annulla',
+        bodyHtml: `<p class="small" style="margin:0 0 8px">${escapeHtml(msg)}</p><input id="pbIn" class="custom-input" autocomplete="off" value="${escapeHtml(v)}">`,
+        onOpen: () => { const i = $('pbIn'); i.addEventListener('input', () => { v = i.value; }); i.addEventListener('keydown', e => { if (e.key === 'Enter') { v = i.value; $('modalOk').click(); } }); setTimeout(() => i.focus(), 80); } });
+      return ok ? String(v).trim() : null;
+    }
+    /* ---------- attestato in PDF (fatto sul telefono, nessun servizio esterno) ---------- */
+    /** PDF minimo con una pagina A4 orizzontale e un'immagine JPEG a tutta pagina. */
+    function jpegToPdf(jpegBytes, wPx, hPx) {
+      const W = 842, H = 595, enc = new TextEncoder(), parts = [], offs = [];
+      let len = 0;
+      const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+      const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add('\nendobj\n'); };
+      add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+      obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+      obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+      obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+      obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${wPx} /Height ${hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`); add(jpegBytes); add('\nendstream'); });
+      const cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+      obj(5, () => add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+      const xref = len;
+      add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+    async function acCertificate() {
+      const d = acLoad();
+      let nome = (account && account.nome) || '';
+      if (!nome) {
+        nome = await promptBox(T('Nome sull’attestato'), T('Scrivi nome e cognome come vuoi che compaiano.'), '');
+        if (!nome) return;
+      }
+      const items = [...AC_TRACKS.map(t => [t.k, Tf('Codice colori {0}', t.name)]), ['tecnica', T('Connettori, misure e sicurezza')], ['mista', T('Sfida mista (tutti gli operatori)')]]
+        .filter(([k]) => acPassed(d, k)).map(([k, n]) => [n, (d.x[k] || {}).best || 0, (d.x[k] || {}).data || '']);
+      const xp = acXp(d), rk = acRank(xp);
+      const cw = 1754, ch = 1240, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch);
+      const grd = g.createLinearGradient(0, 0, cw, 0); grd.addColorStop(0, '#4f46e5'); grd.addColorStop(.6, '#7c3aed'); grd.addColorStop(1, '#db2777');
+      g.fillStyle = grd; g.fillRect(0, 0, cw, 26); g.fillRect(0, ch - 26, cw, 26);
+      g.strokeStyle = '#c7d2fe'; g.lineWidth = 4; g.strokeRect(60, 70, cw - 120, ch - 140);
+      g.textAlign = 'center'; g.fillStyle = '#4f46e5'; g.font = '700 40px Inter, Arial, sans-serif';
+      g.fillText('FIBER TOOLS · ' + T('FORMAZIONE').toUpperCase(), cw / 2, 170);
+      g.fillStyle = '#0f172a'; g.font = '800 92px Inter, Arial, sans-serif'; g.fillText(T('Attestato'), cw / 2, 290);
+      g.fillStyle = '#475569'; g.font = '500 38px Inter, Arial, sans-serif'; g.fillText(T('si attesta che'), cw / 2, 370);
+      g.fillStyle = '#111827'; g.font = '800 76px Inter, Arial, sans-serif'; g.fillText(String(nome).toUpperCase().slice(0, 40), cw / 2, 470);
+      g.fillStyle = '#475569'; g.font = '500 36px Inter, Arial, sans-serif'; g.fillText(T('ha superato in Fiber Tools gli esami di:'), cw / 2, 550);
+      g.font = '700 40px Inter, Arial, sans-serif'; g.fillStyle = '#1e1b4b';
+      items.slice(0, 5).forEach(([n, p, dt], i) => g.fillText(`✓ ${n} — ${p}%${dt ? ' · ' + dt : ''}`, cw / 2, 630 + i * 62));
+      const y = 630 + Math.min(items.length, 5) * 62 + 40;
+      g.fillStyle = '#7c3aed'; g.font = '700 38px Inter, Arial, sans-serif'; g.fillText(`${T('Grado')}: ${T(rk.name)} · ${xp} ${T('punti')}`, cw / 2, y);
+      g.fillStyle = '#64748b'; g.font = '500 30px Inter, Arial, sans-serif';
+      g.fillText(`${T('Rilasciato il')} ${new Date().toLocaleDateString('it-IT')}${account && account.societa ? ' · ' + account.societa : ''}`, cw / 2, ch - 170);
+      g.font = 'italic 500 26px Inter, Arial, sans-serif'; g.fillText(T('Attestato interno di Fiber Tools: non è una certificazione ufficiale.'), cw / 2, ch - 120);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+      const pdf = jpegToPdf(new Uint8Array(await blob.arrayBuffer()), cw, ch);
+      const name = `Attestato_FiberTools_${String(nome).replace(/[^\w]+/g, '_')}.pdf`;
+      const f = new File([pdf], name, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: T('Attestato') }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      downloadBlob(pdf, name);
+      toast(T('Attestato salvato nel telefono (Download).'), 'success');
+    }
+
+    /* ---------- classifica per gli amministratori ---------- */
+    let acBoardData = null;
+    async function acBoard() {
+      const box = $('ac_quiz');
+      ac.view = 'board';
+      box.innerHTML = `<button type="button" class="btn-xs ac-back" data-acback><svg><use href="#i-back"/></svg> ${T('Percorsi')}</button><p class="ps-none">${T('Carico…')}</p>`;
+      try {
+        const r = await accountCall({ action: 'quizBoard', token: account.token });
+        if (r.status !== 'success') throw new Error(r.message);
+        acBoardData = r; acBoardRender();
+      } catch (e) { box.querySelector('.ps-none').textContent = accountError(e); }
+    }
+    function acBoardRender(soc = '') {
+      const r = acBoardData, box = $('ac_quiz');
+      const socs = [...new Set(r.board.map(x => x.societa).filter(Boolean))].sort();
+      const list = r.board.filter(x => !soc || x.societa === soc);
+      const lab = { fibercop: 'FiberCop', openfiber: 'Open Fiber', enel: 'Enel', tecnica: 'Tecnica', mista: 'Diploma' };
+      const passed = list.filter(x => Object.values(x.tracks).some(t => t.ok)).length;
+      box.innerHTML = `<button type="button" class="btn-xs ac-back" data-acback><svg><use href="#i-back"/></svg> ${T('Percorsi')}</button>
+        <div class="ac-hero board"><div class="ac-hero-top"><span class="ac-rank">🏆 ${T('Classifica formazione')}</span></div>
+          <div class="qz-end-grid" style="margin-top:10px"><div><b>${list.length}</b><small>${T('hanno giocato')}</small></div><div><b>${passed}</b><small>${T('con un esame superato')}</small></div><div><b>${r.iscritti}</b><small>${T('account attivi')}</small></div></div></div>
+        ${socs.length ? `<select class="custom-select" id="boardSoc" style="margin-bottom:10px"><option value="">${T('Tutte le società')}</option>${socs.map(x => `<option${x === soc ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select>` : ''}
+        <div class="board-list">${list.length ? list.map((x, i) => `<div class="board-i">
+            <span class="board-pos${i < 3 ? ' top' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+            <span class="board-t"><b>${escapeHtml(x.nome)}</b><small>${escapeHtml([x.societa, T(x.grado || ''), x.ultimo && Tf('ultimo quiz {0}', x.ultimo.slice(0, 10))].filter(Boolean).join(' · '))}</small>
+              <span class="board-tr">${Object.entries(x.tracks).map(([k, t]) => `<i class="${t.ok ? 'ok' : ''}">${t.ok ? '✓' : ''} ${escapeHtml(T(lab[k] || k))}${t.ok ? '' : ' ' + t.best + '%'}</i>`).join('')}</span></span>
+            <span class="board-xp"><b>${x.xp}</b><small>${T('punti')}</small></span></div>`).join('') : `<p class="ps-none">${T('Ancora nessun tecnico ha fatto il quiz.')}</p>`}</div>
+        <small class="ac-note">${T('Contano solo i quiz fatti con l’account aperto. I punti sono il totale migliore di ogni esercizio.')}</small>`;
+      const sel = $('boardSoc'); if (sel) sel.addEventListener('change', () => acBoardRender(sel.value));
+    }
+
+    /* ---------- località di connessione (città/regione dall'indirizzo IP) ---------- */
+    const GEO_KEY = 'fiber_tools_geo', GEO_OFF_KEY = 'fiber_tools_geo_off';
+    const geoOff = () => lsGet(GEO_OFF_KEY, '') === '1';
+    /** Una volta al giorno: città e regione approssimative, mai l'indirizzo IP. */
+    async function geoPing(force = false) {
+      try {
+        if (!canRead() || geoOff() || scriptVersion < 28 || navigator.onLine === false) return;
+        const last = Number(lsGet(GEO_KEY, '0')) || 0;
+        if (!force && Date.now() - last < 20 * 3600e3) return;
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 7000);
+        const j = await fetch('https://ipapi.co/json/', { signal: ctl.signal, cache: 'no-store' }).then(r => r.json()).finally(() => clearTimeout(tm));
+        if (!j || j.error || !(j.city || j.region)) return;
+        const r = await accountCall({ action: 'geo', token: account.token, city: j.city, region: j.region, country: j.country_name, cc: j.country_code, lat: j.latitude, lng: j.longitude });
+        if (r && r.status === 'success') { if (r.off) localStorage.setItem(GEO_OFF_KEY, '1'); localStorage.setItem(GEO_KEY, String(Date.now())); }
+      } catch (e) { /* senza località non succede nulla */ }
+    }
+    async function geoSetOff(off) {
+      try { localStorage.setItem(GEO_OFF_KEY, off ? '1' : ''); if (!off) localStorage.removeItem(GEO_KEY); } catch (e) {}
+      if (canRead()) { try { await accountCall({ action: 'geo', token: account.token, off: !!off, on: !off, clear: !!off }); } catch (e) {} }
+      if (!off) geoPing(true);
+    }
+
+    /* ---------- statistiche: diffusione sul territorio ---------- */
+    let geoMap = null;
+    async function loadGeoStats() {
+      const box = $('geoBody'); if (!box) return;
+      if (!isAdminRole()) { $('geoCard').hidden = true; return; }
+      $('geoCard').hidden = false;
+      box.innerHTML = `<div class="st-empty">${T('Caricamento…')}</div>`;
+      try {
+        const r = await accountCall({ action: 'geoStats', token: account.token });
+        if (r.status !== 'success') throw new Error(r.message);
+        const us = r.users, byReg = {}, byCity = {};
+        us.forEach(u => { const rg = u.cc && u.cc !== 'IT' ? (u.cc + ' · ' + (u.regione || '')) : (u.regione || '—'); byReg[rg] = (byReg[rg] || 0) + 1;
+          const k = (u.citta || '—') + '|' + rg; (byCity[k] = byCity[k] || { n: 0, lat: u.lat, lng: u.lng, citta: u.citta, reg: rg, nomi: [] }).n++; byCity[k].nomi.push(u.nome); });
+        const regs = Object.entries(byReg).sort((a, b) => b[1] - a[1]), max = regs.length ? regs[0][1] : 1;
+        const cities = Object.values(byCity).sort((a, b) => b.n - a.n);
+        box.innerHTML = `<div class="geo-sum"><b>${us.length}</b> ${Tf('account su {0} con una località', r.totale)} · <b>${regs.length}</b> ${T('regioni')} · <b>${cities.length}</b> ${T('città')}</div>
+          <div id="geoMap" class="geo-map"></div>
+          <div class="geo-regs">${regs.map(([k, n]) => `<div class="geo-reg"><span>${escapeHtml(k)}</span><i style="width:${Math.max(6, n / max * 100)}%"></i><b>${n}</b></div>`).join('') || `<div class="st-empty">${T('Ancora nessuna località: arrivano quando i tecnici aprono l’app.')}</div>`}</div>
+          <details class="gd-win" style="margin-top:10px"><summary>${T('Città e tecnici')}</summary>${cities.map(c => `<div class="geo-city"><b>${escapeHtml(c.citta || '—')}</b> <small>${escapeHtml(c.reg)}</small> · ${c.n}<br><small>${escapeHtml(c.nomi.slice(0, 12).join(', '))}${c.nomi.length > 12 ? '…' : ''}</small></div>`).join('')}</details>
+          <small class="ac-note">${T('La località viene dall’indirizzo IP ed è approssimativa: con la rete mobile spesso risulta la città dell’operatore (es. Milano o Roma). L’indirizzo IP non viene salvato.')}</small>`;
+        const pts = cities.filter(c => c.lat != null && c.lng != null);
+        if (pts.length) {
+          const L = await loadLeaflet();
+          if (geoMap) { geoMap.remove(); geoMap = null; }
+          geoMap = L.map('geoMap', { zoomControl: true, attributionControl: true }).setView([42.3, 12.6], 5);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap' }).addTo(geoMap);
+          pts.forEach(c => L.circleMarker([c.lat, c.lng], { radius: Math.min(26, 6 + Math.sqrt(c.n) * 4), color: '#7c3aed', weight: 2, fillColor: '#a78bfa', fillOpacity: .55 })
+            .bindPopup(`<b>${escapeHtml(c.citta || '')}</b> · ${c.n}<br><small>${escapeHtml(c.nomi.slice(0, 8).join(', '))}</small>`).addTo(geoMap));
+        } else { $('geoMap').hidden = true; }
+      } catch (e) { box.innerHTML = `<div class="st-empty">${escapeHtml(accountError(e))}</div>`; }
+    }
+
+    /* ---------- i miei dati (GDPR): scarica, scelte, cancella ---------- */
+    async function openMyData() {
+      let choice = null;
+      $('modalOk').hidden = true;
+      const p = openModal({ title: T('I miei dati'), cancelText: 'Chiudi',
+        bodyHtml: `<p class="small" style="margin:0 0 10px">${T('Qui vedi e gestisci i dati che Fiber Tools conserva su di te, come previsto dal GDPR.')}</p>
+          <div class="opt-list">
+            <button type="button" class="btn-secondary" data-choice="dl"><svg><use href="#i-download"/></svg> ${T('Scarica tutti i miei dati')}</button>
+          </div>
+          <div class="md-box"><b>${T('Località approssimativa')}</b>
+            <small>${T('Una volta al giorno l’app ricava città e regione dal tuo indirizzo IP (servizio ipapi.co) e le invia agli amministratori, per sapere dove si usa Fiber Tools. L’indirizzo IP non viene salvato.')}</small>
+            <label class="md-sw"><input type="checkbox" id="mdGeo" ${geoOff() ? '' : 'checked'}> <span>${T('Condividi la mia località approssimativa')}</span></label></div>
+          <div class="md-box danger"><b>${T('Cancella il mio account')}</b>
+            <small>${T('Toglie il tuo account, i risultati della formazione, la località e le richieste inviate. Ribattiture, posizioni e note che hai salvato restano nell’archivio di lavoro.')}</small>
+            <button type="button" class="btn-xs danger" data-choice="del"><svg><use href="#i-trash"/></svg> ${T('Cancella il mio account')}</button></div>
+          <p class="small" style="margin:10px 0 0"><a href="privacy.html" target="_blank" rel="noopener">${T('Informativa privacy')}</a></p>`,
+        onOpen: () => {
+          $('modalBody').querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { choice = b.dataset.choice; closeModal(true); }));
+          $('mdGeo').addEventListener('change', () => { const off = !$('mdGeo').checked; geoSetOff(off); toast(off ? T('Località non più condivisa: quella salvata è stata cancellata.') : T('Località condivisa di nuovo.'), 'success'); });
+        } });
+      await p; $('modalOk').hidden = false;
+      if (choice === 'dl') myDataDownload();
+      else if (choice === 'del') deleteMyAccount();
+    }
+    async function myDataDownload() {
+      const t = toast(T('Preparo il file…'), 'info', 20000);
+      try {
+        const r = await accountCall({ action: 'myData', token: account.token });
+        if (r.status !== 'success') throw new Error(r.message);
+        let foto = 0; try { foto = (await gcArchIndex()).length; } catch (e) {}
+        const local = { formazione: acLoad(), preferiti: (() => { try { return JSON.parse(lsGet(FAV_KEY, '[]')); } catch (e) { return []; } })(), serialiOnt: ontLoad(), misureMetroGps: (() => { try { return mtLoadSaved().map(x => ({ nome: x.name, data: x.at || x.date })); } catch (e) { return []; } })(), fotoGpsSulTelefono: foto, lingua: LANG };
+        const out = { app: 'Fiber Tools', nota: 'Dati personali conservati da Fiber Tools (art. 15 e 20 GDPR).', server: r.dati, telefono: local };
+        downloadBlob(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), `FiberTools_miei_dati_${new Date().toISOString().slice(0, 10)}.json`);
+        t.remove(); toast(T('File salvato nel telefono (Download).'), 'success');
+      } catch (e) { t.remove(); toast(accountError(e), 'error'); }
+    }
+    async function deleteMyAccount() {
+      const v = await promptBox(T('Cancella il mio account'), T('Per confermare scrivi ELIMINA. L’operazione non si può annullare.'), '');
+      if (v == null) return;
+      if (String(v).trim().toUpperCase() !== 'ELIMINA') { toast(T('Non hai scritto ELIMINA: account non cancellato.'), 'info'); return; }
+      try {
+        const r = await accountCall({ action: 'deleteMe', token: account.token, conferma: 'ELIMINA' });
+        if (r.status !== 'success') throw new Error(r.message);
+        purgeData(); setAccount(null);
+        try { localStorage.removeItem(GEO_KEY); } catch (e) {}
+        toast(T('Account cancellato. Grazie per aver usato Fiber Tools.'), 'success', 4000);
+        goHome();
+      } catch (e) { toast(accountError(e), 'error'); }
+    }
+
+    /* ---------- guide create dall'app (amministratori) ---------- */
+    const GUIDES_KEY = 'fiber_tools_guides';
+    let guidesCustom = (() => { try { return JSON.parse(lsGet(GUIDES_KEY, 'null')) || null; } catch (e) { return null; } })();
+    const allGuides = () => GUIDES.concat(((guidesCustom && guidesCustom.guides) || []).map(g => ({ ...g, custom: true, modes: { all: { label: 'Passi', steps: g.steps } } })));
+    async function guidesLoad() {
+      if (!canRead() || scriptVersion < 28 || navigator.onLine === false) return;
+      try {
+        const r = await accountCall({ action: 'guidesList', token: account.token });
+        if (r.status !== 'success') return;
+        guidesCustom = { guides: r.guides || [], canEdit: !!r.canEdit };
+        try { localStorage.setItem(GUIDES_KEY, JSON.stringify(guidesCustom)); } catch (e) {}
+        guideRender();
+      } catch (e) {}
+    }
+    async function guideEditor(g) {
+      g = g || { title: '', op: '', intro: '', fields: [], steps: [], secret: false, secretNote: '' };
+      let saved = null;
+      const p = openModal({ title: g.id ? T('Modifica guida') : T('Nuova guida'), okText: 'Salva',
+        bodyHtml: `<div class="field-group"><label class="field-label" for="geT">${T('Titolo')}</label><input id="geT" class="custom-input" maxlength="80" value="${escapeHtml(g.title)}" placeholder="${escapeHtml(T('Es. Modem FiberCop ZTE'))}"></div>
+          <div class="field-group"><label class="field-label" for="geO">${T('Operatore o apparato')}</label><input id="geO" class="custom-input" maxlength="40" value="${escapeHtml(g.op)}"></div>
+          <div class="field-group"><label class="field-label" for="geI">${T('Descrizione breve')}</label><input id="geI" class="custom-input" maxlength="300" value="${escapeHtml(g.intro)}"></div>
+          <div class="field-group"><label class="field-label" for="geF">${T('Dati da copiare (uno per riga, «Nome: valore»)')}</label><textarea id="geF" class="custom-input" rows="3" style="font:inherit;font-size:16px" placeholder="IP: 192.168.1.1">${escapeHtml(g.fields.map(f => f[0] + ': ' + f[1]).join('\n'))}</textarea></div>
+          <div class="field-group"><label class="field-label" for="geS">${T('Passi (uno per riga)')}</label><textarea id="geS" class="custom-input" rows="7" style="font:inherit;font-size:16px">${escapeHtml(g.steps.join('\n'))}</textarea></div>
+          <label class="md-sw"><input type="checkbox" id="geX" ${g.secret ? 'checked' : ''}> <span>${T('Ha credenziali riservate (le scrivi dopo, con «Modifica» nel riquadro credenziali)')}</span></label>
+          <div class="field-group"><label class="field-label" for="geN">${T('Avviso sulle credenziali (facoltativo)')}</label><input id="geN" class="custom-input" maxlength="200" value="${escapeHtml(g.secretNote || '')}"></div>
+          <div id="geMsg" class="form-msg" hidden></div>` });
+      const ok = $('modalOk');
+      const h = async ev => {
+        ev.stopImmediatePropagation(); ok.disabled = true;
+        const fields = $('geF').value.split('\n').map(l => { const i = l.indexOf(':'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null; }).filter(Boolean);
+        const guide = { id: g.id, title: $('geT').value, op: $('geO').value, intro: $('geI').value, fields, steps: $('geS').value.split('\n').map(x => x.trim()).filter(Boolean), secret: $('geX').checked, secretNote: $('geN').value };
+        try {
+          const r = await accountCall({ action: 'guideSave', token: account.token, guide });
+          if (r.status !== 'success') throw new Error(r.message);
+          saved = r.guide; closeModal(true);
+        } catch (e) { $('geMsg').className = 'form-msg err'; $('geMsg').hidden = false; $('geMsg').textContent = accountError(e); }
+        finally { ok.disabled = false; }
+      };
+      ok.addEventListener('click', h, true);
+      await p; ok.removeEventListener('click', h, true); ok.disabled = false;
+      if (saved) {
+        const l = (guidesCustom && guidesCustom.guides) || [];
+        guidesCustom = { guides: l.some(x => x.id === saved.id) ? l.map(x => x.id === saved.id ? saved : x) : l.concat([saved]), canEdit: true };
+        try { localStorage.setItem(GUIDES_KEY, JSON.stringify(guidesCustom)); } catch (e) {}
+        guideCur = saved.id; guideRender(); toast(T('Guida salvata: i tecnici la trovano in Guide installazione.'), 'success');
+      }
+    }
+    function guideRemove(g) {
+      const l = guidesCustom.guides, pos = l.findIndex(x => x.id === g.id); if (pos < 0) return;
+      l.splice(pos, 1); try { localStorage.setItem(GUIDES_KEY, JSON.stringify(guidesCustom)); } catch (e) {}
+      guideCur = null; guideRender();
+      undoToast(Tf('Guida «{0}» tolta.', g.title), {
+        undo: () => { l.splice(Math.min(pos, l.length), 0, g); try { localStorage.setItem(GUIDES_KEY, JSON.stringify(guidesCustom)); } catch (e) {} guideRender(); },
+        commit: () => accountCall({ action: 'guideDelete', token: account.token, id: g.id }).then(r => { if (r.status !== 'success') throw new Error(r.message); }).catch(e => { toast(accountError(e), 'error'); guidesLoad(); })
+      });
+    }
+
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20c';
+    const NEWS_ID = '2026-12-20d';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#0891b2', i: 'i-grad', t: 'Formazione completa e I miei dati', d: 'In Formazione c’è il nuovo percorso “Connettori, misure e sicurezza” con esame finale, e quando superi un esame puoi scaricare il tuo attestato in PDF. I risultati e i punti li vede il tuo responsabile nella classifica. Nel menu del tuo account trovi “I miei dati”: scarichi tutto quello che l’app conserva su di te, scegli se condividere la località approssimativa e puoi cancellare il tuo account.' },
       { c: '#0d9488', i: 'i-book', t: 'Guide installazione e Seriali ONT', d: 'Nuova voce 13 “Guide installazione”: la prima è l’ONT Nokia G-010G-D di Open Fiber, con IP, subnet mask e indirizzo da copiare, i passi da spuntare mentre lavori e le credenziali di accesso (solo per gli account approvati). Nuova voce 14 “Seriali ONT”: scansioni S/N e MAC dall’etichetta, aggiungi cliente e PFS e li ritrovi, copi o invii quando servono. Restano solo sul tuo telefono.' },
       { c: '#7c3aed', i: 'i-grad', t: 'Formazione per i nuovi tecnici', d: 'Nuova voce 12 “Formazione”. Nel Quiz impari i colori delle fibre di FiberCop, Open Fiber ed Enel con 4 esercizi a punti e un esame finale: superato con il 90% il colore è imparato, e con la Sfida mista prendi il diploma. Nel Glossario trovi le parole della fibra spiegate in breve, anche senza campo. In Documenti il tuo responsabile carica procedure e schede tecniche, che restano sul telefono.' },
       { c: '#16a34a', i: 'i-share', t: 'Invia, Annulla e scorciatoie', d: 'Nella scheda di un PFS o CNO il tasto verde “Invia” prepara un messaggio completo (comune, note, navigazione e link all’app) e lo manda su WhatsApp con un tocco. Se elimini per sbaglio una ribattitura, una posizione, una foto, una misura o un cavo dello schema, tocca “Annulla” nell’avviso in basso entro pochi secondi. Su Android, tenendo premuta l’icona di Fiber Tools, trovi le scorciatoie per Foto GPS, Metro GPS, Ribattitura e Posizioni PFS.' },

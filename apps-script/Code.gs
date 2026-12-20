@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 27;
+const SCRIPT_VERSION = 28;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -791,6 +791,7 @@ function listUsers_(b) {
     illimitati: ROLE_LEVEL[ruolo_(u.row)] >= 2 || !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
     esente: !!allP['ab_free_' + normEmail_(u.row[U.EMAIL])],
     avvisato: String(allP['dw_' + normEmail_(u.row[U.EMAIL])] || ''),
+    geo: (() => { try { const g = JSON.parse(allP['geo_' + normEmail_(u.row[U.EMAIL])] || 'null'); return g ? { citta: g.citta, regione: g.regione, cc: g.cc, data: g.data } : null; } catch (e) { return null; } })(),
     quiz: (() => { try { return JSON.parse(allP['quiz_' + normEmail_(u.row[U.EMAIL])] || 'null'); } catch (e) { return null; } })(),
     notaDisp: (() => { try { const x = JSON.parse(allP['devnote_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() })) };
 }
@@ -955,6 +956,147 @@ function docDelete_(b) {
   } finally { lock.releaseLock(); }
 }
 
+/** Classifica della formazione (solo amministratori). */
+function quizBoard_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const allP = props_().getProperties(), out = [];
+  a.users.rows.forEach(u => {
+    const email = normEmail_(u.row[U.EMAIL]);
+    let q = null; try { q = JSON.parse(allP['quiz_' + email] || 'null'); } catch (e) {}
+    if (!q) return;
+    const tracks = {};
+    QUIZ_TRACKS.forEach(k => { if (q[k]) tracks[k] = { best: q[k].best || 0, ok: !!q[k].ok, data: q[k].data || '' }; });
+    out.push({ nome: String(u.row[U.NOME] || email), email, societa: String(u.row[U.SOC] || ''), ruolo: ruolo_(u.row), xp: Number(q._xp) || 0, grado: q._grado || '', ultimo: q._ultimo || '', partite: Number(q._partite) || 0, tracks });
+  });
+  out.sort((x, y) => y.xp - x.xp || Object.values(y.tracks).filter(t => t.ok).length - Object.values(x.tracks).filter(t => t.ok).length);
+  return { status: 'success', board: out, iscritti: a.users.rows.filter(u => stato_(u.row) === 'attivo').length };
+}
+
+/* ------------------------------------------------------------------ località di connessione */
+// L'indirizzo IP non arriva allo script e non viene mai salvato: il telefono chiede a un servizio esterno
+// la località approssimativa (città/regione) e manda solo quella. L'utente può opporsi da «I miei dati».
+function geo_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const email = normEmail_(a.user.row[U.EMAIL]), p = props_();
+  if (b.on) p.deleteProperty('geo_off_' + email);
+  if (b.off) p.setProperty('geo_off_' + email, nowIt_());
+  if (b.clear || b.off) { p.deleteProperty('geo_' + email); return { status: 'success' }; }
+  if (p.getProperty('geo_off_' + email)) return { status: 'success', off: true };   // l'utente si è opposto da un altro telefono
+  const t = x => String(x || '').replace(/[<>]/g, '').trim().slice(0, 60);
+  const num = (x, lim) => { const n = Math.round(Number(x) * 100) / 100; return isFinite(n) && Math.abs(n) <= lim ? n : null; };
+  const g = { citta: t(b.city), regione: t(b.region), paese: t(b.country), cc: t(b.cc).toUpperCase().slice(0, 2), lat: num(b.lat, 90), lng: num(b.lng, 180), data: nowIt_() };
+  if (!g.citta && !g.regione && !g.cc) return err_('input', 'Località vuota');
+  p.setProperty('geo_' + email, JSON.stringify(g));
+  return { status: 'success' };
+}
+function geoStats_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const allP = props_().getProperties(), users = [];
+  a.users.rows.forEach(u => {
+    const email = normEmail_(u.row[U.EMAIL]);
+    let g = null; try { g = JSON.parse(allP['geo_' + email] || 'null'); } catch (e) {}
+    if (g) users.push({ nome: String(u.row[U.NOME] || email), email, societa: String(u.row[U.SOC] || ''), stato: stato_(u.row), citta: g.citta, regione: g.regione, cc: g.cc, lat: g.lat, lng: g.lng, data: g.data });
+  });
+  return { status: 'success', users, totale: a.users.rows.length };
+}
+
+/* ------------------------------------------------------------------ i miei dati (GDPR) */
+/** Tutto quello che Fiber Tools conserva su chi lo chiede. */
+function myData_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const row = a.user.row, email = normEmail_(row[U.EMAIL]), nome = norm_(row[U.NOME]), p = props_();
+  const prop = k => { try { return JSON.parse(p.getProperty(k + email) || 'null'); } catch (e) { return p.getProperty(k + email); } };
+  let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
+  const pick = (sh, fn, max) => { const v = sh.getDataRange().getDisplayValues(); const out = []; for (let i = 1; i < v.length && out.length < max; i++) { const r = fn(v[i]); if (r) out.push(r); } return out; };
+  const out = {
+    generato: nowIt_(),
+    account: { nome: row[U.NOME], email, societa: row[U.SOC] || '', ruolo: ruolo_(row), stato: stato_(row), registrato: row[U.REG] || '', ultimoAccesso: row[U.LAST] || '', ultimoDispositivo: row[U.DEV] || '' },
+    dispositivi: dids.map(x => ({ id: String(x[0]).slice(0, 8) + '…', ultimoUso: x[1] })),
+    formazione: prop('quiz_'),
+    localita: prop('geo_'),
+    richiestaSblocco: prop('appeal_'),
+    spiegazioneDispositivi: prop('devnote_'),
+    ribattiture: pick(ribSheet_(), r => norm_(r[3]) === nome ? { pfs: r[0], splitter: r[1], data: r[2] } : null, 3000),
+    posizioni: [].concat(...allPosSheets_().map(sh => pick(sh, r => norm_(r[5]) === nome || String(r[10]).indexOf(nome) >= 0 ? { pfs: r[1], data: r[6], verificata: r[10] } : null, 3000))),
+    note: pick(comSheet_(), r => normEmail_(r[4]) === email ? { data: r[1], pfs: r[2], testo: r[6] } : null, 2000),
+    correzioni: pick(sheet_(SH_FIX, FIX_HEADER), r => normEmail_(r[8]) === email ? { data: r[1], pfs: r[2], nota: r[10], stato: r[11] } : null, 2000),
+    attivita: pick(logSheet_(), r => norm_(r[4]) === nome || normEmail_(r[3]) === email || normEmail_(r[2]) === email ? { data: r[0], azione: r[1], dove: [r[2], r[3]].filter(Boolean).join(' · ') } : null, 3000)
+  };
+  log_('Dati personali scaricati', 'ACCOUNT', email, row[U.NOME], '');
+  return { status: 'success', dati: out };
+}
+/** Cancellazione dell'account chiesta dall'utente (il proprietario non può cancellarsi). */
+function deleteMe_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const row = a.user.row, email = normEmail_(row[U.EMAIL]);
+  if (ruolo_(row) === 'proprietario') return err_('input', 'Il proprietario non può cancellare il proprio account dall’app.');
+  if (String(b.conferma || '').trim().toUpperCase() !== 'ELIMINA') return err_('input', 'Scrivi ELIMINA per confermare.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const u = readUsers_(), t = u.rows.find(x => normEmail_(x.row[U.EMAIL]) === email);
+    if (t) u.sh.deleteRow(t.rowNum);
+    const p = props_();
+    ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'].forEach(k => p.deleteProperty(k + email));
+    log_('Account cancellato dall’utente', 'ACCOUNT', email, '', '');
+  } finally { lock.releaseLock(); }
+  return { status: 'success' };
+}
+
+/* ------------------------------------------------------------------ guide create dall'app */
+function guidesFile_() {
+  const p = props_(), id = p.getProperty('GUIDES_FILE_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = docFolder_().createFile('guide-installazione.json', '[]', 'application/json');
+  p.setProperty('GUIDES_FILE_ID', f.getId());
+  return f;
+}
+function guidesRead_() { try { return JSON.parse(guidesFile_().getBlob().getDataAsString() || '[]'); } catch (e) { return []; } }
+function guidesList_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  return { status: 'success', guides: guidesRead_(), canEdit: ROLE_LEVEL[ruolo_(a.user.row)] >= 2 };
+}
+function guideSave_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const t = (x, n) => String(x || '').replace(/[<>]/g, '').trim().slice(0, n);
+  const g = b.guide || {};
+  const title = t(g.title, 80); if (title.length < 3) return err_('input', 'Scrivi il titolo della guida.');
+  const steps = (Array.isArray(g.steps) ? g.steps : []).map(x => t(x, 400)).filter(Boolean).slice(0, 40);
+  if (!steps.length) return err_('input', 'Scrivi almeno un passo.');
+  const fields = (Array.isArray(g.fields) ? g.fields : []).map(f => [t(f[0], 40), t(f[1], 120), /^https?:\/\//i.test(String(f[1] || '').trim()) ? 1 : 0]).filter(f => f[0] && f[1]).slice(0, 12);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const list = guidesRead_();
+    const id = /^g_[a-z0-9]{6,20}$/.test(String(g.id || '')) ? g.id : 'g_' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase();
+    const prev = list.find(x => x.id === id);
+    if (!prev && list.length >= 50) return err_('input', 'Hai già 50 guide: togline qualcuna.');
+    const ng = { id, title, op: t(g.op, 40), intro: t(g.intro, 300), fields, steps, secret: !!g.secret, secretNote: t(g.secretNote, 200), c: /^#[0-9a-f]{6}$/i.test(g.c) ? g.c : '#0d9488', data: nowIt_(), autore: String(a.user.row[U.NOME] || '') };
+    const next = prev ? list.map(x => x.id === id ? ng : x) : list.concat([ng]);
+    guidesFile_().setContent(JSON.stringify(next));
+    log_(prev ? 'Guida modificata' : 'Guida aggiunta', 'GUIDE', title, a.user.row[U.NOME], '');
+    return { status: 'success', guide: ng };
+  } finally { lock.releaseLock(); }
+}
+function guideDelete_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const list = guidesRead_(), g = list.find(x => x.id === String(b.id || ''));
+    if (!g) return { status: 'success' };
+    guidesFile_().setContent(JSON.stringify(list.filter(x => x.id !== g.id)));
+    const all = guideSecGet_(); if (all[g.id]) { delete all[g.id]; props_().setProperty('guide_sec', JSON.stringify(all)); }
+    log_('Guida tolta', 'GUIDE', g.title, a.user.row[U.NOME], '');
+    return { status: 'success' };
+  } finally { lock.releaseLock(); }
+}
+
 /* ------------------------------------------------------------------ guide installazione: credenziali riservate */
 // Le credenziali degli apparati NON stanno nel codice (il repository è pubblico): le inserisce un amministratore dall'app
 // e si mandano solo agli account approvati.
@@ -981,7 +1123,7 @@ function guideSecretSet_(b) {
 }
 
 /* ------------------------------------------------------------------ formazione: quiz colori */
-const QUIZ_TRACKS = ['fibercop', 'openfiber', 'enel', 'mista'];
+const QUIZ_TRACKS = ['fibercop', 'openfiber', 'enel', 'mista', 'tecnica'];
 /** Salva il miglior risultato dell'esame finale di un percorso (si vede in Gestione utenti). */
 function quizSave_(b) {
   const a = authUser_(b.token, 1);
@@ -993,8 +1135,13 @@ function quizSave_(b) {
   const email = normEmail_(a.user.row[U.EMAIL]), key = 'quiz_' + email, p = props_();
   let q = {}; try { q = JSON.parse(p.getProperty(key) || '{}'); } catch (e) {}
   const prev = q[track] || {};
-  const passed = pct >= 90;
-  q[track] = { best: Math.max(prev.best || 0, pct), punti: Math.max(prev.punti || 0, punti), ok: !!(prev.ok || passed), data: (passed && !prev.ok) ? nowIt_() : (prev.data || ''), prove: (prev.prove || 0) + 1 };
+  const exam = b.exam !== false;
+  const passed = exam && pct >= 90;
+  // riepilogo generale (punti totali e grado) per la classifica degli amministratori
+  q._xp = Math.max(Number(q._xp) || 0, Math.max(0, Math.min(100000, Math.round(Number(b.xp) || 0))));
+  q._grado = String(b.grado || q._grado || '').slice(0, 40);
+  q._ultimo = nowIt_(); q._partite = (Number(q._partite) || 0) + 1;
+  if (exam) q[track] = { best: Math.max(prev.best || 0, pct), punti: Math.max(prev.punti || 0, punti), ok: !!(prev.ok || passed), data: (passed && !prev.ok) ? nowIt_() : (prev.data || ''), prove: (prev.prove || 0) + 1 };
   p.setProperty(key, JSON.stringify(q));
   if (passed && !prev.ok) log_('Formazione superata', 'FORMAZIONE', track, a.user.row[U.NOME], pct + '%');
   return { status: 'success', quiz: q };
@@ -1750,6 +1897,14 @@ function doPost(e) {
     if (action === 'quizSave') return json_(quizSave_(b));
     if (action === 'guideSecrets') return json_(guideSecrets_(b));
     if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
+    if (action === 'quizBoard') return json_(quizBoard_(b));
+    if (action === 'geo') return json_(geo_(b));
+    if (action === 'geoStats') return json_(geoStats_(b));
+    if (action === 'myData') return json_(myData_(b));
+    if (action === 'deleteMe') return json_(deleteMe_(b));
+    if (action === 'guidesList') return json_(guidesList_(b));
+    if (action === 'guideSave') return json_(guideSave_(b));
+    if (action === 'guideDelete') return json_(guideDelete_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };

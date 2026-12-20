@@ -4217,7 +4217,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '47d9c793';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cb691ada';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -8590,6 +8590,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
           if (canWrite() && !account.societa) askSocieta();
           if (d.avviso) showDevWarning(d.avviso);
+          if (d.esameAltrove && !(ac.run && ac.run.exam)) toast(T('Sul tuo account c’è un esame in corso su un altro dispositivo: quell’esame viene annullato.'), 'error', 7000);
           setTimeout(() => geoPing(), 4000);
         }
       } catch (e) {
@@ -11454,8 +11455,25 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         qs.push(q);
       }
       ac.run = { track: trackKey, mi: isMix ? -1 : mi, m, t, qs, i: 0, pts: 0, ok: 0, streak: 0, best: 0, wrong: [], at: Date.now(), answered: false, timer: 0,
-        exam: !!(isMix || m.exam), t0: Date.now(), uscite: 0, copie: 0, annullato: false, hiddenAt: 0 };
+        exam: !!(isMix || m.exam), t0: Date.now(), uscite: 0, copie: 0, annullato: false, hiddenAt: 0, motivo: '', sid: '' };
       ac.view = 'run'; acRunRender(); window.scrollTo({ top: 0 });
+      if (ac.run.exam) acLiveStart(ac.run);
+    }
+    /** Esame: lo stesso account non deve essere aperto su un altro dispositivo, altrimenti l'esame è annullato. */
+    function acLiveStart(r) {
+      if (!canWrite() || scriptVersion < 32) return;
+      r.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      toast(T('Esame iniziato: non lasciare la pagina e non aprire il tuo account su altri dispositivi fino alla fine.'), 'info', 5000);
+      const ping = fase => accountCall({ action: 'quizLive', token: account.token, fase, sid: r.sid, did: deviceId(), dsig: deviceSig() })
+        .then(d => { if (d && d.other && ac.run === r && !r.annullato) acAnnulDev(r); }).catch(() => {});
+      ping('start');
+      r.live = setInterval(() => { if (ac.run !== r) { clearInterval(r.live); return; } ping('ping'); }, 20000);
+    }
+    function acAnnulDev(r) {
+      clearInterval(r.timer); clearInterval(r.live);
+      r.annullato = true; r.motivo = 'dispositivi';
+      try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
+      acFinish();
     }
     function acRunRender() {
       const r = ac.run, box = $('ac_quiz');
@@ -11511,17 +11529,29 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (!r.hiddenAt) return;
       r.hiddenAt = 0; r.uscite++;
       if (!r.exam) return;
-      if (r.uscite >= 2) { clearInterval(r.timer); r.annullato = true; acFinish(); return; }
+      if (r.uscite >= 2) { clearInterval(r.timer); clearInterval(r.live); r.annullato = true; r.motivo = 'pagina'; acFinish(); return; }
       toast(T('Hai lasciato la pagina durante l’esame. Se succede di nuovo l’esame viene annullato e risulti bocciato.'), 'error', 6000);
       try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
     }
+    /** Il server ha annullato l'esame (account aperto su un altro dispositivo): il risultato non vale. */
+    function acRevoke(r, motivo) {
+      const d = acLoad(); d.x = d.x || {};
+      if (r.prevX) d.x[r.track] = r.prevX; else delete d.x[r.track];
+      acStore(d);
+      const v = document.querySelector('#ac_quiz .qz-verdict');
+      if (v) { v.className = 'qz-verdict ko'; v.textContent = T('BOCCIATO'); v.insertAdjacentHTML('afterend', `<p class="qz-annul">⚠️ ${T('Esame annullato: il tuo account risulta aperto su un altro dispositivo durante l’esame.')}</p>`); }
+      document.querySelectorAll('#ac_quiz [data-accert]').forEach(b => b.remove());
+      confirmBox(T('Esame annullato'), T('Il tuo account risulta aperto su un altro dispositivo durante l’esame: il risultato non è valido e l’esame va rifatto.'), T('Ho capito'), true);
+    }
     function acFinish() {
       const r = ac.run, d = acLoad(), pct = r.annullato ? 0 : Math.round(r.ok / r.qs.length * 100), st = acStars(pct);
+      clearInterval(r.live);
       ac.run = null; ac.view = r.track === 'mista' ? 'home' : 'track'; ac.track = r.track === 'mista' ? null : r.track;
       d.m = d.m || {}; d.x = d.x || {};
       let newBest = false, passedNow = false;
       if (r.track === 'mista' || r.m.exam) {
         const prev = d.x[r.track] || {};
+        r.prevX = d.x[r.track] ? { ...d.x[r.track] } : null;
         passedNow = pct >= AC_PASS && !prev.ok;
         d.x[r.track] = { best: Math.max(prev.best || 0, pct), pts: Math.max(prev.pts || 0, r.pts), ok: !!(prev.ok || pct >= AC_PASS), data: passedNow ? new Date().toLocaleDateString('it-IT') : (prev.data || '') };
       }
@@ -11533,14 +11563,15 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       acStore(d);
       // i punti e i risultati vanno al server: gli amministratori vedono la classifica
       if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: r.exam, xp: acXp(d), grado: acRank(acXp(d)).name,
-        uscite: r.uscite, copie: r.copie, annullato: r.annullato, n: r.qs.length, durata: Date.now() - r.t0 }).catch(() => {});
+        uscite: r.uscite, copie: r.copie, annullato: r.annullato, motivo: r.motivo, sid: r.sid, n: r.qs.length, durata: Date.now() - r.t0 })
+        .then(res => { if (res && res.annullato && !r.annullato && r.exam) acRevoke(r, res.motivo); }).catch(() => {});
       const nMis = r.track === 'tecnica' ? TECH_MISSIONS.length : AC_MISSIONS.length;
       const next = r.mi >= 0 && r.mi < nMis - 1 && pct >= AC_UNLOCK;
       const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : r.track === 'tecnica' ? '🎓 ' + T('Hai superato l’esame su connettori, misure e sicurezza!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
       const verdict = r.exam ? (pct >= AC_PASS ? 'ok' : 'ko') : '';
       $('ac_quiz').innerHTML = `<div class="qz-end${passedNow ? ' pass' : ''}" style="--tc:${r.t.c}">
           ${verdict ? `<div class="qz-verdict ${verdict}">${verdict === 'ok' ? T('PROMOSSO') : T('BOCCIATO')}</div>` : ''}
-          ${r.annullato ? `<p class="qz-annul">⚠️ ${T('Esame annullato: hai lasciato la pagina durante l’esame.')}</p>` : ''}
+          ${r.annullato ? `<p class="qz-annul">⚠️ ${r.motivo === 'dispositivi' ? T('Esame annullato: il tuo account risulta aperto su un altro dispositivo durante l’esame.') : T('Esame annullato: hai lasciato la pagina durante l’esame.')}</p>` : ''}
           <div class="qz-end-stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>
           <h3>${escapeHtml(title)}</h3>
           <div class="qz-end-grid"><div><b>${pct}%</b><small>${T('risposte giuste')}</small></div><div><b>${r.pts}</b><small>${T('punti')}</small></div><div><b>${r.best}</b><small>${T('di fila')}</small></div></div>
@@ -12351,7 +12382,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
       { c: '#ea580c', i: 'i-table', t: 'Schema giunzione: fibre per tubetto', d: 'Ogni cavo dello schema di giunzione ha la nuova scelta “Fibre per tubetto” (12, 24 o 36). Nei tubetti da 36 i colori si ripetono: 1–12 lisce, 13–24 tacchettate, 25–36 doppio tacchettate. In automatico resta la regola di prima.' },
-      { c: '#16a34a', i: 'i-grad', t: 'Attestato finale con timbro e firma', d: 'Chi supera tutti e 5 gli esami della Formazione riceve l’attestato finale in PDF, con il risultato, il timbro di Fiber Tools e la firma del titolare. Alla fine di ogni esame compare PROMOSSO o BOCCIATO. Durante gli esami non si può uscire dalla pagina: la prima volta arriva un avviso, la seconda l’esame viene annullato.' },
+      { c: '#16a34a', i: 'i-grad', t: 'Attestato finale con timbro e firma', d: 'Chi supera tutti e 5 gli esami della Formazione riceve l’attestato finale in PDF, con il risultato, il timbro di Fiber Tools e la firma del titolare. Alla fine di ogni esame compare PROMOSSO o BOCCIATO. Durante gli esami non si può uscire dalla pagina: la prima volta arriva un avviso, la seconda l’esame viene annullato. Anche aprire lo stesso account su un altro dispositivo durante l’esame lo annulla.' },
       { c: '#0891b2', i: 'i-grad', t: 'Formazione completa e I miei dati', d: 'In Formazione c’è il nuovo percorso “Connettori, misure e sicurezza” con esame finale, e quando superi un esame puoi scaricare il tuo attestato in PDF. I risultati e i punti li vede il tuo responsabile nella classifica. Nel menu del tuo account trovi “I miei dati”: scarichi tutto quello che l’app conserva su di te, scegli se condividere la località approssimativa e puoi cancellare il tuo account.' },
       { c: '#0d9488', i: 'i-book', t: 'Guide installazione e Seriali ONT', d: 'Nuova voce 13 “Guide installazione”: la prima è l’ONT Nokia G-010G-D di Open Fiber, con IP, subnet mask e indirizzo da copiare, i passi da spuntare mentre lavori e le credenziali di accesso (solo per gli account approvati). Nuova voce 14 “Seriali ONT”: scansioni S/N e MAC dall’etichetta, aggiungi cliente e PFS e li ritrovi, copi o invii quando servono. Restano solo sul tuo telefono.' },
       { c: '#7c3aed', i: 'i-grad', t: 'Formazione per i nuovi tecnici', d: 'Nuova voce 12 “Formazione”. Nel Quiz impari i colori delle fibre di FiberCop, Open Fiber ed Enel con 4 esercizi a punti e un esame finale: superato con il 90% il colore è imparato, e con la Sfida mista prendi il diploma. Nel Glossario trovi le parole della fibra spiegate in breve, anche senza campo. In Documenti il tuo responsabile carica procedure e schede tecniche, che restano sul telefono.' },

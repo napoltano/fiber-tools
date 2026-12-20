@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 31;
+const SCRIPT_VERSION = 32;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -693,6 +693,7 @@ function me_(b) {
   if (a.error) return a.error;
   if (touch_(a, b.device, b.did, b.dsig) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
   const res = { status: 'success', user: publicUser_(a.user.row) };
+  if (quizSeen_(normEmail_(a.user.row[U.EMAIL]), b.did, b.dsig, b.device)) res.esameAltrove = true;
   if (ROLE_LEVEL[res.user.ruolo] >= 2) { res.pendingCount = pendingCount_(a.users); res.pendingFixes = pendingFixes_(); }
   const w = devWarn_(a.user.row);
   if (w) res.avviso = w;
@@ -1253,12 +1254,56 @@ function guideSecretSet_(b) {
 /* ------------------------------------------------------------------ formazione: quiz colori */
 const QUIZ_TRACKS = ['fibercop', 'openfiber', 'enel', 'mista', 'tecnica'];
 /** Salva il miglior risultato dell'esame finale di un percorso (si vede in Gestione utenti). */
+/* Esame in corso: lo stesso account non deve essere aperto su un altro dispositivo.
+   Il telefono che fa l'esame lo segnala all'inizio e ogni 20 secondi; se nel frattempo arriva una richiesta
+   dallo stesso account da un altro dispositivo, l'esame viene annullato (e il server lo annulla comunque al salvataggio). */
+const QZ_LIVE_TTL = 75 * 1000;
+function qzDevOk_(did, sig) {
+  return { did: String(did || '').replace(/[^\w-]/g, '').slice(0, 24), sig: /^[a-z0-9]{6,16}$/.test(String(sig || '')) ? String(sig) : '' };
+}
+function qzOther_(live, d) {
+  if (!live || !d.did) return false;
+  return live.did !== d.did;
+}
+function qzGet_(email) { try { return JSON.parse(CacheService.getScriptCache().get('qzl_' + email) || 'null'); } catch (e) { return null; } }
+function qzPut_(email, live) { try { CacheService.getScriptCache().put('qzl_' + email, JSON.stringify(live), 1800); } catch (e) {} }
+/** Chiamata da ogni richiesta con il codice del dispositivo: se c'è un esame in corso altrove, lo segna. */
+function quizSeen_(email, did, sig, devName) {
+  const live = qzGet_(email), d = qzDevOk_(did, sig);
+  if (!live || live.end || Date.now() - live.t > QZ_LIVE_TTL || !qzOther_(live, d)) return false;
+  if (!live.other) { live.other = 'account aperto anche su un altro dispositivo' + (devName ? ' (' + cleanDev_(devName) + ')' : '') + ' durante l\'esame'; qzPut_(email, live); }
+  return true;
+}
+function quizLive_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const email = normEmail_(a.user.row[U.EMAIL]), d = qzDevOk_(b.did, b.dsig), sid = String(b.sid || '').replace(/[^\w-]/g, '').slice(0, 24);
+  if (!sid) return err_('input', 'Sessione esame mancante');
+  let live = qzGet_(email);
+  const fresh = live && !live.end && Date.now() - live.t <= QZ_LIVE_TTL;
+  if (b.fase === 'start') {
+    // un esame era già in corso su un altro dispositivo: due dispositivi insieme, annullati entrambi
+    const doppio = fresh && live.sid !== sid && qzOther_(live, d);
+    const other = doppio ? 'esame aperto contemporaneamente su due dispositivi' : '';
+    qzPut_(email, { sid, did: d.did, sig: d.sig, t: Date.now(), other, prev: doppio ? live.sid : '' });
+    return { status: 'success', other };
+  }
+  if (!live || live.sid !== sid) {
+    // il mio esame è stato sostituito da uno partito su un altro dispositivo
+    if (live && live.prev === sid) return { status: 'success', other: live.other || 'esame aperto contemporaneamente su due dispositivi' };
+    return { status: 'success', other: '' };
+  }
+  if (b.fase === 'end') { live.end = Date.now(); qzPut_(email, live); return { status: 'success', other: live.other || '' }; }
+  live.t = Date.now(); qzPut_(email, live);
+  return { status: 'success', other: live.other || '' };
+}
+
 function quizSave_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   const track = String(b.track || '');
   if (!QUIZ_TRACKS.includes(track)) return err_('input', 'Percorso non valido');
-  const pct = Math.max(0, Math.min(100, Math.round(Number(b.pct) || 0)));
+  let pct = Math.max(0, Math.min(100, Math.round(Number(b.pct) || 0)));
   const punti = Math.max(0, Math.min(5000, Math.round(Number(b.punti) || 0)));
   const email = normEmail_(a.user.row[U.EMAIL]), key = 'quiz_' + email, p = props_();
   let q = {}; try { q = JSON.parse(p.getProperty(key) || '{}'); } catch (e) {}
@@ -1268,7 +1313,14 @@ function quizSave_(b) {
   const uscite = Math.max(0, Math.min(99, Math.round(Number(b.uscite) || 0))), copie = Math.max(0, Math.min(99, Math.round(Number(b.copie) || 0)));
   const nDom = Math.max(1, Math.min(50, Math.round(Number(b.n) || 10))), durata = Math.max(0, Number(b.durata) || 0);
   const motivi = [];
-  if (b.annullato) motivi.push('esame annullato: pagina lasciata ' + uscite + ' volte');
+  // esame fatto mentre l'account era aperto su un altro dispositivo: annullato anche se il telefono non lo ha detto
+  const live = qzGet_(email), sid = String(b.sid || '');
+  let altroDisp = '';
+  if (live && sid && (live.sid === sid || live.prev === sid) && live.other) altroDisp = live.other;
+  if (b.motivo === 'dispositivi' && !altroDisp) altroDisp = 'account aperto anche su un altro dispositivo durante l\'esame';
+  if (altroDisp) { b.annullato = true; pct = 0; }
+  if (altroDisp && exam) motivi.push('esame annullato: ' + altroDisp);
+  else if (b.annullato) motivi.push('esame annullato: pagina lasciata ' + uscite + ' volte');
   else if (uscite) motivi.push('pagina lasciata ' + uscite + (uscite === 1 ? ' volta' : ' volte'));
   if (copie) motivi.push('testo copiato ' + copie + (copie === 1 ? ' volta' : ' volte'));
   const troppoVeloce = exam && b.durata != null && durata < nDom * 1200;
@@ -1280,6 +1332,7 @@ function quizSave_(b) {
     if (exam) log_('Formazione: comportamento sospetto', 'FORMAZIONE', track, a.user.row[U.NOME], motivi.join(' · '));
   }
   const passed = exam && pct >= 90 && !b.annullato && !troppoVeloce;
+  if (sid && live && live.sid === sid) { live.end = Date.now(); qzPut_(email, live); }
   // riepilogo generale (punti totali e grado) per la classifica degli amministratori
   q._xp = Math.max(Number(q._xp) || 0, Math.max(0, Math.min(100000, Math.round(Number(b.xp) || 0))));
   q._grado = String(b.grado || q._grado || '').slice(0, 40);
@@ -1287,7 +1340,7 @@ function quizSave_(b) {
   if (exam) q[track] = { best: Math.max(prev.best || 0, pct), punti: Math.max(prev.punti || 0, punti), ok: !!(prev.ok || passed), data: (passed && !prev.ok) ? nowIt_() : (prev.data || ''), prove: (prev.prove || 0) + 1 };
   p.setProperty(key, JSON.stringify(q));
   if (passed && !prev.ok) log_('Formazione superata', 'FORMAZIONE', track, a.user.row[U.NOME], pct + '%');
-  return { status: 'success', quiz: q };
+  return { status: 'success', quiz: q, annullato: !!altroDisp, motivo: altroDisp };
 }
 
 /* ------------------------------------------------------------------ lettura */
@@ -1916,7 +1969,7 @@ function readAction_(b) {
   }
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
-  if (b.action === 'data') touch_(a, b.device, b.did, b.dsig);
+  if (b.action === 'data') { touch_(a, b.device, b.did, b.dsig); quizSeen_(normEmail_(a.user.row[U.EMAIL]), b.did, b.dsig, b.device); }
   if (b.action === 'comments') return listComments_(a, b.pfs);
   if (b.action === 'pushInbox') return pushInbox_(a);
   if (b.action === 'history') return { status: 'success', version: SCRIPT_VERSION, history: history_(norm_(b.pfs), norm_(b.splitter), viewerOf_(a)) };
@@ -2038,6 +2091,7 @@ function doPost(e) {
     if (action === 'docUpload') return json_(docUpload_(b));
     if (action === 'docDelete') return json_(docDelete_(b));
     if (action === 'quizSave') return json_(quizSave_(b));
+    if (action === 'quizLive') return json_(quizLive_(b));
     if (action === 'guideSecrets') return json_(guideSecrets_(b));
     if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
     if (action === 'quizBoard') return json_(quizBoard_(b));

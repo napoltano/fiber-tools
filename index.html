@@ -1663,8 +1663,11 @@
     .gd-intro { margin: 8px 0 10px; font-size: .86rem; line-height: 1.45; }
     .gd-fields, .gd-sec { display: flex; flex-direction: column; gap: 6px; }
     .gd-f { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card-2); }
-    .gd-f span { flex: 1; min-width: 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
-    .gd-f b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; word-break: break-all; }
+    .gd-f span { flex: 0 1 34%; min-width: 0; color: var(--muted); font-size: .76rem; font-weight: 700; line-height: 1.25; }
+    .gd-f b { flex: 1; min-width: 0; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; overflow-wrap: anywhere; }
+    .gd-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; margin-bottom: 10px; border-radius: 16px; background: var(--card-2); border: 1px solid var(--border); }
+    .gd-modes button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: .86rem; cursor: pointer; }
+    .gd-modes button.on { background: var(--card); color: var(--text); box-shadow: 0 4px 14px -6px rgba(0,0,0,.25); }
     .gd-steps { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
     .gd-step { display: flex; align-items: flex-start; gap: 12px; padding: 12px; min-height: 56px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
     .gd-step.done { background: color-mix(in srgb, #16a34a 10%, var(--card)); border-color: color-mix(in srgb, #16a34a 45%, var(--border)); }
@@ -4154,7 +4157,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '88ef7428';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '72960342';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -11558,22 +11561,58 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const GUIDE_SEC_KEY = 'fiber_tools_guide_sec';
     const GUIDES = [{
       id: 'ont_of_nokia', title: 'ONT Nokia G-010G-D', op: 'Open Fiber', c: '#16a34a',
-      intro: 'Configurazione dell’ONT dal PC, con il cavo di rete collegato alla porta LAN dell’ONT.',
-      fields: [['IP da dare al PC', '192.168.1.100'], ['Subnet mask', '255.255.255.0'], ['Pagina dell’ONT', 'http://192.168.1.254/', 1]],
-      steps: [
-        'Collega l’ONT al PC con un cavo di rete nella porta LAN dell’ONT.',
-        'Imposta sul PC l’indirizzo IP 192.168.1.100 con subnet mask 255.255.255.0 (vedi sotto come si fa su Windows).',
-        'Scollega la bretella ottica tra ONT e borchia ottica.',
-        'Apri il browser sul PC e vai su http://192.168.1.254/ : si apre la pagina di accesso Nokia.',
-        'Inserisci le credenziali Open Fiber che trovi qui sotto.',
-        'Prosegui con la configurazione prevista dalla procedura Open Fiber completa.'
-      ],
-      win: ['Impostazioni → Rete e Internet → Ethernet', 'Assegnazione IP → Modifica → Manuale', 'Attiva IPv4: Indirizzo IP 192.168.1.100, Subnet mask 255.255.255.0 (gateway vuoto) → Salva', 'Finito il lavoro rimetti “Automatico (DHCP)”, altrimenti il PC non naviga su altre reti.'],
+      intro: 'Configurazione dell’ONT con il cavo di rete nella porta LAN, da PC, iPhone o Android.',
+      fields: [['IP da dare al dispositivo', '192.168.1.100'], ['Subnet mask', '255.255.255.0'], ['Pagina dell’ONT', 'http://192.168.1.254/', 1]],
+      modes: {
+        pc: { label: 'PC Windows', steps: [
+          'Collega l’ONT al PC con un cavo di rete nella porta LAN dell’ONT.',
+          'Imposta sul PC l’indirizzo IP 192.168.1.100 con subnet mask 255.255.255.0 (vedi sotto come si fa su Windows).',
+          'Scollega la bretella ottica tra ONT e borchia ottica.',
+          'Apri il browser sul PC e vai su http://192.168.1.254/ : si apre la pagina di accesso Nokia.',
+          'Inserisci le credenziali Open Fiber che trovi qui sotto.',
+          'Prosegui con la configurazione prevista dalla procedura Open Fiber completa.',
+          'Finito il lavoro rimetti l’IP del PC in “Automatico (DHCP)”, altrimenti il PC non naviga su altre reti.'
+        ], how: ['Come si imposta l’IP su Windows', ['Impostazioni → Rete e Internet → Ethernet', 'Assegnazione IP → Modifica → Manuale', 'Attiva IPv4: Indirizzo IP 192.168.1.100, Subnet mask 255.255.255.0 (gateway vuoto) → Salva']] },
+        iphone: { label: 'iPhone', steps: [
+          'Prendi un adattatore di rete: USB-C → Ethernet per iPhone 15 e successivi; per gli iPhone con Lightning l’adattatore Apple “da Lightning a USB 3 per fotocamere” con un adattatore USB → Ethernet.',
+          'Prima di iniziare apri questa guida con il campo, così le credenziali restano sul telefono anche dopo.',
+          'Collega l’adattatore all’iPhone e il cavo di rete alla porta LAN dell’ONT.',
+          'Disattiva il Wi-Fi, così l’iPhone parla con l’ONT dal cavo.',
+          'Apri Impostazioni → Ethernet (compare solo con l’adattatore collegato) → tocca l’adattatore → Configura IP → Manuale.',
+          'Scrivi Indirizzo IP 192.168.1.100 e Maschera di sottorete 255.255.255.0, lascia vuoto Router → Salva.',
+          'Scollega la bretella ottica tra ONT e borchia ottica.',
+          'Apri Safari e vai su http://192.168.1.254/ : se avvisa che il sito non è sicuro è normale, è la pagina interna dell’ONT.',
+          'Torna su Fiber Tools, copia utente e password dal riquadro qui sotto e incollali nella pagina Nokia.',
+          'Prosegui con la configurazione prevista dalla procedura Open Fiber completa.',
+          'Alla fine: Impostazioni → Ethernet → Configura IP → Automatico, scollega l’adattatore e riattiva il Wi-Fi.'
+        ] },
+        android: { label: 'Android', steps: [
+          'Prendi un adattatore di rete USB-C → Ethernet.',
+          'Prima di iniziare apri questa guida con il campo, così le credenziali restano sul telefono anche dopo.',
+          'Collega l’adattatore al telefono e il cavo di rete alla porta LAN dell’ONT.',
+          'Disattiva il Wi-Fi, così il telefono parla con l’ONT dal cavo.',
+          'Apri Impostazioni e cerca “Ethernet” nella barra di ricerca delle impostazioni (il percorso cambia da marca a marca).',
+          'Se trovi “Impostazioni IP” → Statico (o Manuale): Indirizzo IP 192.168.1.100, Maschera 255.255.255.0 (o lunghezza prefisso 24), gateway vuoto → Salva.',
+          'Se il telefono non ha l’opzione per l’IP statico (succede su molti Android), da quel telefono non si può configurare: usa un PC o un iPhone.',
+          'Scollega la bretella ottica tra ONT e borchia ottica.',
+          'Apri Chrome e vai su http://192.168.1.254/ : se avvisa che la connessione non è sicura è normale, è la pagina interna dell’ONT.',
+          'Torna su Fiber Tools, copia utente e password dal riquadro qui sotto e incollali nella pagina Nokia.',
+          'Prosegui con la configurazione prevista dalla procedura Open Fiber completa.',
+          'Alla fine rimetti l’IP in automatico (DHCP), scollega l’adattatore e riattiva il Wi-Fi.'
+        ] }
+      },
       secret: true,
       secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.',
       doc: 'Procedura Installazione ONT GPON NOKIA G-010G-D'
     }];
     let guideCur = null, guideSec = null, guideSecEdit = false;
+    const guideModeSel = {};
+    /** Scheda di partenza: quella del dispositivo che sta aprendo la guida. */
+    function guideMode(g) {
+      if (guideModeSel[g.id] && g.modes[guideModeSel[g.id]]) return guideModeSel[g.id];
+      const m = isIOS() ? 'iphone' : /Android/i.test(navigator.userAgent) ? 'android' : 'pc';
+      return g.modes[m] ? m : Object.keys(g.modes)[0];
+    }
     const guideDone = {};
     const guideSecCached = () => { try { return JSON.parse(lsGet(GUIDE_SEC_KEY, 'null')); } catch (e) { return null; } };
     async function guideOpen() {
@@ -11599,7 +11638,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           `<small class="ac-note">${T('Altre guide arriveranno con i prossimi aggiornamenti.')}</small>`;
         return;
       }
-      const g = GUIDES.find(x => x.id === guideCur), done = guideDone[g.id] || (guideDone[g.id] = new Set());
+      const g = GUIDES.find(x => x.id === guideCur), mode = guideMode(g), M = g.modes[mode], dk = g.id + ':' + mode, done = guideDone[dk] || (guideDone[dk] = new Set());
       const sec = guideSec && guideSec.s && guideSec.s[g.id];
       box.innerHTML = `<button type="button" class="btn-xs ac-back" data-gback><svg><use href="#i-back"/></svg> ${T('Guide')}</button>
         <div class="ac-study" style="--tc:${g.c}">
@@ -11609,9 +11648,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
             <button type="button" class="btn-xs" data-gcopy="${escapeHtml(v)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button>
             ${link ? `<a class="btn-xs" href="${escapeHtml(v)}" target="_blank" rel="noopener" aria-label="${escapeHtml(T('Apri'))}"><svg><use href="#i-eye"/></svg></a>` : ''}</div>`).join('')}</div>
         </div>
-        <div class="gd-steps">${g.steps.map((t, i) => `<button type="button" class="gd-step${done.has(i) ? ' done' : ''}" data-gstep="${i}">
+        <div class="gd-modes" role="tablist">${Object.entries(g.modes).map(([k, m]) => `<button type="button" data-gmode="${k}" class="${k === mode ? 'on' : ''}">${escapeHtml(T(m.label))}</button>`).join('')}</div>
+        <div class="gd-steps">${M.steps.map((t, i) => `<button type="button" class="gd-step${done.has(i) ? ' done' : ''}" data-gstep="${i}">
             <span class="gd-n">${done.has(i) ? '✓' : i + 1}</span><span class="gd-t">${escapeHtml(T(t))}</span></button>`).join('')}
-          <div class="gd-prog"><span>${Tf('{0} passi su {1}', done.size, g.steps.length)}</span>${done.size ? `<button type="button" class="btn-xs" data-greset>${T('Ricomincia')}</button>` : ''}</div>
+          <div class="gd-prog"><span>${Tf('{0} passi su {1}', done.size, M.steps.length)}</span>${done.size ? `<button type="button" class="btn-xs" data-greset>${T('Ricomincia')}</button>` : ''}</div>
         </div>
         ${g.secret ? `<div class="gd-sec">
           <div class="gd-sec-h"><svg><use href="#i-lock"/></svg><b>${T('Credenziali di accesso')}</b>${guideSec && guideSec.canEdit ? `<button type="button" class="btn-xs" data-gsecedit>${T('Modifica')}</button>` : ''}</div>
@@ -11620,7 +11660,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
               <div class="gd-f"><span>${T('Password')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.pass)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
             : `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Non ancora inserite: tocca “Modifica” e scrivile tu. Restano sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per averle anche offline.') : T('Non ancora inserite da un amministratore.')}</p>`}
           <p class="gd-warn">⚠️ ${T(g.secretNote)}</p></div>` : ''}
-        <details class="gd-win"><summary>${T('Come si imposta l’IP su Windows')}</summary><ol>${g.win.map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>
+        ${M.how ? `<details class="gd-win" open><summary>${T(M.how[0])}</summary><ol>${M.how[1].map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>` : ''}
         ${g.doc ? `<p class="ac-note">${Tf('Documento completo: «{0}». Caricalo in Formazione → Documenti per averlo sempre sul telefono.', g.doc)}</p>` : ''}`;
     }
     async function guideSecEditOpen(g) {
@@ -11653,8 +11693,9 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         if (g('[data-gback]')) { guideCur = null; guideRender(); return; }
         if ((b = g('[data-gcopy]'))) { copyText(b.dataset.gcopy).then(ok => toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600)); return; }
         if ((b = g('[data-gshow]'))) { const v = b.parentElement.querySelector('[data-gval]'); const hid = v.classList.toggle('gd-hide'); v.textContent = hid ? '••••••' : v.dataset.gval; return; }
-        if ((b = g('[data-gstep]'))) { const set = guideDone[cur.id]; const i = +b.dataset.gstep; set.has(i) ? set.delete(i) : set.add(i); try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {} guideRender(); return; }
-        if (g('[data-greset]')) { guideDone[cur.id] = new Set(); guideRender(); return; }
+        if ((b = g('[data-gmode]'))) { guideModeSel[cur.id] = b.dataset.gmode; guideRender(); return; }
+        if ((b = g('[data-gstep]'))) { const set = guideDone[cur.id + ':' + guideMode(cur)]; const i = +b.dataset.gstep; set.has(i) ? set.delete(i) : set.add(i); try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {} guideRender(); return; }
+        if (g('[data-greset]')) { guideDone[cur.id + ':' + guideMode(cur)] = new Set(); guideRender(); return; }
         if (g('[data-gsecedit]')) { guideSecEditOpen(cur); return; }
         if (g('[data-open-account]')) openAccount();
       });

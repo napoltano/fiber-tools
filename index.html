@@ -3232,7 +3232,8 @@
       $('modalTitle').textContent = title;
       $('modalBody').innerHTML = bodyHtml;
       $('modalOk').textContent = okText;
-      $('modalCancel').textContent = cancelText;
+      $('modalCancel').style.display = (cancelText === null || $('modalCancel').hidden) ? 'none' : '';
+      if (cancelText !== null) $('modalCancel').textContent = cancelText;
       $('modalOk').classList.toggle('danger', danger);
       $('modal').hidden = false;
       if (onOpen) onOpen(); else $('modalOk').focus();
@@ -3241,6 +3242,10 @@
     function closeModal(result) {
       $('modal').hidden = true;
       if (modalResolve) { const r = modalResolve; modalResolve = null; r(result); }
+    }
+    /** Solo un messaggio da leggere: un pulsante, niente «Annulla». */
+    function noticeBox(title, text, okText = 'OK') {
+      return openModal({ title, bodyHtml: String(text).split(/\n\n+/).map(t => `<p style="margin:0 0 10px">${escapeHtml(t)}</p>`).join(''), okText, cancelText: null });
     }
     function confirmBox(title, text, okText = 'Conferma', danger = false) {
       return openModal({ title, bodyHtml: `<p style="white-space:pre-line">${escapeHtml(text)}</p>`, okText, danger });
@@ -4217,7 +4222,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cb691ada';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cbb51ecf';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -8590,7 +8595,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
           if (canWrite() && !account.societa) askSocieta();
           if (d.avviso) showDevWarning(d.avviso);
-          if (d.esameAltrove && !(ac.run && ac.run.exam)) toast(T('Sul tuo account c’è un esame in corso su un altro dispositivo: quell’esame viene annullato.'), 'error', 7000);
+          if (d.esameAltrove && !(ac.run && ac.run.exam)) noticeBox(T('Esame annullato'), T('Sul tuo account c’era un esame in corso su un altro dispositivo e l’hai aperto anche qui: quell’esame viene annullato.') + '\n\n' + T('Perché: durante gli esami l’account deve essere usato su un solo dispositivo, così nessuno può cercare le risposte o farsi aiutare da un altro telefono o PC.'), T('Ho capito'));
           setTimeout(() => geoPing(), 4000);
         }
       } catch (e) {
@@ -11465,15 +11470,24 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       r.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       toast(T('Esame iniziato: non lasciare la pagina e non aprire il tuo account su altri dispositivi fino alla fine.'), 'info', 5000);
       const ping = fase => accountCall({ action: 'quizLive', token: account.token, fase, sid: r.sid, did: deviceId(), dsig: deviceSig() })
-        .then(d => { if (d && d.other && ac.run === r && !r.annullato) acAnnulDev(r); }).catch(() => {});
+        .then(d => { if (d && d.other && ac.run === r && !r.annullato) acAnnulDev(r, d.other); }).catch(() => {});
       ping('start');
       r.live = setInterval(() => { if (ac.run !== r) { clearInterval(r.live); return; } ping('ping'); }, 20000);
     }
-    function acAnnulDev(r) {
+    function acAnnulDev(r, motivo) {
       clearInterval(r.timer); clearInterval(r.live);
       r.annullato = true; r.motivo = 'dispositivi';
       try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
       acFinish();
+      acAnnulMsg(motivo);
+    }
+    /** Spiega all'utente perché l'esame è stato annullato. */
+    function acAnnulMsg(motivo) {
+      const due = /due dispositivi/.test(motivo || ''), dev = (String(motivo || '').match(/\(([^)]+)\)/) || [])[1];
+      const cosa = due ? T('Lo stesso esame è stato avviato contemporaneamente su due dispositivi con il tuo account.')
+        : dev ? Tf('Mentre facevi l’esame il tuo account è stato aperto anche su un altro dispositivo ({0}).', dev)
+        : T('Mentre facevi l’esame il tuo account è stato aperto anche su un altro dispositivo.');
+      noticeBox(T('Esame annullato'), cosa + '\n\n' + T('Perché: durante gli esami l’account deve essere usato su un solo dispositivo, così nessuno può cercare le risposte o farsi aiutare da un altro telefono o PC.') + '\n\n' + T('L’esame risulta bocciato e l’amministratore vede la segnalazione. Puoi rifarlo quando vuoi: chiudi l’app sugli altri dispositivi prima di iniziare.'), T('Ho capito'));
     }
     function acRunRender() {
       const r = ac.run, box = $('ac_quiz');
@@ -11541,7 +11555,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       const v = document.querySelector('#ac_quiz .qz-verdict');
       if (v) { v.className = 'qz-verdict ko'; v.textContent = T('BOCCIATO'); v.insertAdjacentHTML('afterend', `<p class="qz-annul">⚠️ ${T('Esame annullato: il tuo account risulta aperto su un altro dispositivo durante l’esame.')}</p>`); }
       document.querySelectorAll('#ac_quiz [data-accert]').forEach(b => b.remove());
-      confirmBox(T('Esame annullato'), T('Il tuo account risulta aperto su un altro dispositivo durante l’esame: il risultato non è valido e l’esame va rifatto.'), T('Ho capito'), true);
+      acAnnulMsg(motivo);
     }
     function acFinish() {
       const r = ac.run, d = acLoad(), pct = r.annullato ? 0 : Math.round(r.ok / r.qs.length * 100), st = acStars(pct);

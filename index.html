@@ -1660,6 +1660,47 @@
     .doc-off { color: var(--muted) !important; }
     .doc-off.ok { color: var(--success) !important; }
     .doc-pdf { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; }
+    .gd-intro { margin: 8px 0 10px; font-size: .86rem; line-height: 1.45; }
+    .gd-fields, .gd-sec { display: flex; flex-direction: column; gap: 6px; }
+    .gd-f { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card-2); }
+    .gd-f span { flex: 1; min-width: 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
+    .gd-f b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; word-break: break-all; }
+    .gd-steps { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .gd-step { display: flex; align-items: flex-start; gap: 12px; padding: 12px; min-height: 56px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .gd-step.done { background: color-mix(in srgb, #16a34a 10%, var(--card)); border-color: color-mix(in srgb, #16a34a 45%, var(--border)); }
+    .gd-step.done .gd-t { color: var(--muted); }
+    .gd-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--card-2); flex-shrink: 0; }
+    .gd-step.done .gd-n { background: #16a34a; color: #fff; }
+    .gd-t { font-size: .9rem; line-height: 1.4; padding-top: 4px; }
+    .gd-prog { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .8rem; font-weight: 700; padding: 0 4px; }
+    .gd-sec { padding: 14px; border-radius: var(--radius); border: 1.5px solid color-mix(in srgb, #f59e0b 50%, var(--border)); background: color-mix(in srgb, #f59e0b 7%, var(--card)); margin-bottom: 12px; }
+    .gd-sec-h { display: flex; align-items: center; gap: 8px; }
+    .gd-sec-h svg { width: 18px; height: 18px; color: #b45309; }
+    .gd-sec-h b { flex: 1; }
+    .gd-sec-p { margin: 4px 0; font-size: .84rem; color: var(--muted); }
+    .gd-warn { margin: 4px 0 0; font-size: .76rem; font-weight: 700; color: color-mix(in srgb, #b45309 85%, var(--text)); line-height: 1.4; }
+    .gd-hide { letter-spacing: 2px; }
+    .gd-win { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); margin-bottom: 8px; }
+    .gd-win summary { font-weight: 800; cursor: pointer; }
+    .gd-win ol { margin: 8px 0 0; padding-left: 20px; font-size: .86rem; line-height: 1.5; }
+    .ont-row { display: flex; gap: 8px; }
+    .ont-row input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .ont-scan { flex-shrink: 0; min-height: 48px; }
+    .ont-hint { display: block; min-height: 1em; margin-top: 4px; font-size: .74rem; font-weight: 700; color: #b45309; }
+    .ont-hint.ok { color: var(--success); }
+    .ont-priv { display: block; margin-top: 8px; color: var(--muted); font-size: .74rem; text-align: center; }
+    .ont-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 8px; }
+    .ont-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .ont-i { padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+    .ont-i-h, .ont-i-r, .ont-i-f { display: flex; align-items: center; gap: 8px; }
+    .ont-i-h b { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; }
+    .ont-i-r { margin-top: 4px; }
+    .ont-i-r span { color: var(--muted); font-size: .74rem; font-weight: 800; }
+    .ont-i-r b { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; }
+    .ont-i > small { display: block; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+    .ont-i-f { justify-content: space-between; margin-top: 6px; }
+    .ont-i-f small { color: var(--muted); font-size: .72rem; }
+    .ont-i-f span { display: flex; gap: 6px; }
     .share-prev { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, var(--card)); font: 500 .8rem/1.45 inherit; font-family: inherit; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; }
     .share-opts { gap: 8px; }
     .btn-wa { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #25d366; color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
@@ -2058,25 +2099,41 @@
           <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
 
-        <button class="btn-main full-width" type="button" style="--i:10" data-open="spliceScreen" data-title="Schema giunzione" data-sub="Schema completo del PD / PFS">
+        <button class="btn-main" type="button" style="--i:10" data-open="spliceScreen" data-title="Schema giunzione" data-sub="Schema completo del PD / PFS">
           <div class="tile-icon t-orange"><svg><use href="#i-table"/></svg></div>
           <div class="btn-main-content">
-            <span class="btn-title">Schema di Giunzione</span>
-            <span class="btn-desc">Più cavi N− / N+ con tubetti, fibre e colori</span>
+            <span class="btn-title">Schema Giunzione</span>
+            <span class="btn-desc">Cavi N− / N+, tubetti e colori</span>
             <span class="tile-lock" data-locked-only><svg><use href="#i-lock"/></svg> Accesso richiesto</span>
           </div>
           <span class="badge-num">11</span>
-          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
         </button>
 
-        <button class="btn-main full-width" type="button" style="--i:11" data-open="academyScreen" data-title="Formazione" data-sub="Per i nuovi tecnici">
+        <button class="btn-main" type="button" style="--i:11" data-open="academyScreen" data-title="Formazione" data-sub="Per i nuovi tecnici">
           <div class="tile-icon t-violet"><svg><use href="#i-grad"/></svg></div>
           <div class="btn-main-content">
             <span class="btn-title">Formazione</span>
-            <span class="btn-desc">Quiz sui colori, glossario FTTH e documenti tecnici</span>
+            <span class="btn-desc">Quiz colori, glossario e documenti</span>
           </div>
           <span class="badge-num">12</span>
-          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
+        </button>
+
+        <button class="btn-main" type="button" style="--i:12" data-open="guideScreen" data-title="Guide installazione" data-sub="Passo passo sul campo">
+          <div class="tile-icon t-teal"><svg><use href="#i-book"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Guide Installazione</span>
+            <span class="btn-desc">ONT e apparati passo passo</span>
+          </div>
+          <span class="badge-num">13</span>
+        </button>
+
+        <button class="btn-main" type="button" style="--i:13" data-open="ontScreen" data-title="Seriali ONT" data-sub="S/N e MAC degli ONT installati">
+          <div class="tile-icon t-pink"><svg><use href="#i-barcode"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Seriali ONT</span>
+            <span class="btn-desc">Scansiona S/N e MAC</span>
+          </div>
+          <span class="badge-num">14</span>
         </button>
       </div>
 
@@ -2260,6 +2317,41 @@
       <div id="ac_quiz"></div>
       <div id="ac_glo" hidden></div>
       <div id="ac_doc" hidden></div>
+    </section>
+
+    <section id="guideScreen" class="screen">
+      <div class="screen-top">
+        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      </div>
+      <div id="guideBody"></div>
+    </section>
+
+    <section id="ontScreen" class="screen">
+      <div class="screen-top">
+        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      </div>
+      <div class="controls-card">
+        <div class="field-group">
+          <label class="field-label" for="ontSn">S/N ONT</label>
+          <div class="ont-row"><input id="ontSn" class="custom-input" data-upper autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ALCL1234ABCD">
+            <button type="button" class="btn-xs ok ont-scan" id="ontScanSn"><svg><use href="#i-barcode"/></svg> Scansiona</button></div>
+          <small class="ont-hint" id="ontSnHint"></small>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ontMac">MAC</label>
+          <div class="ont-row"><input id="ontMac" class="custom-input" data-upper autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AA:BB:CC:DD:EE:FF">
+            <button type="button" class="btn-xs ok ont-scan" id="ontScanMac"><svg><use href="#i-barcode"/></svg> Scansiona</button></div>
+          <small class="ont-hint" id="ontMacHint"></small>
+        </div>
+        <div class="field-group"><label class="field-label" for="ontCli">Cliente / indirizzo</label><input id="ontCli" class="custom-input" maxlength="120" placeholder="Es. Rossi, via Roma 12 int. 4"></div>
+        <div class="field-group"><label class="field-label" for="ontPfs">PFS (facoltativo)</label><input id="ontPfs" class="custom-input" data-upper maxlength="40" autocomplete="off" placeholder="NA_05/08w22"></div>
+        <div class="field-group"><label class="field-label" for="ontNote">Note</label><input id="ontNote" class="custom-input" maxlength="200"></div>
+        <button type="button" class="btn-action" id="ontSave"><svg><use href="#i-save"/></svg> Salva ONT</button>
+        <small class="ont-priv">Restano solo su questo telefono: non vengono inviati a nessuno.</small>
+      </div>
+      <div class="ont-head"><b>ONT salvati <span class="count-pill" id="ontCount">0</span></b><button type="button" class="btn-xs" id="ontExport" hidden><svg><use href="#i-download"/></svg> Excel</button></div>
+      <input type="search" id="ontSearch" class="custom-input" placeholder="Cerca S/N, MAC, cliente o PFS" autocomplete="off">
+      <div id="ontList" class="ont-list"></div>
     </section>
 
     <section id="spliceScreen" class="screen">
@@ -3214,6 +3306,8 @@
       else if (screenId === 'ribattituraScreen') { renderRibattituraOttici(); loadRibattitureArchive(); setTimeout(() => syncFromGoogleSheets(true), 450); }
       else if (screenId === 'usersScreen') loadUsers();
       else if (screenId === 'academyScreen') acOpen();
+      else if (screenId === 'guideScreen') guideOpen();
+      else if (screenId === 'ontScreen') ontOpen();
       else if (screenId === 'statsScreen') { loadStats(); loadBackupInfo(); }
       else if (screenId === 'pfsPosScreen') { setPosKind({ POP: 'pop', PD: 'pd', PFP: 'pfp', 'Centrali FiberCop': 'cen' }[title] || 'pfs'); renderPositions(); syncFromGoogleSheets(true); }
       else if (screenId === 'barcodeScreen') {
@@ -4060,7 +4154,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'd90377bf';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '88ef7428';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -4447,6 +4541,8 @@
 
     function scanTargetLabel(id) {
       const m = /^ribFibra(\d+)$/.exec(id || '');
+      if (id === 'ontSn') return 'S/N ONT';
+      if (id === 'ontMac') return 'MAC ONT';
       return m ? `ID ottico ${m[1]}` : 'Codice per il generatore';
     }
 
@@ -7652,7 +7748,7 @@ All'inizio dì solo "Pronto, dimmi." e aspetta: non aprire sezioni e non usare s
     const IS_OWNER_LOCAL = (() => { try { const a = JSON.parse(localStorage.getItem('fiber_tools_account') || 'null'); return !!a && a.ruolo === 'proprietario' && a.stato === 'attivo'; } catch (e) { return false; } })();
     const GEM2 = true;   // provato dal proprietario e attivo per tutti dal 27/11/2026
     const GEM_FLASH = ['gemini-3.8-flash', 'gemini-flash-latest'];
-    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', metro_gps: 'metroScreen', colori_operatori: 'opsScreen', formazione: 'academyScreen', impostazioni: 'settings' };
+    const GEM_SCREENS = { home: null, pfs_calcolatore: 'pfsScreen', pte: 'pteScreen', calcolatore_colori: 'calculatorScreen', fibercop: 'fibercopScreen', ribattitura: 'ribattituraScreen', barcode: 'barcodeScreen', schema_giunzione: 'spliceScreen', posizioni_pfs: 'pfsPosScreen', foto_gps: 'geo', metro_gps: 'metroScreen', colori_operatori: 'opsScreen', formazione: 'academyScreen', guide_installazione: 'guideScreen', seriali_ont: 'ontScreen', impostazioni: 'settings' };
     function gemOpen(name) {
       const id = GEM_SCREENS[name];
       if (name === 'home') { goHome(); return true; }
@@ -8183,6 +8279,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     /** Toglie dal telefono i dati riservati (chi non ha un account attivo non deve vederli). La coda di invio resta. */
     function purgeData() {
       let had = false;
+      try { localStorage.removeItem('fiber_tools_guide_sec'); guideSec = null; } catch (e) {}   // credenziali delle guide
       [STORAGE_KEY, POS_KEY].forEach(k => { try { if (localStorage.getItem(k)) had = true; localStorage.removeItem(k); } catch (e) {} });
       if (posCache && Object.keys(posCache).length) had = true;
       clearPositionsStore();
@@ -11454,11 +11551,196 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('ac_quiz').addEventListener('click', acClick);
     }
 
+    /* =====================================================================
+       GUIDE INSTALLAZIONE: passi sul campo. Le credenziali degli apparati arrivano solo dal server
+       (account approvati): nel codice dell'app, che è pubblico, non ci sono.
+       ===================================================================== */
+    const GUIDE_SEC_KEY = 'fiber_tools_guide_sec';
+    const GUIDES = [{
+      id: 'ont_of_nokia', title: 'ONT Nokia G-010G-D', op: 'Open Fiber', c: '#16a34a',
+      intro: 'Configurazione dell’ONT dal PC, con il cavo di rete collegato alla porta LAN dell’ONT.',
+      fields: [['IP da dare al PC', '192.168.1.100'], ['Subnet mask', '255.255.255.0'], ['Pagina dell’ONT', 'http://192.168.1.254/', 1]],
+      steps: [
+        'Collega l’ONT al PC con un cavo di rete nella porta LAN dell’ONT.',
+        'Imposta sul PC l’indirizzo IP 192.168.1.100 con subnet mask 255.255.255.0 (vedi sotto come si fa su Windows).',
+        'Scollega la bretella ottica tra ONT e borchia ottica.',
+        'Apri il browser sul PC e vai su http://192.168.1.254/ : si apre la pagina di accesso Nokia.',
+        'Inserisci le credenziali Open Fiber che trovi qui sotto.',
+        'Prosegui con la configurazione prevista dalla procedura Open Fiber completa.'
+      ],
+      win: ['Impostazioni → Rete e Internet → Ethernet', 'Assegnazione IP → Modifica → Manuale', 'Attiva IPv4: Indirizzo IP 192.168.1.100, Subnet mask 255.255.255.0 (gateway vuoto) → Salva', 'Finito il lavoro rimetti “Automatico (DHCP)”, altrimenti il PC non naviga su altre reti.'],
+      secret: true,
+      secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.',
+      doc: 'Procedura Installazione ONT GPON NOKIA G-010G-D'
+    }];
+    let guideCur = null, guideSec = null, guideSecEdit = false;
+    const guideDone = {};
+    const guideSecCached = () => { try { return JSON.parse(lsGet(GUIDE_SEC_KEY, 'null')); } catch (e) { return null; } };
+    async function guideOpen() {
+      guideRender();
+      if (!canRead()) return;
+      guideSec = guideSecCached();
+      if (navigator.onLine === false || (scriptVersion > 1 && scriptVersion < 27)) { guideRender(); return; }
+      try {
+        const d = await accountCall({ action: 'guideSecrets', token: account.token });
+        if (d.status !== 'success') throw new Error(d.message);
+        guideSec = { s: d.secrets || {}, canEdit: !!d.canEdit };
+        try { localStorage.setItem(GUIDE_SEC_KEY, JSON.stringify(guideSec)); } catch (e) {}
+      } catch (e) { /* resta quella salvata */ }
+      guideRender();
+    }
+    function guideRender() {
+      const box = $('guideBody');
+      if (!guideCur) {
+        box.innerHTML = `<p class="ac-intro" style="color:var(--muted);margin:0 0 12px">${T('Procedure passo passo per installare e configurare gli apparati. Spunta i passi mentre lavori.')}</p>` +
+          GUIDES.map(g => `<button type="button" class="ac-track" data-guide="${g.id}" style="--tc:${g.c}">
+            <div class="ac-track-h"><b>${escapeHtml(T(g.title))}</b><span class="ac-prog">${escapeHtml(g.op)}</span></div>
+            <small>${escapeHtml(T(g.intro))}</small></button>`).join('') +
+          `<small class="ac-note">${T('Altre guide arriveranno con i prossimi aggiornamenti.')}</small>`;
+        return;
+      }
+      const g = GUIDES.find(x => x.id === guideCur), done = guideDone[g.id] || (guideDone[g.id] = new Set());
+      const sec = guideSec && guideSec.s && guideSec.s[g.id];
+      box.innerHTML = `<button type="button" class="btn-xs ac-back" data-gback><svg><use href="#i-back"/></svg> ${T('Guide')}</button>
+        <div class="ac-study" style="--tc:${g.c}">
+          <div class="ac-study-h"><b>${escapeHtml(T(g.title))}</b><small>${escapeHtml(g.op)}</small></div>
+          <p class="gd-intro">${escapeHtml(T(g.intro))}</p>
+          <div class="gd-fields">${g.fields.map(([k, v, link]) => `<div class="gd-f"><span>${escapeHtml(T(k))}</span><b data-noi18n>${escapeHtml(v)}</b>
+            <button type="button" class="btn-xs" data-gcopy="${escapeHtml(v)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button>
+            ${link ? `<a class="btn-xs" href="${escapeHtml(v)}" target="_blank" rel="noopener" aria-label="${escapeHtml(T('Apri'))}"><svg><use href="#i-eye"/></svg></a>` : ''}</div>`).join('')}</div>
+        </div>
+        <div class="gd-steps">${g.steps.map((t, i) => `<button type="button" class="gd-step${done.has(i) ? ' done' : ''}" data-gstep="${i}">
+            <span class="gd-n">${done.has(i) ? '✓' : i + 1}</span><span class="gd-t">${escapeHtml(T(t))}</span></button>`).join('')}
+          <div class="gd-prog"><span>${Tf('{0} passi su {1}', done.size, g.steps.length)}</span>${done.size ? `<button type="button" class="btn-xs" data-greset>${T('Ricomincia')}</button>` : ''}</div>
+        </div>
+        ${g.secret ? `<div class="gd-sec">
+          <div class="gd-sec-h"><svg><use href="#i-lock"/></svg><b>${T('Credenziali di accesso')}</b>${guideSec && guideSec.canEdit ? `<button type="button" class="btn-xs" data-gsecedit>${T('Modifica')}</button>` : ''}</div>
+          ${!canRead() ? `<p class="gd-sec-p">${T('Le credenziali si vedono solo con un account approvato.')}</p><button type="button" class="btn-action" data-open-account><svg><use href="#i-user"/></svg> ${T('Accedi o registrati')}</button>`
+            : sec ? `<div class="gd-f"><span>${T('Utente')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.user)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.user)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>
+              <div class="gd-f"><span>${T('Password')}</span><b data-noi18n class="gd-hide" data-gval="${escapeHtml(sec.pass)}">••••••</b><button type="button" class="btn-xs" data-gshow aria-label="${escapeHtml(T('Mostra'))}"><svg><use href="#i-eye"/></svg></button><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
+            : `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Non ancora inserite: tocca “Modifica” e scrivile tu. Restano sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per averle anche offline.') : T('Non ancora inserite da un amministratore.')}</p>`}
+          <p class="gd-warn">⚠️ ${T(g.secretNote)}</p></div>` : ''}
+        <details class="gd-win"><summary>${T('Come si imposta l’IP su Windows')}</summary><ol>${g.win.map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>
+        ${g.doc ? `<p class="ac-note">${Tf('Documento completo: «{0}». Caricalo in Formazione → Documenti per averlo sempre sul telefono.', g.doc)}</p>` : ''}`;
+    }
+    async function guideSecEditOpen(g) {
+      const cur = (guideSec && guideSec.s && guideSec.s[g.id]) || { user: '', pass: '' };
+      let done = false;
+      const p = openModal({ title: T('Credenziali di accesso') + ' · ' + T(g.title), okText: 'Salva',
+        bodyHtml: `<p class="small" style="margin:0 0 8px">${T('Le vedono solo gli account approvati. Non finiscono nel codice pubblico dell’app né nel registro attività.')}</p>
+          <div class="field-group"><label class="field-label" for="gsUser">${T('Utente')}</label><input id="gsUser" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(cur.user)}"></div>
+          <div class="field-group"><label class="field-label" for="gsPass">${T('Password')}</label><input id="gsPass" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(cur.pass)}"></div>
+          <div id="gsMsg" class="form-msg" hidden></div>` });
+      const ok = $('modalOk');
+      const h = async ev => {
+        ev.stopImmediatePropagation(); ok.disabled = true;
+        try {
+          const r = await accountCall({ action: 'guideSecretSet', token: account.token, key: g.id, user: $('gsUser').value, pass: $('gsPass').value });
+          if (r.status !== 'success') throw new Error(r.message);
+          done = true; closeModal(true);
+        } catch (e) { $('gsMsg').className = 'form-msg err'; $('gsMsg').hidden = false; $('gsMsg').textContent = accountError(e); }
+        finally { ok.disabled = false; }
+      };
+      ok.addEventListener('click', h, true);
+      await p; ok.removeEventListener('click', h, true); ok.disabled = false;
+      if (done) { toast(T('Credenziali salvate.'), 'success'); guideOpen(); }
+    }
+    function initGuides() {
+      $('guideBody').addEventListener('click', e => {
+        const g = s => e.target.closest(s); let b;
+        const cur = GUIDES.find(x => x.id === guideCur);
+        if ((b = g('[data-guide]'))) { guideCur = b.dataset.guide; guideRender(); window.scrollTo({ top: 0 }); return; }
+        if (g('[data-gback]')) { guideCur = null; guideRender(); return; }
+        if ((b = g('[data-gcopy]'))) { copyText(b.dataset.gcopy).then(ok => toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600)); return; }
+        if ((b = g('[data-gshow]'))) { const v = b.parentElement.querySelector('[data-gval]'); const hid = v.classList.toggle('gd-hide'); v.textContent = hid ? '••••••' : v.dataset.gval; return; }
+        if ((b = g('[data-gstep]'))) { const set = guideDone[cur.id]; const i = +b.dataset.gstep; set.has(i) ? set.delete(i) : set.add(i); try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {} guideRender(); return; }
+        if (g('[data-greset]')) { guideDone[cur.id] = new Set(); guideRender(); return; }
+        if (g('[data-gsecedit]')) { guideSecEditOpen(cur); return; }
+        if (g('[data-open-account]')) openAccount();
+      });
+    }
+
+    /* =====================================================================
+       SERIALI ONT: S/N e MAC degli ONT installati, solo su questo telefono
+       ===================================================================== */
+    const ONT_KEY = 'fiber_tools_ont';
+    const ontLoad = () => { try { return JSON.parse(lsGet(ONT_KEY, '[]')) || []; } catch (e) { return []; } };
+    const ontStore = l => { try { localStorage.setItem(ONT_KEY, JSON.stringify(l)); return true; } catch (e) { toast(T('Memoria del telefono piena.'), 'error'); return false; } };
+    const ontSnOk = v => /^[A-Z]{4}[0-9A-F]{8}$/.test(v);
+    function ontMacNorm(v) { const h = String(v || '').toUpperCase().replace(/[^0-9A-F]/g, ''); return h.length === 12 ? h.match(/../g).join(':') : String(v || '').toUpperCase().trim(); }
+    const ontText = e => [`ONT ${e.sn}`, e.mac ? `MAC ${e.mac}` : '', e.cli ? `${T('Cliente')}: ${e.cli}` : '', e.pfs ? `PFS ${e.pfs}` : '', e.note || '', e.data].filter(Boolean).join('\n');
+    let ontQ = '';
+    function ontOpen() { ontHint(); ontList(); }
+    function ontHint() {
+      const sn = $('ontSn').value.trim().toUpperCase(), mac = $('ontMac').value.trim();
+      const h = $('ontSnHint');
+      h.textContent = !sn ? '' : ontSnOk(sn) ? '✓ ' + T('Formato S/N GPON corretto') : T('Di solito il S/N è di 4 lettere e 8 caratteri (es. ALCL…): controlla.');
+      h.className = 'ont-hint' + (sn && ontSnOk(sn) ? ' ok' : '');
+      const mh = $('ontMacHint'), mn = ontMacNorm(mac);
+      mh.textContent = !mac ? '' : /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mn) ? '✓ ' + mn : T('Il MAC ha 12 caratteri (0–9, A–F).');
+      mh.className = 'ont-hint' + (/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mn) ? ' ok' : '');
+    }
+    function ontSave() {
+      const sn = $('ontSn').value.trim().toUpperCase();
+      if (sn.length < 6) { toast(T('Scrivi o scansiona il S/N dell’ONT.'), 'error'); $('ontSn').focus(); return; }
+      const l = ontLoad();
+      if (l.some(x => x.sn === sn)) { toast(Tf('{0} è già in elenco.', sn), 'info'); return; }
+      const e = { id: Date.now().toString(36), sn, mac: ontMacNorm($('ontMac').value), cli: $('ontCli').value.trim().slice(0, 120), pfs: $('ontPfs').value.trim().toUpperCase().slice(0, 40), note: $('ontNote').value.trim().slice(0, 200), data: new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+      l.unshift(e);
+      if (!ontStore(l)) return;
+      ['ontSn', 'ontMac', 'ontCli', 'ontNote'].forEach(id => { $(id).value = ''; });
+      ontHint(); ontList();
+      toast(Tf('ONT {0} salvato.', sn), 'success');
+    }
+    function ontList() {
+      const q = ontQ.trim().toUpperCase(), all = ontLoad();
+      const l = all.filter(e => !q || [e.sn, e.mac, e.cli, e.pfs, e.note].join(' ').toUpperCase().includes(q));
+      $('ontCount').textContent = all.length;
+      $('ontExport').hidden = !all.length;
+      $('ontList').innerHTML = l.length ? l.map(e => `<div class="ont-i" data-ont="${e.id}">
+          <div class="ont-i-h"><b data-noi18n>${escapeHtml(e.sn)}</b><button type="button" class="btn-xs" data-ontcopy="sn"><svg><use href="#i-copy"/></svg></button></div>
+          ${e.mac ? `<div class="ont-i-r"><span>MAC</span><b data-noi18n>${escapeHtml(e.mac)}</b><button type="button" class="btn-xs" data-ontcopy="mac"><svg><use href="#i-copy"/></svg></button></div>` : ''}
+          <small>${escapeHtml([e.cli, e.pfs && 'PFS ' + e.pfs, e.note].filter(Boolean).join(' · '))}</small>
+          <div class="ont-i-f"><small>${escapeHtml(e.data)}</small><span>
+            <button type="button" class="btn-xs" data-ontshare><svg><use href="#i-share"/></svg> ${T('Invia')}</button>
+            <button type="button" class="btn-xs danger" data-ontdel aria-label="${escapeHtml(T('Elimina'))}"><svg><use href="#i-trash"/></svg></button></span></div>
+        </div>`).join('') : `<p class="ps-none">${all.length ? T('Nessun ONT trovato.') : T('Ancora nessun ONT salvato. Scansiona il S/N dall’etichetta dell’ONT.')}</p>`;
+    }
+    function ontExportCsv() {
+      const l = ontLoad(); if (!l.length) return;
+      const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+      const csv = '\ufeff' + [['S/N', 'MAC', 'Cliente / indirizzo', 'PFS', 'Note', 'Data'].join(';'), ...l.map(e => [e.sn, e.mac, e.cli, e.pfs, e.note, e.data].map(esc).join(';'))].join('\r\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `Seriali_ONT_${new Date().toISOString().slice(0, 10)}.csv`);
+      toast(T('File salvato nel telefono (Download).'), 'success');
+    }
+    function initOnt() {
+      $('ontSn').addEventListener('input', ontHint);
+      $('ontMac').addEventListener('input', ontHint);
+      $('ontMac').addEventListener('change', () => { $('ontMac').value = ontMacNorm($('ontMac').value); ontHint(); });
+      $('ontScanSn').addEventListener('click', () => openScanner('ontSn'));
+      $('ontScanMac').addEventListener('click', () => openScanner('ontMac'));
+      $('ontSave').addEventListener('click', ontSave);
+      $('ontSearch').addEventListener('input', () => { ontQ = $('ontSearch').value; ontList(); });
+      $('ontExport').addEventListener('click', ontExportCsv);
+      $('ontList').addEventListener('click', e => {
+        const it = e.target.closest('[data-ont]'); if (!it) return;
+        const l = ontLoad(), pos = l.findIndex(x => x.id === it.dataset.ont), en = l[pos]; if (!en) return;
+        const c = e.target.closest('[data-ontcopy]');
+        if (c) { copyText(en[c.dataset.ontcopy]).then(ok => toast(ok ? Tf('Copiato: {0}', en[c.dataset.ontcopy]) : T('Copia non riuscita.'), ok ? 'success' : 'error', 1800)); return; }
+        if (e.target.closest('[data-ontshare]')) { shareText(ontText(en), 'ONT ' + en.sn); return; }
+        if (e.target.closest('[data-ontdel]')) {
+          l.splice(pos, 1); ontStore(l); ontList();
+          undoToast(Tf('ONT {0} eliminato.', en.sn), { undo: () => { const x = ontLoad(); if (!x.some(y => y.id === en.id)) { x.splice(Math.min(pos, x.length), 0, en); ontStore(x); } ontList(); } });
+        }
+      });
+    }
+
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20b';
+    const NEWS_ID = '2026-12-20c';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#0d9488', i: 'i-book', t: 'Guide installazione e Seriali ONT', d: 'Nuova voce 13 “Guide installazione”: la prima è l’ONT Nokia G-010G-D di Open Fiber, con IP, subnet mask e indirizzo da copiare, i passi da spuntare mentre lavori e le credenziali di accesso (solo per gli account approvati). Nuova voce 14 “Seriali ONT”: scansioni S/N e MAC dall’etichetta, aggiungi cliente e PFS e li ritrovi, copi o invii quando servono. Restano solo sul tuo telefono.' },
       { c: '#7c3aed', i: 'i-grad', t: 'Formazione per i nuovi tecnici', d: 'Nuova voce 12 “Formazione”. Nel Quiz impari i colori delle fibre di FiberCop, Open Fiber ed Enel con 4 esercizi a punti e un esame finale: superato con il 90% il colore è imparato, e con la Sfida mista prendi il diploma. Nel Glossario trovi le parole della fibra spiegate in breve, anche senza campo. In Documenti il tuo responsabile carica procedure e schede tecniche, che restano sul telefono.' },
       { c: '#16a34a', i: 'i-share', t: 'Invia, Annulla e scorciatoie', d: 'Nella scheda di un PFS o CNO il tasto verde “Invia” prepara un messaggio completo (comune, note, navigazione e link all’app) e lo manda su WhatsApp con un tocco. Se elimini per sbaglio una ribattitura, una posizione, una foto, una misura o un cavo dello schema, tocca “Annulla” nell’avviso in basso entro pochi secondi. Su Android, tenendo premuta l’icona di Fiber Tools, trovi le scorciatoie per Foto GPS, Metro GPS, Ribattitura e Posizioni PFS.' },
       { c: '#059669', i: 'i-mic', t: 'Guida a voce, guasto OTDR e 5 lingue', d: 'Nello Schema di giunzione tocca “Guida a voce”: l’app legge ogni giunto (tubetto, fibra e colore) e tu dici «avanti», «indietro» o «ripeti», oppure tocchi lo schermo: giunti a mani libere. Nel Metro GPS scrivi la distanza letta all’OTDR e l’app ti mostra sulla mappa dove cade il guasto lungo la tratta, con Naviga. In Impostazioni → Lingua puoi usare l’app in italiano, inglese, rumeno, albanese o spagnolo (traduzione fatta con l’intelligenza artificiale).' },
@@ -11613,6 +11895,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initStats();
       initSplice();
       initAcademy();
+      initGuides();
+      initOnt();
       initRibAutocomplete();
       initGemini();
       initDonate();

@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 26;
+const SCRIPT_VERSION = 27;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -955,6 +955,31 @@ function docDelete_(b) {
   } finally { lock.releaseLock(); }
 }
 
+/* ------------------------------------------------------------------ guide installazione: credenziali riservate */
+// Le credenziali degli apparati NON stanno nel codice (il repository è pubblico): le inserisce un amministratore dall'app
+// e si mandano solo agli account approvati.
+function guideSecGet_() { try { return JSON.parse(props_().getProperty('guide_sec') || '{}'); } catch (e) { return {}; } }
+function guideSecrets_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  const all = guideSecGet_(), out = {};
+  Object.keys(all).forEach(k => { out[k] = { user: all[k].user, pass: all[k].pass, data: all[k].data }; });
+  return { status: 'success', secrets: out, canEdit: ROLE_LEVEL[ruolo_(a.user.row)] >= 2 };
+}
+function guideSecretSet_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const key = String(b.key || '');
+  if (!/^[a-z0-9_]{3,40}$/.test(key)) return err_('input', 'Guida non valida');
+  const user = String(b.user || '').trim().slice(0, 80), pass = String(b.pass || '').trim().slice(0, 80);
+  const all = guideSecGet_();
+  if (!user && !pass) delete all[key];
+  else all[key] = { user, pass, data: nowIt_(), autore: String(a.user.row[U.NOME] || '') };
+  props_().setProperty('guide_sec', JSON.stringify(all));
+  log_('Credenziali guida aggiornate', 'GUIDE', key, a.user.row[U.NOME], user || pass ? 'aggiornate' : 'tolte');   // mai i valori nel registro
+  return { status: 'success' };
+}
+
 /* ------------------------------------------------------------------ formazione: quiz colori */
 const QUIZ_TRACKS = ['fibercop', 'openfiber', 'enel', 'mista'];
 /** Salva il miglior risultato dell'esame finale di un percorso (si vede in Gestione utenti). */
@@ -1723,6 +1748,8 @@ function doPost(e) {
     if (action === 'docUpload') return json_(docUpload_(b));
     if (action === 'docDelete') return json_(docDelete_(b));
     if (action === 'quizSave') return json_(quizSave_(b));
+    if (action === 'guideSecrets') return json_(guideSecrets_(b));
+    if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
       addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };

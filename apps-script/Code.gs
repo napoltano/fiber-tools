@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 30;
+const SCRIPT_VERSION = 31;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -861,6 +861,18 @@ function manageUser_(b) {
     const soc = socCanon_(b.societa, companyIndex_(a.users));
     if (soc.length < 2 || soc.length > 60) return err_('input', 'Società non valida');
     target.row[U.SOC] = soc; detail = 'Società: ' + soc;
+  } else if (op === 'eliminaTutto') {
+    if (myRole !== 'proprietario') return err_('forbidden', 'Solo il titolare può eliminare completamente un utente.');
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      const nome = String(target.row[U.NOME] || '');
+      // nome condiviso con un altro iscritto: si toglie solo ciò che porta la sua email, per non toccare l'omonimo
+      const omonimo = a.users.rows.some(u => u !== target && norm_(u.row[U.NOME]) === norm_(nome));
+      a.users.sh.deleteRow(target.rowNum);
+      const r = purgeUser_(tEmail, omonimo ? '' : nome);
+      log_('Utente eliminato completamente', 'ACCOUNT', '', who, 'Dati personali tolti da account, registri, notifiche e archivio');
+      return { status: 'success', deleted: true, purged: r, omonimo };
+    } finally { lock.releaseLock(); }
   } else if (op === 'elimina') {
     a.users.sh.deleteRow(target.rowNum);
     log_('Account eliminato', 'ACCOUNT', tEmail, who, '');
@@ -871,6 +883,52 @@ function manageUser_(b) {
   writeUser_(a.users, target);
   log_(detail, 'ACCOUNT', tEmail, who, '');
   return { status: 'success', user: publicUser_(target.row) };
+}
+
+/** Toglie un utente da ogni registro: impostazioni, registro attività, notifiche, messaggi;
+    nell'archivio di lavoro (ribattiture, posizioni, note, correzioni, documenti) il suo nome diventa «Utente eliminato». */
+function purgeUser_(email, nome) {
+  const ANON = 'Utente eliminato', n = norm_(nome), out = {};
+  const isMe = v => !!(n && norm_(v) === n);
+  const hasMe = v => { const t = String(v || ''); return !!((n && norm_(t).indexOf(n) >= 0) || (email && t.toLowerCase().indexOf(email) >= 0)); };
+  const p = props_();
+  ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'].forEach(k => p.deleteProperty(k + email));
+  try { const c = CacheService.getScriptCache(); c.removeAll(['seen_' + email, 'alert_dev_' + email, 'alert_dl_' + email, 'dl_' + email]); } catch (e) {}
+  // righe da togliere del tutto: registro attività, notifiche, messaggi
+  const dropRows = (sh, keep, key) => {
+    const v = sh.getDataRange().getValues(); if (v.length < 2) return;
+    const kept = [v[0]].concat(v.slice(1).filter(keep));
+    out[key] = v.length - kept.length;
+    if (!out[key]) return;
+    sh.getRange(1, 1, kept.length, v[0].length).setValues(kept);
+    sh.deleteRows(kept.length + 1, out[key]);   // righe in fondo ormai doppie: via
+  };
+  dropRows(logSheet_(), r => !(isMe(r[4]) || normEmail_(r[2]) === email || normEmail_(r[3]) === email || hasMe(r[5])), 'registro');
+  dropRows(pushSheet_(), r => normEmail_(r[0]) !== email, 'notifiche');
+  dropRows(msgSheet_(), r => normEmail_(r[0]) !== email, 'messaggi');
+  // celle da rendere anonime nell'archivio di lavoro
+  const anonCols = (sh, fn, key) => {
+    const v = sh.getDataRange().getValues(); let c = 0;
+    for (let i = 1; i < v.length; i++) { const changes = fn(v[i]); (changes || []).forEach(([col, val]) => { sh.getRange(i + 1, col + 1).setValue(val); c++; }); }
+    out[key] = (out[key] || 0) + c;
+  };
+  if (n) {
+    anonCols(ribSheet_(), r => isMe(r[3]) ? [[3, ANON]] : null, 'ribattiture');
+    allPosSheets_().forEach(sh => anonCols(sh, r => {
+      const ch = []; if (isMe(r[5])) ch.push([5, ANON]);
+      if (r[10] && norm_(r[10]).indexOf(n) >= 0) ch.push([10, String(r[10]).replace(new RegExp(String(nome).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ANON)]);
+      return ch;
+    }, 'posizioni'));
+  }
+  anonCols(comSheet_(), r => (normEmail_(r[4]) === email || isMe(r[3])) ? [[3, ANON], [4, '']] : null, 'note');
+  anonCols(sheet_(SH_FIX, FIX_HEADER), r => (normEmail_(r[8]) === email || isMe(r[7])) ? [[7, ANON], [8, '']] : null, 'correzioni');
+  // autore di documenti e guide
+  if (n) {
+    try { const d = docIndex_(); let ch = 0; d.forEach(x => { if (isMe(x.autore)) { x.autore = ANON; ch++; } }); if (ch) docSaveIndex_(d); out.documenti = ch; } catch (e) {}
+    try { const g = guidesRead_(); let ch = 0; g.forEach(x => { if (isMe(x.autore)) { x.autore = ANON; ch++; } }); if (ch) guidesFile_().setContent(JSON.stringify(g)); out.guide = ch; } catch (e) {}
+  }
+  try { CacheService.getScriptCache().remove('docs_index'); } catch (e) {}
+  return out;
 }
 
 /* ------------------------------------------------------------------ foto */

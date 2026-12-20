@@ -1150,6 +1150,7 @@
     .privacy-note svg { width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; margin-top: 2px; } .privacy-note a { color: var(--primary, #0284c7); font-weight: 600; }
     .ab-appeal { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: color-mix(in srgb, #2563eb 10%, var(--card)); color: var(--text); font-weight: 700; font-size: .76rem; }
     .ab-appeal i { display: block; font-style: normal; font-weight: 500; margin-top: 3px; white-space: pre-wrap; }
+    .btn-xs.danger.strong { background: #dc2626; color: #fff; border-color: #dc2626; }
     .qz-uline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: .72rem; font-weight: 700; }
     .qz-ul { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--muted); }
     .qz-ul.ok { background: color-mix(in srgb, #7c3aed 14%, var(--card)); color: #7c3aed; }
@@ -4216,7 +4217,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '36cfd559';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '47d9c793';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -8934,6 +8935,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           if (u.stato === 'in attesa' || u.stato === 'da verificare' || u.nuovaPassword) actions = `<button type="button" class="btn-xs ok" data-op="approva">Approva</button><button type="button" class="btn-xs danger" data-op="rifiuta" style="margin-left:0">Rifiuta</button>`;
           else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${Number(u.disp30 || 0) >= 2 ? `<button type="button" class="btn-xs" data-op="azzeraDisp">Azzera dispositivi</button>` : ''}${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
           else actions = `<button type="button" class="btn-xs ok" data-op="riattiva">Riattiva</button><button type="button" class="btn-xs danger" data-op="elimina">Elimina</button>`;
+          if (owner) actions += `<button type="button" class="btn-xs danger strong" data-op="eliminaTutto"><svg><use href="#i-trash"/></svg> Elimina completamente</button>`;
         }
         return `<div class="user-item ${u.stato === 'in attesa' || u.nuovaPassword ? 'pending' : ''}" data-email="${escapeHtml(u.email)}" style="--i:${Math.min(i, 10)}">
           <div class="user-top"><div class="acc-avatar">${escapeHtml(initials(u.nome))}</div>
@@ -8964,10 +8966,17 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (op === 'ruolo') {
         const ok = await confirmBox(ruolo === 'admin' ? 'Nomina amministratore' : 'Togli amministratore', ruolo === 'admin' ? `${u.nome} potrà eliminare ribattiture e PFS e approvare i tecnici.` : `${u.nome} tornerà tecnico: potrà salvare ma non eliminare.`, 'Conferma');
         if (!ok) { renderUsers(); return; }
+      } else if (op === 'eliminaTutto') {
+        const ok = await confirmBox('Sei sicuro?', `Eliminare completamente ${u.nome} (${u.email})? Verrà tolto da account, registro attività, statistiche, formazione, località, notifiche e messaggi; nell’archivio di lavoro il suo nome diventerà «Utente eliminato». L’operazione non si può annullare.`, 'Sì, elimina tutto', true);
+        if (!ok) return;
       } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta' && op !== 'azzeraDisp'))) return;
       try {
         const d = await accountCall({ action: 'manageUser', token: account.token, email, op, ruolo, societa });
         if (d.status !== 'success') throw new Error(d.message);
+        if (op === 'eliminaTutto') {
+          toast(d.omonimo ? `${u.nome} eliminato. C’è un altro iscritto con lo stesso nome: dall’archivio ho tolto solo ciò che porta la sua email.` : `${u.nome} eliminato completamente da ogni registro.`, 'success', 5000);
+          await loadUsers(); return;
+        }
         const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, azzeraDisp: `Dispositivi di ${u.nome} azzerati.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.` }[op];
         toast(msg, 'success');
         await loadUsers();

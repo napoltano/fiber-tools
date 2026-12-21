@@ -2372,6 +2372,13 @@
     </section>
 
     <!-- ================= SCHEMA GIUNZIONE ================= -->
+    <section id="simScreen" class="screen">
+      <div class="screen-top">
+        <button class="btn-back" type="button" id="simBack"><svg><use href="#i-back"/></svg> Formazione</button>
+      </div>
+      <iframe id="simFrame" title="Simulatore installatore FTTH" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 150px);min-height:520px;border:0;border-radius:18px;background:#0b1220"></iframe>
+    </section>
+
     <section id="academyScreen" class="screen">
       <div class="screen-top">
         <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
@@ -4241,7 +4248,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'e18a8182';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '04644809';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -9147,6 +9154,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('ribSplitterInput').addEventListener('input', () => setInvalid('ribSplitterInput', ''));
       $('ribSaveBtn').addEventListener('click', saveRibattitura);
       $('ribSyncBtn').addEventListener('click', () => syncFromGoogleSheets(false));
+      $('simBack').addEventListener('click', () => { const t = document.querySelector('[data-open="academyScreen"]'); openScreen('academyScreen', t.dataset.title, t.dataset.sub); });
       $('ribCopyBtn').addEventListener('click', copyRibattituraText);
       $('ribClearBtn').addEventListener('click', clearRibForm);
       $('archiveSearch').addEventListener('input', () => loadRibattitureArchive());
@@ -11433,6 +11441,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <div class="ac-badges">${AC_TRACKS.map(t => `<span class="ac-badge${acPassed(d, t.k) ? ' ok' : ''}" style="--bc:${t.c}">${acNoSrv(d, t.k) ? '↻' : acPassed(d, t.k) ? '✓' : '·'} ${escapeHtml(t.name)}</span>`).join('')}${acPassed(d, 'mista') ? `<span class="ac-badge ok" style="--bc:${AC_MIX.c}">🏆 ${T('Diploma')}</span>` : ''}</div>
           <p class="ac-intro">${T('Impara i colori delle fibre dei tre operatori principali. Ogni percorso ha 4 esercizi e un esame finale: superato l’esame con almeno il 90%, il colore è imparato.')}</p>
         </div>
+        <button type="button" class="ac-track ac-sim" data-acsim style="--tc:#38bdf8">
+          <div class="ac-track-h"><b>🎮 ${T('Simulatore installatore')}</b><span class="ac-prog">${T('Nuovo')}</span></div>
+          <small>${T('Un intervento completo, dal PTE al modem del cliente: fibre mescolate, splitter da riconoscere col laser, giunzioni che vengono male, misure e modem diversi.')}</small>
+        </button>
         ${AC_TRACKS.map(t => { const done = AC_MISSIONS.filter((m, i) => (d.m || {})[t.k + ':' + i] && d.m[t.k + ':' + i].best >= AC_UNLOCK).length;
           return `<button type="button" class="ac-track" data-actrack="${t.k}" style="--tc:${t.c}">
             <div class="ac-track-h"><b>${escapeHtml(t.name)}</b>${acPassed(d, t.k) ? acOkBadge(d, t.k, 'Imparato') : `<span class="ac-prog">${done}/5</span>`}</div>
@@ -11592,6 +11604,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
     }
     /** Il server ha annullato l'esame (account aperto su un altro dispositivo): il risultato non vale. */
+    /** Simulatore installatore: un mini gioco in una pagina a parte (sim.html), aperto dentro l'app. */
+    function openSim() {
+      const f = $('simFrame');
+      if (!f.getAttribute('src')) f.setAttribute('src', 'sim.html');
+      openScreen('simScreen', T('Simulatore installatore'), T('Dal PTE al modem del cliente'));
+    }
     /** Invia un risultato al server; se manca la connessione lo tiene da parte e lo rimanda alla prossima apertura. */
     const AC_PENDING = 'fiber_tools_quiz_pending';
     function acSendResult(body, r) {
@@ -11692,6 +11710,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if ((b = g('[data-acretry],[data-acstart]'))) { const [t, i] = (b.dataset.acretry || b.dataset.acstart).split('|'); ac.track = t === 'mista' ? null : t; acStart(t, +i); return; }
       if (g('[data-acback]')) { ac.view = ac.track && ac.view !== 'track' ? 'track' : 'home'; if (ac.view === 'home') ac.track = null; acRender(); return; }
       if (g('[data-accert]')) { acCertificate(); return; }
+      if (g('[data-acsim]')) { openSim(); return; }
       if (g('[data-acboard]')) { acBoard(); return; }
       if (g('[data-acsig]')) { sigEditor(); return; }
       if ((b = g('[data-actab-go]'))) { acTab(b.dataset.actabGo); return; }
@@ -12472,9 +12491,11 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-20f';
+    const NEWS_ID = '2026-12-21a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#0284c7', i: 'i-grad', t: 'Simulatore installatore', d: 'In Formazione c’è un mini gioco che simula un intervento completo su rete Open Fiber o Enel: trovi la prima fibra libera tra quelle mescolate nel PTE, fai la giunzione (che a volte viene male o fallisce), riconosci lo splitter con la penna laser, inserisci la permuta giusta, misuri la potenza dal cliente e colleghi ONT e modem nella porta WAN giusta. Ogni intervento è diverso.' },
+      { c: '#16a34a', i: 'i-grad', t: 'Formazione: risultati sempre registrati', d: 'I risultati di esami ed esercizi arrivano sempre al server, anche se non apri Ribattiture. Gli esami superati solo sul telefono compaiono come «Da rifare»: rifalli con l’account aperto per avere l’attestato.' },
       { c: '#ea580c', i: 'i-table', t: 'Schema giunzione: fibre per tubetto', d: 'Ogni cavo dello schema di giunzione ha la nuova scelta “Fibre per tubetto” (12, 24 o 36). Nei tubetti da 36 i colori si ripetono: 1–12 lisce, 13–24 tacchettate, 25–36 doppio tacchettate. In automatico resta la regola di prima.' },
       { c: '#16a34a', i: 'i-grad', t: 'Attestato finale con timbro e firma', d: 'Chi supera tutti e 5 gli esami della Formazione riceve l’attestato finale in PDF, con il risultato, il timbro di Fiber Tools e la firma del titolare. Alla fine di ogni esame compare PROMOSSO o BOCCIATO. Durante gli esami non si può uscire dalla pagina: la prima volta arriva un avviso, la seconda l’esame viene annullato. Anche aprire lo stesso account su un altro dispositivo durante l’esame lo annulla.' },
       { c: '#0891b2', i: 'i-grad', t: 'Formazione completa e I miei dati', d: 'In Formazione c’è il nuovo percorso “Connettori, misure e sicurezza” con esame finale, e quando superi un esame puoi scaricare il tuo attestato in PDF. I risultati e i punti li vede il tuo responsabile nella classifica. Nel menu del tuo account trovi “I miei dati”: scarichi tutto quello che l’app conserva su di te, scegli se condividere la località approssimativa e puoi cancellare il tuo account.' },

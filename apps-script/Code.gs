@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 32;
+const SCRIPT_VERSION = 33;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -1083,6 +1083,15 @@ function sigGet_(b) {
   return { status: 'success', firma: sigRead_() };
 }
 /** Rilascia l'attestato finale solo se il server ha registrato tutti gli esami superati. */
+/** Quali esami il server ha registrato come superati per questo account (serve all'app per i badge e l'attestato). */
+function quizMine_(b) {
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  let q = {}; try { q = JSON.parse(props_().getProperty('quiz_' + normEmail_(a.user.row[U.EMAIL])) || '{}'); } catch (e) {}
+  const ok = {}; QUIZ_TRACKS.forEach(k => { if (q[k] && q[k].ok) ok[k] = q[k].best || 0; });
+  return { status: 'success', ok, cert: !!q._cert };
+}
+
 function certIssue_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
@@ -2092,6 +2101,7 @@ function doPost(e) {
     if (action === 'docDelete') return json_(docDelete_(b));
     if (action === 'quizSave') return json_(quizSave_(b));
     if (action === 'quizLive') return json_(quizLive_(b));
+    if (action === 'quizMine') return json_(quizMine_(b));
     if (action === 'guideSecrets') return json_(guideSecrets_(b));
     if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
     if (action === 'quizBoard') return json_(quizBoard_(b));

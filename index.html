@@ -1565,6 +1565,7 @@
     .ac-track-h b { font-size: 1.05rem; color: var(--tc); }
     .ac-track small { color: var(--muted); font-weight: 600; font-size: .78rem; }
     .ac-ok { font-size: .76rem; font-weight: 800; color: #fff; background: var(--success); padding: 3px 9px; border-radius: 99px; }
+    .ac-ok.redo { background: #f59e0b; }
     .ac-prog { font-size: .76rem; font-weight: 800; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); padding: 3px 9px; border-radius: 99px; }
     .ac-strip { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
     .qz-sw { width: 18px; height: 18px; border-radius: 50%; background: var(--sw); flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); display: inline-block; position: relative; overflow: hidden; }
@@ -4240,7 +4241,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '759ae1e7';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'e18a8182';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -11260,6 +11261,29 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     const acXp = d => Object.values(d.m || {}).reduce((t, x) => t + (x.pts || 0), 0) + Object.values(d.x || {}).reduce((t, x) => t + (x.pts || 0), 0);
     const acRank = xp => { let r = AC_RANKS[0]; AC_RANKS.forEach(x => { if (xp >= x[0]) r = x; }); const nx = AC_RANKS.find(x => x[0] > xp); return { name: r[1], next: nx ? nx[0] : null, from: r[0] }; };
     const acPassed = (d, k) => !!(d.x && d.x[k] && d.x[k].ok);
+    /** Esame superato solo su questo telefono: il server non lo ha registrato (fatto prima che i risultati venissero inviati, o senza account/connessione). */
+    const acNoSrv = (d, k) => acPassed(d, k) && !!d.x[k].nosrv;
+    const acOkBadge = (d, k, label) => acNoSrv(d, k) ? `<span class="ac-ok redo">↻ ${T('Da rifare')}</span>` : `<span class="ac-ok">✓ ${T(label)}</span>`;
+    /** Indice dell'esame finale di un percorso (per «Rifai l'esame»). */
+    const acExamIdx = k => k === 'mista' ? -1 : k === 'tecnica' ? TECH_MISSIONS.findIndex(m => m.exam) : AC_MISSIONS.findIndex(m => m.exam);
+    /** Confronta i badge del telefono con gli esami registrati sul server. */
+    let acSyncAt = 0;
+    async function acSyncServer(force) {
+      if (!canWrite() || scriptVersion < 33 || (!force && Date.now() - acSyncAt < 60000)) return;
+      acSyncAt = Date.now();
+      let r; try { r = await accountCall({ action: 'quizMine', token: account.token }); } catch (e) { return; }
+      if (!r || !r.ok) return;
+      acMarkServer(Object.keys(r.ok));
+    }
+    function acMarkServer(okKeys) {
+      const d = acLoad(); let ch = false; d.x = d.x || {};
+      CERT_TRACKS.forEach(k => {
+        if (!d.x[k] || !d.x[k].ok) return;
+        const nosrv = !okKeys.includes(k);
+        if (!!d.x[k].nosrv !== nosrv) { d.x[k].nosrv = nosrv || undefined; ch = true; }
+      });
+      if (ch) { acStore(d); if (ac.view === 'home' && !ac.run) acRender(); }
+    }
 
     /** Pallino del colore di una fibra (tacchettata: anelli neri; trasparente: a scacchi). */
     function acSw(color, ring = 0, big = false) {
@@ -11387,7 +11411,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ---------- stato e rendering ---------- */
     let ac = { tab: 'quiz', view: 'home', track: null, run: null, docs: null, gloCat: '', gloQ: '' };
-    function acOpen() { ac.view = ac.run ? 'run' : ac.view === 'run' ? 'home' : ac.view; acTab(ac.tab); }
+    function acOpen() { ac.view = ac.run ? 'run' : ac.view === 'run' ? 'home' : ac.view; acTab(ac.tab); acSyncServer(); }
     function acTab(t) {
       ac.tab = t;
       document.querySelectorAll('#acTabs [data-actab]').forEach(b => b.classList.toggle('on', b.dataset.actab === t));
@@ -11404,22 +11428,22 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <div class="ac-hero-top"><span class="ac-rank">🎓 ${escapeHtml(T(rk.name))}</span><span class="ac-xp"><b>${xp}</b> ${T('punti')}</span></div>
           <div class="ac-bar"><i style="width:${rk.next ? Math.round((xp - rk.from) / (rk.next - rk.from) * 100) : 100}%"></i></div>
           <small>${rk.next ? Tf('Mancano {0} punti al prossimo grado.', rk.next - xp) : T('Hai raggiunto il grado più alto!')}</small>
-          <div class="ac-badges">${AC_TRACKS.map(t => `<span class="ac-badge${acPassed(d, t.k) ? ' ok' : ''}" style="--bc:${t.c}">${acPassed(d, t.k) ? '✓' : '·'} ${escapeHtml(t.name)}</span>`).join('')}${acPassed(d, 'mista') ? `<span class="ac-badge ok" style="--bc:${AC_MIX.c}">🏆 ${T('Diploma')}</span>` : ''}</div>
+          <div class="ac-badges">${AC_TRACKS.map(t => `<span class="ac-badge${acPassed(d, t.k) ? ' ok' : ''}" style="--bc:${t.c}">${acNoSrv(d, t.k) ? '↻' : acPassed(d, t.k) ? '✓' : '·'} ${escapeHtml(t.name)}</span>`).join('')}${acPassed(d, 'mista') ? `<span class="ac-badge ok" style="--bc:${AC_MIX.c}">🏆 ${T('Diploma')}</span>` : ''}</div>
           <p class="ac-intro">${T('Impara i colori delle fibre dei tre operatori principali. Ogni percorso ha 4 esercizi e un esame finale: superato l’esame con almeno il 90%, il colore è imparato.')}</p>
         </div>
         ${AC_TRACKS.map(t => { const done = AC_MISSIONS.filter((m, i) => (d.m || {})[t.k + ':' + i] && d.m[t.k + ':' + i].best >= AC_UNLOCK).length;
           return `<button type="button" class="ac-track" data-actrack="${t.k}" style="--tc:${t.c}">
-            <div class="ac-track-h"><b>${escapeHtml(t.name)}</b>${acPassed(d, t.k) ? `<span class="ac-ok">✓ ${T('Imparato')}</span>` : `<span class="ac-prog">${done}/5</span>`}</div>
+            <div class="ac-track-h"><b>${escapeHtml(t.name)}</b>${acPassed(d, t.k) ? acOkBadge(d, t.k, 'Imparato') : `<span class="ac-prog">${done}/5</span>`}</div>
             <small>${escapeHtml(t.sub)}</small>
             <div class="ac-strip">${acSeq(t.net).map(c => acSw(c)).join('')}</div>
           </button>`; }).join('')}
         <button type="button" class="ac-track mix${mixOpen ? '' : ' locked'}" data-acmix style="--tc:${AC_MIX.c}">
-          <div class="ac-track-h"><b>🏆 ${T('Sfida mista')}</b>${acPassed(d, 'mista') ? `<span class="ac-ok">✓ ${T('Diploma')}</span>` : mixOpen ? `<span class="ac-prog">${AC_MIX.n} ${T('domande')}</span>` : `<span class="ac-prog">🔒</span>`}</div>
+          <div class="ac-track-h"><b>🏆 ${T('Sfida mista')}</b>${acPassed(d, 'mista') ? acOkBadge(d, 'mista', 'Diploma') : mixOpen ? `<span class="ac-prog">${AC_MIX.n} ${T('domande')}</span>` : `<span class="ac-prog">🔒</span>`}</div>
           <small>${mixOpen ? T('Domande su tutti e tre gli operatori insieme, a tempo. Superala per il diploma.') : T('Si sblocca quando superi l’esame finale di tutti e tre gli operatori.')}</small>
         </button>
         ${(() => { const done = TECH_MISSIONS.filter((m, i) => ((d.m || {})['tecnica:' + i] || {}).best >= AC_UNLOCK).length;
           return `<button type="button" class="ac-track" data-actrack="tecnica" style="--tc:${AC_TECH.c}">
-            <div class="ac-track-h"><b>🔌 ${T(AC_TECH.name)}</b>${acPassed(d, 'tecnica') ? `<span class="ac-ok">✓ ${T('Imparato')}</span>` : `<span class="ac-prog">${done}/${TECH_MISSIONS.length}</span>`}</div>
+            <div class="ac-track-h"><b>🔌 ${T(AC_TECH.name)}</b>${acPassed(d, 'tecnica') ? acOkBadge(d, 'tecnica', 'Imparato') : `<span class="ac-prog">${done}/${TECH_MISSIONS.length}</span>`}</div>
             <small>${T(AC_TECH.sub)}</small></button>`; })()}
         ${certDone(d) === CERT_TRACKS.length ? `<button type="button" class="btn-action ac-cert" data-accert><svg><use href="#i-grad"/></svg> ${T('Scarica il tuo attestato finale (PDF)')}</button>`
           : `<div class="ac-certbox"><b>📜 ${T('Attestato finale')}</b><small>${Tf('Supera tutti e 5 gli esami finali per ricevere l’attestato con il timbro di Fiber Tools: {0} su 5.', certDone(d))}</small><div class="ac-bar dark"><i style="width:${certDone(d) / CERT_TRACKS.length * 100}%"></i></div></div>`}
@@ -11566,6 +11590,17 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
     }
     /** Il server ha annullato l'esame (account aperto su un altro dispositivo): il risultato non vale. */
+    /** Attestato bloccato: spiega quali esami mancano sul server e perché, e fa ripartire il primo. */
+    async function acMissing(missing) {
+      acMarkServer(CERT_TRACKS.filter(k => !missing.includes(k)));
+      const d = acLoad(), soloQui = missing.filter(k => acPassed(d, k));
+      const list = `<ul style="margin:0 0 10px;padding-left:18px">${missing.map(k => `<li><b>${escapeHtml(certLabel(k))}</b>${acPassed(d, k) ? ' — ' + escapeHtml(T('superato solo su questo telefono')) : ''}</li>`).join('')}</ul>`;
+      const why = soloQui.length ? `<p style="margin:0 0 8px">${T('Perché: l’attestato si rilascia solo con gli esami registrati sul server con il tuo account, così nessuno può ottenerlo modificando l’app. Questi esami risultano superati solo sul telefono: sono stati fatti prima che i risultati venissero inviati al server, oppure senza account aperto o senza connessione.')}</p>` : '';
+      const ok = await openModal({ title: T('Attestato non ancora disponibile'), bodyHtml: `<p style="margin:0 0 8px">${T('Per l’attestato mancano questi esami:')}</p>${list}${why}<p style="margin:0">${T('Rifalli con l’account aperto e la connessione attiva: appena li superi l’attestato si sblocca. Gli esercizi e i punti che hai già restano.')}</p>`, okText: Tf('Rifai: {0}', certLabel(missing[0])), cancelText: T('Più tardi') });
+      if (!ok) return;
+      const k = missing[0];
+      ac.track = k === 'mista' ? null : k; acStart(k, acExamIdx(k));
+    }
     function acRevoke(r, motivo) {
       const d = acLoad(); d.x = d.x || {};
       if (r.prevX) d.x[r.track] = r.prevX; else delete d.x[r.track];
@@ -11596,7 +11631,10 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       // i punti e i risultati vanno al server: gli amministratori vedono la classifica
       if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: r.exam, xp: acXp(d), grado: acRank(acXp(d)).name,
         uscite: r.uscite, copie: r.copie, annullato: r.annullato, motivo: r.motivo, sid: r.sid, n: r.qs.length, durata: Date.now() - r.t0 })
-        .then(res => { if (res && res.annullato && !r.annullato && r.exam) acRevoke(r, res.motivo); }).catch(() => {});
+        .then(res => {
+          if (res && res.annullato && !r.annullato && r.exam) { acRevoke(r, res.motivo); return; }
+          if (res && res.quiz) acMarkServer(CERT_TRACKS.filter(k => res.quiz[k] && res.quiz[k].ok));
+        }).catch(() => {});
       const nMis = r.track === 'tecnica' ? TECH_MISSIONS.length : AC_MISSIONS.length;
       const next = r.mi >= 0 && r.mi < nMis - 1 && pct >= AC_UNLOCK;
       const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : r.track === 'tecnica' ? '🎓 ' + T('Hai superato l’esame su connettori, misure e sicurezza!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');
@@ -12073,7 +12111,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       return new Blob(parts, { type: 'application/pdf' });
     }
     const CERT_TRACKS = ['fibercop', 'openfiber', 'enel', 'tecnica', 'mista'];
-    const certDone = d => CERT_TRACKS.filter(k => acPassed(d, k)).length;
+    const certDone = d => CERT_TRACKS.filter(k => acPassed(d, k) && !acNoSrv(d, k)).length;
     const certLabel = k => k === 'tecnica' ? T('Connettori, misure e sicurezza') : k === 'mista' ? T('Sfida mista (tutti gli operatori)') : Tf('Codice colori {0}', AC_TRACKS.find(t => t.k === k).name);
     const SIG_AR = 2.4;   // proporzioni del riquadro della firma
 
@@ -12111,12 +12149,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (!canWrite()) { toast(T('Accedi con il tuo account per ricevere l’attestato.'), 'info', 3500); openAccount(); return; }
       const t = toast(T('Preparo il tuo attestato…'), 'info', 20000);
       let r;
-      try { r = await accountCall({ action: 'certIssue', token: account.token }); } catch (e) { t.remove(); toast(accountError(e), 'error'); return; }
+      try { r = await accountCall({ action: 'certIssue', token: account.token }); }
+      catch (e) { t.remove(); if (e && e.code === 'incomplete' && e.data) r = e.data; else { toast(accountError(e), 'error'); return; } }
       t.remove();
       if (r.status !== 'success') {
-        if (r.code === 'incomplete') {
-          await infoBox(T('Attestato non ancora disponibile'), `<p style="margin:0 0 8px">${T('Il server non ha ancora registrato questi esami fatti con il tuo account. Rifalli con l’account aperto (i progressi restano):')}</p><ul style="margin:0;padding-left:18px">${r.missing.map(k => `<li>${escapeHtml(certLabel(k))}</li>`).join('')}</ul>`);
-        } else toast(r.message || T('Attestato non disponibile.'), 'error');
+        if (r.code === 'incomplete' && Array.isArray(r.missing)) { acMissing(r.missing); return; }
+        toast(r.message || T('Attestato non disponibile.'), 'error');
         return;
       }
       const c = r.cert, firma = r.firma, titolare = r.titolare || 'Fiber Tools';

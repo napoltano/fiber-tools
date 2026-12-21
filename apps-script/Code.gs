@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 34;
+const SCRIPT_VERSION = 35;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -122,7 +122,7 @@ function logPosDeleted_(pfs, rev) {
   const p = props_();
   let list = []; try { list = JSON.parse(p.getProperty('POS_DEL') || '[]'); } catch (e) {}
   list.push([pfs, rev]);
-  if (list.length > 3000) { const cut = list.splice(0, list.length - 3000); p.setProperty('POS_DEL_MIN', String(cut[cut.length - 1][1])); }
+  if (list.length > 800) { const cut = list.splice(0, list.length - 800); p.setProperty('POS_DEL_MIN', String(cut[cut.length - 1][1])); }
   p.setProperty('POS_DEL', JSON.stringify(list));
 }
 const logSheet_ = () => sheet_(SH_LOG, ['DATA', 'AZIONE', 'PFS', 'SPLITTER', 'TECNICO', 'DETTAGLIO']);
@@ -503,7 +503,7 @@ const AB_REASONS = {
     long: n => 'Dal tuo account sono arrivate ' + n + ' richieste in 10 minuti, molte più di quelle di un uso normale dell’app. Può indicare un programma automatico che legge i dati.' }
 };
 function blockedMsg_(email) {
-  const why = props_().getProperty('ab_why_' + normEmail_(email));
+  const why = kvGet_('ab_why_' + normEmail_(email));
   return why ? 'Account bloccato automaticamente da Fiber Tools per uso anomalo (' + why + '). Ti abbiamo inviato un’email con i dettagli: puoi chiedere lo sblocco da qui o rispondendo all’email.'
     : 'Il tuo account non è attivo: contatta il responsabile';
 }
@@ -531,7 +531,7 @@ function autoBlock_(email, kind, n) {
       log_('Uso anomalo', 'ACCOUNT', email, nome, why + ' (account amministratore: non bloccato)');
       return false;
     }
-    const ok = Number(p.getProperty('ab_ok_' + email) || 0);
+    const ok = Number(kvGet_('ab_ok_' + email) || 0);
     if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) {
       const cache = CacheService.getScriptCache();
       if (!cache.get('alert_ab_' + email)) { cache.put('alert_ab_' + email, '1', 21600); log_('Uso anomalo', 'ACCOUNT', email, nome, why + ' (riattivato da poco: non bloccato)'); }
@@ -539,9 +539,9 @@ function autoBlock_(email, kind, n) {
     }
     u.row[U.STATO] = 'bloccato';
     writeUser_(users, u);
-    p.setProperty('ab_why_' + email, r.short);
-    p.setProperty('ab_long_' + email, why);
-    p.deleteProperty('appeal_' + email);
+    kvSet_('ab_why_' + email, r.short);
+    kvSet_('ab_long_' + email, why);
+    kvDel_('appeal_' + email);
     log_('Uso anomalo', 'ACCOUNT', email, nome, 'Bloccato automaticamente: ' + why);
     sendBlockMail_(email, nome, why);
     return true;
@@ -604,9 +604,9 @@ function appeal_(b) {
   const testo = String(b.testo || '').replace(/\s+\n/g, '\n').trim().slice(0, 1500);
   if (testo.length < 20) return err_('input', 'Spiega in qualche riga cosa è successo (almeno 20 caratteri)');
   const p = props_();
-  let prev = null; try { prev = JSON.parse(p.getProperty('appeal_' + email) || 'null'); } catch (e) {}
+  let prev = null; try { prev = JSON.parse(kvGet_('appeal_' + email) || 'null'); } catch (e) {}
   if (prev && Date.now() - prev.ms < APPEAL_WAIT_H * 3600e3) return err_('input', 'Hai già inviato una richiesta: ti risponderemo via email. Puoi inviarne un’altra tra qualche ora.');
-  const why = p.getProperty('ab_long_' + email) || (p.getProperty('ab_why_' + email) ? 'Blocco automatico: ' + p.getProperty('ab_why_' + email) : 'Bloccato a mano da un amministratore');
+  const why = kvGet_('ab_long_' + email) || (kvGet_('ab_why_' + email) ? 'Blocco automatico: ' + kvGet_('ab_why_' + email) : 'Bloccato a mano da un amministratore');
   let dids = []; try { dids = JSON.parse(u.row[U.DIDS] || '[]'); } catch (e) {}
   const nDev = dids.filter(x => (Date.now() - itMs_(x[1])) < 30 * 864e5).length;
   const when = nowIt_(), esc = x => String(x || '').replace(/[<>&]/g, '');
@@ -631,7 +631,7 @@ function appeal_(b) {
     log_('Email di richiesta sblocco non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200));
     return err_('input', 'Invio non riuscito: riprova più tardi o scrivi a ' + CONTACT_EMAIL);
   }
-  p.setProperty('appeal_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
+  kvSet_('appeal_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
   log_('Richiesta di sblocco', 'ACCOUNT', email, nome, testo.slice(0, 300));
   return { status: 'success' };
 }
@@ -667,7 +667,7 @@ function touch_(a, device, did, sig) {
     // dispositivi usati negli ultimi 30 giorni
     const recent = recentDevices_(dids).length;
     const newDid_ = newDevice;
-    if (newDid_ && recent >= DEV_BLOCK && !props_().getProperty('ab_free_' + email)) return autoBlock_(email, 'dev', recent);
+    if (newDid_ && recent >= DEV_BLOCK && !kvGet_('ab_free_' + email)) return autoBlock_(email, 'dev', recent);
     else if (newDid_ && recent > DEV_ALERT && !cache.get('alert_dev_' + email)) {
       cache.put('alert_dev_' + email, '1', 21600);
       log_('Uso anomalo', 'ACCOUNT', email, row[U.NOME], 'Account usato da ' + recent + ' dispositivi diversi in 30 giorni');
@@ -709,8 +709,8 @@ function devAck_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   const email = normEmail_(a.user.row[U.EMAIL]), p = props_();
-  if (!p.getProperty('dw_' + email)) {
-    p.setProperty('dw_' + email, nowIt_());
+  if (!kvGet_('dw_' + email)) {
+    kvSet_('dw_' + email, nowIt_());
     log_('Avviso dispositivi letto', 'ACCOUNT', email, a.user.row[U.NOME], devCounts_(a.user.row).d30 + ' dispositivi negli ultimi 30 giorni');
   }
   return { status: 'success' };
@@ -722,7 +722,7 @@ function devNote_(b) {
   const row = a.user.row, email = normEmail_(row[U.EMAIL]), nome = String(row[U.NOME] || email), p = props_();
   const testo = String(b.testo || '').replace(/\s+\n/g, '\n').trim().slice(0, 1500);
   if (testo.length < 20) return err_('input', 'Spiega in qualche riga perché usi più dispositivi (almeno 20 caratteri)');
-  let prev = null; try { prev = JSON.parse(p.getProperty('devnote_' + email) || 'null'); } catch (e) {}
+  let prev = null; try { prev = JSON.parse(kvGet_('devnote_' + email) || 'null'); } catch (e) {}
   if (prev && Date.now() - prev.ms < APPEAL_WAIT_H * 3600e3) return err_('input', 'Hai già inviato una spiegazione: puoi inviarne un’altra tra qualche ora.');
   const c = devCounts_(row), when = nowIt_(), esc = x => String(x || '').replace(/[<>&]/g, '');
   const info = [['Nome', nome], ['Email', email], ['Società', row[U.SOC] || '—'], ['Ultimo dispositivo', row[U.DEV] || '—'],
@@ -745,8 +745,8 @@ function devNote_(b) {
     log_('Email di spiegazione non inviata', 'ACCOUNT', email, nome, String(e).slice(0, 200));
     return err_('input', 'Invio non riuscito: riprova più tardi o scrivi a ' + CONTACT_EMAIL);
   }
-  p.setProperty('devnote_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
-  if (!p.getProperty('dw_' + email)) p.setProperty('dw_' + email, when);
+  kvSet_('devnote_' + email, JSON.stringify({ ms: Date.now(), data: when, testo: testo.slice(0, 600) }));
+  if (!kvGet_('dw_' + email)) kvSet_('dw_' + email, when);
   log_('Spiegazione dispositivi', 'ACCOUNT', email, nome, testo.slice(0, 300));
   return { status: 'success' };
 }
@@ -756,16 +756,16 @@ function devWarn_(row) {
     if (ROLE_LEVEL[ruolo_(row)] >= 2 || stato_(row) !== 'attivo') return null;
     const email = normEmail_(row[U.EMAIL]);
     const p = props_();
-    if (p.getProperty('ab_free_' + email)) return null;
-    const ok = Number(p.getProperty('ab_ok_' + email) || 0);
+    if (kvGet_('ab_free_' + email)) return null;
+    const ok = Number(kvGet_('ab_ok_' + email) || 0);
     if (ok && Date.now() - ok < AB_GRACE_DAYS * 864e5) return null;
     let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
     const recent = recentDevices_(dids);
     if (recent.length < DEV_BLOCK - 1) {   // tornato sotto soglia: un nuovo superamento verrà avvisato di nuovo
-      if (p.getProperty('dw_' + email)) p.deleteProperty('dw_' + email);
+      if (kvGet_('dw_' + email)) kvDel_('dw_' + email);
       return null;
     }
-    if (p.getProperty('dw_' + email)) return null;   // avviso già visto: si mostra una volta sola
+    if (kvGet_('dw_' + email)) return null;   // avviso già visto: si mostra una volta sola
     const oldest = recent.map(x => x.last).sort((x, y) => x - y)[0];
     const libero = Utilities.formatDate(new Date(oldest + 31 * 864e5), 'Europe/Rome', 'dd/MM/yyyy');
     return { tipo: 'dev', n: recent.length, max: DEV_BLOCK, libero: libero };
@@ -798,7 +798,7 @@ function setProfile_(b) {
 function listUsers_(b) {
   const a = authUser_(b.token, 2);
   if (a.error) return a.error;
-  const allP = props_().getProperties();
+  const allP = kvAll_();
   return { status: 'success', users: a.users.rows.map(u => Object.assign(publicUser_(u.row), {
     bloccoAuto: stato_(u.row) === 'bloccato' ? String(allP['ab_why_' + normEmail_(u.row[U.EMAIL])] || '') : '',
     sblocco: stato_(u.row) === 'bloccato' ? (() => { try { const x = JSON.parse(allP['appeal_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() : null,
@@ -837,20 +837,20 @@ function manageUser_(b) {
     else { target.row[U.STATO] = 'rifiutato'; detail = 'Richiesta rifiutata'; }
   } else if (op === 'blocca') {
     target.row[U.STATO] = 'bloccato'; detail = 'Account bloccato';
-    props_().deleteProperty('ab_why_' + tEmail); props_().deleteProperty('ab_long_' + tEmail);
+    kvDel_('ab_why_' + tEmail); kvDel_('ab_long_' + tEmail);
   } else if (op === 'riattiva') {
-    const p = props_(), wasAuto = !!p.getProperty('ab_why_' + tEmail);
+    const p = props_(), wasAuto = !!kvGet_('ab_why_' + tEmail);
     target.row[U.STATO] = 'attivo'; target.row[U.BY] = who; detail = wasAuto ? 'Account riattivato dopo il blocco automatico' : 'Account riattivato';
-    p.deleteProperty('ab_why_' + tEmail); p.deleteProperty('ab_long_' + tEmail); p.deleteProperty('appeal_' + tEmail); p.setProperty('ab_ok_' + tEmail, String(Date.now()));
+    kvDel_('ab_why_' + tEmail); kvDel_('ab_long_' + tEmail); kvDel_('appeal_' + tEmail); kvSet_('ab_ok_' + tEmail, String(Date.now()));
   } else if (op === 'azzeraDisp') {
     target.row[U.DIDS] = '[]'; writeUser_(a.users, target);
-    props_().deleteProperty('dw_' + tEmail);
+    kvDel_('dw_' + tEmail);
     log_('Dispositivi azzerati', 'ACCOUNT', tEmail, who, '');
     return { status: 'success', user: publicUser_(target.row) };
   } else if (op === 'esenta' || op === 'togliEsenzione') {
     const p = props_();
-    if (op === 'esenta') { p.setProperty('ab_free_' + tEmail, who + ' · ' + nowIt_()); detail = 'Dispositivi illimitati concessi'; }
-    else { p.deleteProperty('ab_free_' + tEmail); detail = 'Dispositivi illimitati tolti'; }
+    if (op === 'esenta') { kvSet_('ab_free_' + tEmail, who + ' · ' + nowIt_()); detail = 'Dispositivi illimitati concessi'; }
+    else { kvDel_('ab_free_' + tEmail); detail = 'Dispositivi illimitati tolti'; }
     log_(detail, 'ACCOUNT', tEmail, who, '');
     return { status: 'success', user: publicUser_(target.row) };
   } else if (op === 'ruolo') {
@@ -893,7 +893,7 @@ function purgeUser_(email, nome) {
   const isMe = v => !!(n && norm_(v) === n);
   const hasMe = v => { const t = String(v || ''); return !!((n && norm_(t).indexOf(n) >= 0) || (email && t.toLowerCase().indexOf(email) >= 0)); };
   const p = props_();
-  ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'].forEach(k => p.deleteProperty(k + email));
+  KV_PREFIXES.forEach(k => kvDel_(k + email));
   try { const c = CacheService.getScriptCache(); c.removeAll(['seen_' + email, 'alert_dev_' + email, 'alert_dl_' + email, 'dl_' + email]); } catch (e) {}
   // righe da togliere del tutto: registro attività, notifiche, messaggi
   const dropRows = (sh, keep, key) => {
@@ -930,6 +930,125 @@ function purgeUser_(email, nome) {
   }
   try { CacheService.getScriptCache().remove('docs_index'); } catch (e) {}
   return out;
+}
+
+/* ------------------------------------------------------------------ dati per utente
+   Prima stavano nelle Proprietà dello script, che hanno un limite fisso di 500 KB in tutto: con centinaia di iscritti
+   (risultati della Formazione, località, avvisi, ricorsi…) prima o poi si riempiono e il server smette di salvare.
+   Ora stanno nel foglio DATI_UTENTI, senza quel limite. Ciò che resta nelle Proprietà viene spostato al primo uso. */
+const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'];
+const SH_KV = 'DATI_UTENTI', KV_HEADER = ['CHIAVE', 'VALORE', 'AGGIORNATO'];
+let KV_ROWS = null;   // chiave -> riga del foglio, letta una volta per richiesta
+function kvSheet_() { return sheet_(SH_KV, KV_HEADER); }
+function kvRows_() {
+  if (KV_ROWS) return KV_ROWS;
+  const sh = kvSheet_(), last = sh.getLastRow(); KV_ROWS = {};
+  if (last >= 2) sh.getRange(2, 1, last - 1, 1).getValues().forEach((r, i) => { if (r[0] !== '') KV_ROWS[String(r[0])] = i + 2; });
+  return KV_ROWS;
+}
+function kvIsUser_(key) { return KV_PREFIXES.some(x => String(key).indexOf(x) === 0); }
+function kvGet_(key) {
+  key = String(key);
+  const c = CacheService.getScriptCache(), hit = c.get('kv_' + key);
+  if (hit !== null) return hit === '\u0000' ? null : hit;
+  const row = kvRows_()[key];
+  let v = row ? String(kvSheet_().getRange(row, 2).getValue()) : null;
+  if (v === null) {   // ancora nelle Proprietà: lo sposto nel foglio
+    const old = props_().getProperty(key);
+    if (old !== null) { kvSet_(key, old); props_().deleteProperty(key); v = old; }
+  }
+  try { c.put('kv_' + key, v === null ? '\u0000' : v, 21600); } catch (e) {}
+  return v;
+}
+function kvSet_(key, val) {
+  key = String(key); val = String(val);
+  const rows = kvRows_(), sh = kvSheet_(), when = nowIt_();
+  if (rows[key]) sh.getRange(rows[key], 2, 1, 2).setValues([[val, when]]);
+  else { sh.appendRow([key, val, when]); rows[key] = sh.getLastRow(); }
+  try { CacheService.getScriptCache().put('kv_' + key, val, 21600); } catch (e) {}
+  try { props_().deleteProperty(key); } catch (e) {}
+}
+function kvDel_(key) {
+  key = String(key);
+  const sh = kvSheet_(), last = sh.getLastRow();
+  if (last >= 2 && kvRows_()[key]) {   // tutte le righe con quella chiave (anche eventuali doppioni)
+    const col = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (let i = col.length - 1; i >= 0; i--) if (String(col[i][0]) === key) sh.deleteRow(i + 2);
+    KV_ROWS = null;
+  }
+  try { props_().deleteProperty(key); } catch (e) {}
+  try { CacheService.getScriptCache().put('kv_' + key, '\u0000', 21600); } catch (e) {}
+}
+/** Tutti i dati per utente (foglio + quelli non ancora spostati dalle Proprietà). */
+function kvAll_() {
+  const out = {}, all = props_().getProperties();
+  Object.keys(all).forEach(k => { if (kvIsUser_(k)) out[k] = all[k]; });
+  const sh = kvSheet_(), last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => { if (r[0] !== '') out[String(r[0])] = String(r[1]); });
+  return out;
+}
+/** Sposta in una volta tutti i dati per utente dalle Proprietà al foglio (solo il titolare). */
+function kvMigrate_(b) {
+  const a = authUser_(b.token, 3);
+  if (a.error) return a.error;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const p = props_(), all = p.getProperties(), keys = Object.keys(all).filter(kvIsUser_);
+    const rows = kvRows_(), sh = kvSheet_(), when = nowIt_(), add = [];
+    keys.forEach(k => { if (rows[k]) sh.getRange(rows[k], 2, 1, 2).setValues([[all[k], when]]); else add.push([k, all[k], when]); });
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 3).setValues(add);
+    keys.forEach(k => p.deleteProperty(k));
+    KV_ROWS = null;
+    try { CacheService.getScriptCache().removeAll(keys.map(k => 'kv_' + k)); } catch (e) {}
+    log_('Dati utenti spostati nel foglio', 'SISTEMA', '', String(a.user.row[U.NOME] || ''), keys.length + ' voci');
+    return { status: 'success', spostati: keys.length };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ errori dell'app
+   I telefoni mandano gli errori che succedono nell'app (senza dati di lavoro), così si scoprono prima delle segnalazioni. */
+const SH_ERR = 'ERRORI_APP', ERR_HEADER = ['DATA', 'VERSIONE', 'SCHERMATA', 'DISPOSITIVO', 'UTENTE', 'MESSAGGIO', 'DOVE', 'VOLTE'];
+function clientErr_(b) {
+  const c = CacheService.getScriptCache();
+  const did = String(b.did || '').replace(/[^\w-]/g, '').slice(0, 24) || 'x';
+  const nDev = Number(c.get('errn_' + did) || 0), nAll = Number(c.get('errn_all') || 0);
+  if (nDev >= 30 || nAll >= 600) return { status: 'success', skipped: true };   // niente valanghe
+  c.put('errn_' + did, String(nDev + 1), 21600); c.put('errn_all', String(nAll + 1), 21600);
+  const clip = (v, n) => String(v || '').replace(/[\r\n\t]+/g, ' ').slice(0, n);
+  const msg = clip(b.msg, 300), where = clip(b.where, 160), ver = clip(b.ver, 30);
+  let user = '';
+  if (b.token) { const a = authUser_(b.token, 1); if (!a.error) user = normEmail_(a.user.row[U.EMAIL]); }
+  const key = 'errk_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, msg + '|' + where + '|' + ver)).slice(0, 16);
+  const sh = sheet_(SH_ERR, ERR_HEADER), seen = c.get(key);
+  if (seen) {   // stesso errore già visto oggi: conto solo quante volte
+    const r = Number(seen); try { const cell = sh.getRange(r, 8); cell.setValue(Number(cell.getValue() || 1) + 1); } catch (e) {}
+    return { status: 'success' };
+  }
+  sh.appendRow([nowIt_(), ver, clip(b.screen, 40), cleanDev_(b.device), user, msg, where, 1]);
+  const last = sh.getLastRow();
+  c.put(key, String(last), 21600);
+  if (last > 3000) sh.deleteRows(2, last - 3000);
+  return { status: 'success' };
+}
+
+/* ------------------------------------------------------------------ stato del server (amministratori) */
+function health_(b) {
+  const a = authUser_(b.token, 2);
+  if (a.error) return a.error;
+  const all = props_().getProperties();
+  let bytes = 0; const per = {};
+  Object.keys(all).forEach(k => { const n = k.length + String(all[k]).length; bytes += n; const g = kvIsUser_(k) ? 'utenti' : k; per[g] = (per[g] || 0) + n; });
+  const top = Object.keys(per).map(k => ({ k, kb: Math.round(per[k] / 102.4) / 10 })).sort((x, y) => y.kb - x.kb).slice(0, 6);
+  const kvn = Math.max(0, kvSheet_().getLastRow() - 1);
+  const sh = sheet_(SH_ERR, ERR_HEADER), last = sh.getLastRow();
+  let errs = [];
+  if (last >= 2) { const n = Math.min(400, last - 1); errs = sh.getRange(last - n + 1, 1, n, 8).getDisplayValues().reverse(); }
+  const weekAgo = Date.now() - 7 * 864e5;
+  const recent = errs.filter(r => itMs_(r[0]) >= weekAgo);
+  return { status: 'success', version: SCRIPT_VERSION,
+    props: { kb: Math.round(bytes / 102.4) / 10, limitKb: 500, userKeys: Object.keys(all).filter(kvIsUser_).length, top },
+    kvRows: kvn,
+    errors: { week: recent.reduce((t, r) => t + (Number(r[7]) || 1), 0), list: recent.slice(0, 25).map(r => ({ data: r[0], ver: r[1], schermata: r[2], dispositivo: r[3], utente: r[4], msg: r[5], dove: r[6], volte: Number(r[7]) || 1 })) } };
 }
 
 /* ------------------------------------------------------------------ foto */
@@ -1041,7 +1160,7 @@ function docDelete_(b) {
 function quizBoard_(b) {
   const a = authUser_(b.token, 2);
   if (a.error) return a.error;
-  const allP = props_().getProperties(), out = [];
+  const allP = kvAll_(), out = [];
   a.users.rows.forEach(u => {
     const email = normEmail_(u.row[U.EMAIL]);
     let q = null; try { q = JSON.parse(allP['quiz_' + email] || 'null'); } catch (e) {}
@@ -1087,7 +1206,7 @@ function sigGet_(b) {
 function quizMine_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
-  let q = {}; try { q = JSON.parse(props_().getProperty('quiz_' + normEmail_(a.user.row[U.EMAIL])) || '{}'); } catch (e) {}
+  let q = {}; try { q = JSON.parse(kvGet_('quiz_' + normEmail_(a.user.row[U.EMAIL])) || '{}'); } catch (e) {}
   const ok = {}; QUIZ_TRACKS.forEach(k => { if (q[k] && q[k].ok) ok[k] = q[k].best || 0; });
   return { status: 'success', ok, cert: !!q._cert };
 }
@@ -1096,13 +1215,13 @@ function certIssue_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   const row = a.user.row, email = normEmail_(row[U.EMAIL]), p = props_();
-  let q = {}; try { q = JSON.parse(p.getProperty('quiz_' + email) || '{}'); } catch (e) {}
+  let q = {}; try { q = JSON.parse(kvGet_('quiz_' + email) || '{}'); } catch (e) {}
   const missing = CERT_TRACKS.filter(k => !(q[k] && q[k].ok));
   if (missing.length) return { status: 'error', code: 'incomplete', missing, message: 'Per l’attestato servono tutti gli esami superati con l’account aperto.' };
   const media = Math.round(CERT_TRACKS.reduce((t, k) => t + (q[k].best || 0), 0) / CERT_TRACKS.length);
   if (!q._cert) {
     q._cert = { codice: 'FT-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(), data: nowIt_().slice(0, 10) };
-    p.setProperty('quiz_' + email, JSON.stringify(q));
+    kvSet_('quiz_' + email, JSON.stringify(q));
     log_('Attestato rilasciato', 'FORMAZIONE', q._cert.codice, row[U.NOME], media + '%');
   }
   const owner = a.users.rows.find(u => ruolo_(u.row) === 'proprietario');
@@ -1118,21 +1237,21 @@ function geo_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   const email = normEmail_(a.user.row[U.EMAIL]), p = props_();
-  if (b.on) p.deleteProperty('geo_off_' + email);
-  if (b.off) p.setProperty('geo_off_' + email, nowIt_());
-  if (b.clear || b.off) { p.deleteProperty('geo_' + email); return { status: 'success' }; }
-  if (p.getProperty('geo_off_' + email)) return { status: 'success', off: true };   // l'utente si è opposto da un altro telefono
+  if (b.on) kvDel_('geo_off_' + email);
+  if (b.off) kvSet_('geo_off_' + email, nowIt_());
+  if (b.clear || b.off) { kvDel_('geo_' + email); return { status: 'success' }; }
+  if (kvGet_('geo_off_' + email)) return { status: 'success', off: true };   // l'utente si è opposto da un altro telefono
   const t = x => String(x || '').replace(/[<>]/g, '').trim().slice(0, 60);
   const num = (x, lim) => { const n = Math.round(Number(x) * 100) / 100; return isFinite(n) && Math.abs(n) <= lim ? n : null; };
   const g = { citta: t(b.city), regione: t(b.region), paese: t(b.country), cc: t(b.cc).toUpperCase().slice(0, 2), lat: num(b.lat, 90), lng: num(b.lng, 180), data: nowIt_() };
   if (!g.citta && !g.regione && !g.cc) return err_('input', 'Località vuota');
-  p.setProperty('geo_' + email, JSON.stringify(g));
+  kvSet_('geo_' + email, JSON.stringify(g));
   return { status: 'success' };
 }
 function geoStats_(b) {
   const a = authUser_(b.token, 2);
   if (a.error) return a.error;
-  const allP = props_().getProperties(), users = [];
+  const allP = kvAll_(), users = [];
   a.users.rows.forEach(u => {
     const email = normEmail_(u.row[U.EMAIL]);
     let g = null; try { g = JSON.parse(allP['geo_' + email] || 'null'); } catch (e) {}
@@ -1147,7 +1266,7 @@ function myData_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   const row = a.user.row, email = normEmail_(row[U.EMAIL]), nome = norm_(row[U.NOME]), p = props_();
-  const prop = k => { try { return JSON.parse(p.getProperty(k + email) || 'null'); } catch (e) { return p.getProperty(k + email); } };
+  const prop = k => { const v = kvGet_(k + email); try { return JSON.parse(v || 'null'); } catch (e) { return v; } };
   let dids = []; try { dids = JSON.parse(row[U.DIDS] || '[]'); } catch (e) {}
   const pick = (sh, fn, max) => { const v = sh.getDataRange().getDisplayValues(); const out = []; for (let i = 1; i < v.length && out.length < max; i++) { const r = fn(v[i]); if (r) out.push(r); } return out; };
   const out = {
@@ -1179,7 +1298,7 @@ function deleteMe_(b) {
     const u = readUsers_(), t = u.rows.find(x => normEmail_(x.row[U.EMAIL]) === email);
     if (t) u.sh.deleteRow(t.rowNum);
     const p = props_();
-    ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'].forEach(k => p.deleteProperty(k + email));
+    KV_PREFIXES.forEach(k => kvDel_(k + email));
     log_('Account cancellato dall’utente', 'ACCOUNT', email, '', '');
   } finally { lock.releaseLock(); }
   return { status: 'success' };
@@ -1315,7 +1434,7 @@ function quizSave_(b) {
   let pct = Math.max(0, Math.min(100, Math.round(Number(b.pct) || 0)));
   const punti = Math.max(0, Math.min(5000, Math.round(Number(b.punti) || 0)));
   const email = normEmail_(a.user.row[U.EMAIL]), key = 'quiz_' + email, p = props_();
-  let q = {}; try { q = JSON.parse(p.getProperty(key) || '{}'); } catch (e) {}
+  let q = {}; try { q = JSON.parse(kvGet_(key) || '{}'); } catch (e) {}
   const prev = q[track] || {};
   const exam = b.exam !== false;
   // controlli contro chi bara: pagina lasciata durante l'esame, testo copiato, esame finito troppo in fretta
@@ -1347,7 +1466,7 @@ function quizSave_(b) {
   q._grado = String(b.grado || q._grado || '').slice(0, 40);
   q._ultimo = nowIt_(); q._partite = (Number(q._partite) || 0) + 1;
   if (exam) q[track] = { best: Math.max(prev.best || 0, pct), punti: Math.max(prev.punti || 0, punti), ok: !!(prev.ok || passed), data: (passed && !prev.ok) ? nowIt_() : (prev.data || ''), prove: (prev.prove || 0) + 1 };
-  p.setProperty(key, JSON.stringify(q));
+  kvSet_(key, JSON.stringify(q));
   if (passed && !prev.ok) log_('Formazione superata', 'FORMAZIONE', track, a.user.row[U.NOME], pct + '%');
   return { status: 'success', quiz: q, annullato: !!altroDisp, motivo: altroDisp };
 }
@@ -2071,6 +2190,7 @@ function autorizzaNotifiche() {
 function segnaFoglioModificato() { bumpRev_('rib'); bumpRev_('pos'); props_().setProperty('POS_EPOCH', String(Date.now())); Logger.log('Fatto: i telefoni riscaricheranno ribattiture e posizioni.'); }
 
 function doPost(e) {
+  KV_ROWS = null;
   let b;
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return json_({ status: 'error', message: 'Richiesta non valida' }); }
@@ -2102,6 +2222,9 @@ function doPost(e) {
     if (action === 'quizSave') return json_(quizSave_(b));
     if (action === 'quizLive') return json_(quizLive_(b));
     if (action === 'quizMine') return json_(quizMine_(b));
+    if (action === 'clientErr') return json_(clientErr_(b));
+    if (action === 'health') return json_(health_(b));
+    if (action === 'kvMigrate') return json_(kvMigrate_(b));
     if (action === 'guideSecrets') return json_(guideSecrets_(b));
     if (action === 'guideSecretSet') return json_(guideSecretSet_(b));
     if (action === 'quizBoard') return json_(quizBoard_(b));

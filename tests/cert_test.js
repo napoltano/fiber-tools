@@ -1,0 +1,25 @@
+const m=require('./gs_mock.js'), T=m.ctx.__T;
+let fails=0; const check=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x).slice(0,300)));if(!c)fails++};
+const sh=T.usersSheet_(), salt='abcdefgh12', hash=T.hashPwd_('password1',salt), now='10/12/2026 10:00';
+[['owner@x.it','MASSIMILIANO MARIGLIANO','attivo','proprietario'],['adm@x.it','ADMIN','attivo','admin'],['tec@x.it','MARIO ROSSI','attivo','tecnico']].forEach(([e,n,s,r])=>sh.appendRow([e,n,s,r,hash,salt,'','',now,now,'X','D','','']));
+const tok=e=>m.call({action:'login',email:e,password:'password1'}).token;
+const tO=tok('owner@x.it'), tA=tok('adm@x.it'), tT=tok('tec@x.it');
+let r=m.call({action:'sigSet',token:tA,strokes:[[[0,0],[10,10]]]}); check('solo il titolare firma', r.status==='error');
+r=m.call({action:'sigSet',token:tO,strokes:[[[0,0]]]}); check('firma vuota respinta', r.status==='error');
+r=m.call({action:'sigSet',token:tO,strokes:[[[100,500],[200,400],[5000,-3]],[[300,300],[400,600]]]}); check('firma salvata', r.status==='success', r);
+r=m.call({action:'sigGet',token:tO}); check('firma riletta e ripulita', r.firma.strokes.length===2&&r.firma.strokes[0][2][0]===1000&&r.firma.strokes[0][2][1]===0, r);
+['fibercop','openfiber','enel','tecnica'].forEach(k=>m.call({action:'quizSave',token:tT,track:k,pct:95,punti:300,xp:1500}));
+r=m.call({action:'certIssue',token:tT}); check('senza la sfida mista niente attestato', r.code==='incomplete'&&r.missing.join()==='mista', r);
+m.call({action:'quizSave',token:tT,track:'mista',pct:100,punti:400,xp:1900,grado:'Esperto di fibra'});
+r=m.call({action:'certIssue',token:tT}); check('attestato rilasciato con firma', r.status==='success'&&/^FT-[0-9A-F]{8}$/.test(r.cert.codice)&&r.cert.media===96&&r.firma.strokes.length===2&&r.titolare==='MASSIMILIANO MARIGLIANO', r);
+const code=r.cert.codice;
+r=m.call({action:'certIssue',token:tT}); check('stesso codice se lo riscarica', r.cert.codice===code);
+r=m.call({action:'quizBoard',token:tO}); check('codice visibile in classifica', r.board.find(x=>x.email==='tec@x.it').cert.codice===code);
+// controlli anti-imbroglio
+const sh3=T.usersSheet_(); sh3.appendRow(['furbo@x.it','FURBO','attivo','tecnico',hash,salt,'','',now,now,'X','D','','']);
+const tF=tok('furbo@x.it');
+r=m.call({action:'quizSave',token:tF,track:'fibercop',pct:100,punti:500,n:20,durata:5000,xp:500}); check('esame finito in 5 s: non superato', !r.quiz.fibercop.ok&&r.quiz._flag.length===1&&/5 s/.test(r.quiz._flag[0].motivo), r.quiz);
+r=m.call({action:'quizSave',token:tF,track:'enel',pct:0,annullato:true,uscite:2,n:20,durata:60000}); check('esame annullato registrato', !r.quiz.enel.ok&&/annullato/.test(r.quiz._flag[1].motivo));
+r=m.call({action:'quizSave',token:tF,track:'openfiber',pct:95,uscite:1,copie:2,n:20,durata:120000}); check('una uscita e copie: superato ma segnalato', r.quiz.openfiber.ok&&/copiato 2/.test(r.quiz._flag[2].motivo));
+r=m.call({action:'quizBoard',token:tO}); check('segnalazioni in classifica', r.board.find(x=>x.email==='furbo@x.it').flag.length===3);
+console.log('FALLITI:', fails||'nessuno');

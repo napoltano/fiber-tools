@@ -1,0 +1,15 @@
+const m=require('./gs_mock.js'), T=m.ctx.__T;
+let fails=0; const check=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x).slice(0,300)));if(!c)fails++};
+const sh=T.usersSheet_(), salt='abcdefgh12', hash=T.hashPwd_('password1',salt), now='10/12/2026 10:00';
+[['owner@x.it','OWNER','attivo','proprietario'],['tec@x.it','TEC','attivo','tecnico']].forEach(([e,n,s,r])=>sh.appendRow([e,n,s,r,hash,salt,'','',now,now,'X','DITTA','','']));
+const tok=e=>m.call({action:'login',email:e,password:'password1'}).token;
+const tO=tok('owner@x.it'), tT=tok('tec@x.it');
+let r=m.call({action:'guideSecrets'}); check('senza account: niente credenziali', r.status==='error');
+r=m.call({action:'guideSecrets',token:tT}); check('tecnico: elenco vuoto', r.status==='success'&&Object.keys(r.secrets).length===0&&!r.canEdit, r);
+r=m.call({action:'guideSecretSet',token:tT,key:'ont_of_nokia',user:'u',pass:'p'}); check('tecnico non può impostare', r.status==='error');
+r=m.call({action:'guideSecretSet',token:tO,key:'ont_of_nokia',user:'utente-prova',pass:'segreto-prova'}); check('admin imposta', r.status==='success', r);
+r=m.call({action:'guideSecrets',token:tT}); check('tecnico le riceve', r.secrets.ont_of_nokia&&r.secrets.ont_of_nokia.user==='utente-prova'&&r.secrets.ont_of_nokia.pass==='segreto-prova', r);
+const logs=JSON.stringify(T.logSheet_().data); check('il registro non contiene i valori', !logs.includes('segreto-prova')&&!logs.includes('utente-prova'));
+r=m.call({action:'guideSecretSet',token:tO,key:'../x',user:'a'}); check('chiave non valida respinta', r.status==='error');
+r=m.call({action:'guideSecretSet',token:tO,key:'ont_of_nokia',user:'',pass:''}); r=m.call({action:'guideSecrets',token:tT}); check('si possono togliere', !r.secrets.ont_of_nokia);
+console.log('FALLITI:', fails||'nessuno');

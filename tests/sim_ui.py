@@ -1,0 +1,40 @@
+from playwright.sync_api import sync_playwright
+fails=0
+def check(n,c,x=''):
+    global fails; print(('PASS ' if c else 'FAIL ')+n+('' if c else f' -> {str(x)[:300]}'),flush=True); fails+=(not c)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROME','/usr/bin/google-chrome'), args=['--no-sandbox'])
+    c=b.new_context(service_workers='block', viewport={'width':390,'height':844}, device_scale_factor=2)
+    c.add_init_script("if(!localStorage.getItem('x')){localStorage.setItem('x','1');localStorage.setItem('fiber_tools_lang_asked','1');localStorage.setItem('fiber_tools_onboarded','1');}")
+    pg=c.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('http://127.0.0.1:8765/'); pg.wait_for_timeout(2000)
+    check('novità mostrate con il simulatore', 'Simulatore installatore' in pg.inner_text('body'))
+    pg.evaluate("document.querySelectorAll('#newsModal, .news-modal').forEach(m=>m.remove())")
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.evaluate("localStorage.setItem('fiber_tools_news_seen','2026-12-21a')"); pg.reload(); pg.wait_for_timeout(1800)
+    pg.click('[data-open="academyScreen"]'); pg.wait_for_timeout(500)
+    check('scheda simulatore in Formazione', pg.locator('[data-acsim]').count()==1)
+    pg.screenshot(path='/tmp/sim_card.png')
+    pg.click('[data-acsim]'); pg.wait_for_timeout(1500)
+    fr=pg.frame_locator('#simFrame')
+    check('simulatore aperto nell’app', fr.locator('#bGo').count()==1)
+    fr.locator('#bGo').click(); pg.wait_for_timeout(300)
+    frame=[f for f in pg.frames if f.url.endswith('sim.html')][0]
+    G=frame.evaluate("(()=>{const g=__ft();return {target:g.target,spl:g.spl,realOut:g.realOut,perm:g.perm,unl:g.unlabeled,modem:g.modem.ok}})()")
+    frame.click(f'g.hit[data-f="{G["target"]}"]', force=True); frame.click('#bSplice'); frame.wait_for_selector('#bKeep')
+    while frame.evaluate("__ft().lastSplice.kind")!='ok': frame.click('#bRedo'); frame.wait_for_selector('#bKeep'); pg.wait_for_timeout(1600)
+    frame.click('#bKeep'); frame.click('#bPteLaser'); frame.click('#bGoPfs'); pg.wait_for_timeout(150)
+    if G['unl']: frame.click('#bLaser'); frame.click(f'g.hit[data-id="{G["spl"]}"]', position={'x':60,'y':12}); frame.click('#bLaser')
+    frame.click(f'g.hit[data-sp="{G["spl"]}"][data-o="{G["realOut"]}"]'); frame.click(f'g.hit[data-p="{G["perm"]}"]'); frame.click('#bLaser'); frame.click('#bNext')
+    frame.click('[data-c="apc"]'); frame.click('g.hit[data-k="wall"]'); frame.click('g.hit[data-k="ont-pon"]')
+    for _ in range(4):
+        st=frame.evaluate("(()=>{const g=__ft();return {step:g.step,dirty:g.dirty&&!g.cleaned}})()")
+        if st['step']!='meas': break
+        frame.click('[data-a="clean"]' if st['dirty'] else '[data-a="okk"]'); pg.wait_for_timeout(100)
+    frame.click('#bNext'); frame.click('g.hit[data-k="ont-lan"]'); frame.click(f'g.hit[data-k="mp"][data-i="{G["modem"]}"]'); frame.click('#bPow'); frame.click('#bEnd'); pg.wait_for_timeout(200)
+    check('partita completa dentro l’app', 'perfetta' in frame.inner_text('h2'), frame.inner_text('h2'))
+    pg.screenshot(path='/tmp/sim_in_app.png')
+    pg.click('#simBack'); pg.wait_for_timeout(400)
+    check('«Formazione» riporta alla Formazione', pg.locator('#academyScreen.active').count()==1)
+    check('nessun errore', not errs, errs); c.close(); b.close()
+print('FALLITI:', fails or 'nessuno')

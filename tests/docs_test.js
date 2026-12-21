@@ -1,0 +1,30 @@
+const m=require('./gs_mock.js'), T=m.ctx.__T;
+let fails=0; const check=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x).slice(0,300)));if(!c)fails++};
+const sh=T.usersSheet_(), salt='abcdefgh12', hash=T.hashPwd_('password1',salt), now='10/12/2026 10:00';
+[['owner@x.it','OWNER','attivo','proprietario'],['tec@x.it','TEC','attivo','tecnico'],['att@x.it','ATT','in attesa','tecnico']]
+ .forEach(([e,n,s,r])=>sh.appendRow([e,n,s,r,hash,salt,'','',now,now,'X','DITTA','','']));
+const tok=e=>m.call({action:'login',email:e,password:'password1'}).token;
+const tO=tok('owner@x.it'), tT=tok('tec@x.it');
+const pdf=Buffer.from('%PDF-1.4 prova documento').toString('base64');
+let r=m.call({action:'docsList',token:tT}); check('elenco vuoto per tecnico', r.status==='success'&&r.docs.length===0&&!r.canEdit, r);
+r=m.call({action:'docsList'}); check('senza account: niente', r.status==='error', r);
+r=m.call({action:'docUpload',token:tT,titolo:'Prova',mime:'application/pdf',b64:pdf}); check('tecnico non può caricare', r.status==='error', r);
+r=m.call({action:'docUpload',token:tO,titolo:'Procedura giunzione',cat:'Procedure',note:'versione 2',mime:'application/pdf',b64:pdf});
+check('admin carica PDF', r.status==='success'&&r.doc.id&&r.doc.size>10, r);
+const id=r.doc.id;
+r=m.call({action:'docUpload',token:tO,titolo:'Exe',mime:'application/x-msdownload',b64:pdf}); check('tipo non ammesso respinto', r.status==='error');
+r=m.call({action:'docUpload',token:tO,titolo:'',mime:'application/pdf',b64:pdf}); check('titolo obbligatorio', r.status==='error');
+delete m.cache['docs_index'];
+r=m.call({action:'docsList',token:tO}); check('elenco letto dal file indice', r.docs.length===1&&r.docs[0].titolo==='Procedura giunzione'&&r.canEdit, r);
+r=m.call({action:'docGet',token:tT,id}); check('tecnico scarica il documento', r.status==='success'&&Buffer.from(r.b64,'base64').toString()==='%PDF-1.4 prova documento', r);
+r=m.call({action:'docDelete',token:tT,id}); check('tecnico non può togliere', r.status==='error');
+r=m.call({action:'docDelete',token:tO,id}); check('admin toglie', r.status==='success');
+r=m.call({action:'docsList',token:tT}); check('elenco di nuovo vuoto', r.docs.length===0);
+check('file nel cestino', m.drive[id].trashed===true);
+// quiz
+r=m.call({action:'quizSave',token:tT,track:'fibercop',pct:70,punti:300}); check('quiz salvato (non superato)', r.status==='success'&&r.quiz.fibercop.best===70&&!r.quiz.fibercop.ok, r);
+r=m.call({action:'quizSave',token:tT,track:'fibercop',pct:95,punti:520}); check('quiz superato', r.quiz.fibercop.ok&&r.quiz.fibercop.best===95&&r.quiz.fibercop.data, r);
+r=m.call({action:'quizSave',token:tT,track:'fibercop',pct:40,punti:100}); check('il migliore resta', r.quiz.fibercop.best===95&&r.quiz.fibercop.ok&&r.quiz.fibercop.prove===3, r);
+r=m.call({action:'quizSave',token:tT,track:'boh',pct:40}); check('percorso non valido', r.status==='error');
+r=m.call({action:'users',token:tO}); const u=r.users.find(x=>x.email==='tec@x.it'); check('risultati visibili in Gestione utenti', u.quiz&&u.quiz.fibercop.ok, u.quiz);
+console.log('FALLITI:', fails||'nessuno');

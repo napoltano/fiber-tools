@@ -1,0 +1,35 @@
+from playwright.sync_api import sync_playwright
+import json
+fails=0
+def check(n,c,x=''):
+    global fails; print(('PASS ' if c else 'FAIL ')+n+('' if c else f' -> {str(x)[:300]}'),flush=True); fails+=(not c)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROME','/usr/bin/google-chrome'), args=['--no-sandbox'])
+    for theme in ['light','dark']:
+        c=b.new_context(service_workers='block', viewport={'width':390,'height':844}, color_scheme=theme, device_scale_factor=2)
+        c.add_init_script("localStorage.setItem('fiber_tools_news_seen','2026-11-29a');localStorage.setItem('fiber_tools_onboarded','1');")
+        pg=c.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type='application/json', body='{"status":"success","version":21}'))
+        pg.goto('http://127.0.0.1:8765/'); pg.wait_for_timeout(1200)
+        check(theme+': nuovo riquadro Colori Operatori', pg.is_visible('[data-open="opsScreen"]'))
+        pg.click('[data-open="opsScreen"]'); pg.wait_for_timeout(700)
+        n=pg.locator('#opsGrid .ops-card').count()
+        check(theme+': 16 colorazioni', n==16, n)
+        fw=pg.locator('#opsGrid .ops-card', has_text='Fastweb').inner_text()
+        check(theme+': Fastweb nell\'ordine giusto', [l.split('\n')[-1] if '\n' in l else l for l in fw.split('\n')][:2] and 'GRIGIO' in fw and fw.index('VIOLA') < fw.index('GRIGIO') < fw.index('ARANCIO') < fw.index('TURCHESE'), fw)
+        pg.screenshot(path=f'/tmp/ops_{theme}.png')
+        pg.fill('#opsSearch','wind'); pg.wait_for_timeout(300)
+        check(theme+': ricerca operatore', pg.locator('#opsGrid .ops-card').count()==1)
+        pg.fill('#opsSearch',''); pg.wait_for_timeout(200)
+        pg.locator('#opsGrid .ops-card', has_text='Fastweb').locator('.ops-use').click(); pg.wait_for_timeout(600)
+        check(theme+': Calcola apre il Calculator con Fastweb', pg.evaluate("$('calculatorScreen').classList.contains('active') && $('operatorSelect').value==='fastweb'"))
+        pg.fill('#fiberInput','7'); pg.wait_for_timeout(500)
+        res=pg.inner_text('#calculatorScreen')
+        check(theme+': fibra 7 Fastweb = GRIGIO', 'GRIGIO' in res, res[:400])
+        pg.screenshot(path=f'/tmp/calc_fw_{theme}.png')
+        opts=pg.evaluate("[...$('operatorSelect').options].map(o=>o.textContent)")
+        check(theme+': tutti gli operatori nel Calculator', len(opts)==15 and 'FASTWEB' in opts, opts)
+        check(theme+': Fastweb anche nel PTE', 'fastweb' in pg.evaluate("[...$('pteOperatorSelect').options].map(o=>o.value)"))
+        check(theme+': nessun errore', not errs, errs); c.close()
+    b.close()
+print('FALLITI:', fails or 'nessuno')

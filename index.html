@@ -1569,6 +1569,8 @@
     .ac-track small { color: var(--muted); font-weight: 600; font-size: .78rem; }
     .ac-ok { font-size: .76rem; font-weight: 800; color: #fff; background: var(--success); padding: 3px 9px; border-radius: 99px; }
     .ac-ok.redo { background: #f59e0b; }
+    .hc-err { border-top: 1px solid var(--border); padding: 8px 0; font-size: .85rem; overflow-wrap: anywhere; }
+    .hc-err small { display: block; color: var(--muted); margin-top: 2px; }
     .ac-prog { font-size: .76rem; font-weight: 800; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); padding: 3px 9px; border-radius: 99px; }
     .ac-strip { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
     .qz-sw { width: 18px; height: 18px; border-radius: 50%; background: var(--sw); flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); display: inline-block; position: relative; overflow: hidden; }
@@ -2811,6 +2813,15 @@
         <div class="section-title"><span>Diffusione sul territorio</span><svg width="18" height="18" style="color:var(--primary)"><use href="#i-map"/></svg></div>
         <div id="geoBody"></div>
       </div>
+      <div class="controls-card" id="hcCard" hidden>
+        <div class="section-title"><span>Stato del server</span><svg width="18" height="18" style="color:var(--primary)"><use href="#i-cloud"/></svg></div>
+        <div id="hcInfo" class="bk-line">—</div>
+        <div class="row-3" style="margin-top:10px">
+          <button type="button" class="btn-secondary" id="hcReload" style="margin:0"><svg><use href="#i-sync"/></svg> Aggiorna</button>
+          <button type="button" class="btn-secondary" id="hcMigrate" style="margin:0" hidden><svg><use href="#i-save"/></svg> Sposta i dati nel foglio</button>
+        </div>
+        <div id="hcErrs"></div>
+      </div>
       <div class="controls-card" id="bkCard">
         <div class="section-title"><span>Backup del foglio Google</span><svg width="18" height="18" style="color:var(--primary)"><use href="#i-cloud"/></svg></div>
         <div id="bkInfo" class="bk-line">—</div>
@@ -3084,6 +3095,30 @@
     "use strict";
 
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
+    /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
+       Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
+    const APP_BUILD = 'fiber-tools-v95';
+    const errSeen = new Set(); let errSent = 0;
+    function reportError(msg, where) {
+      try {
+        msg = String(msg || '').slice(0, 300);
+        if (!msg || /ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|timeout|non risponde/i.test(msg)) return;
+        const k = msg + '|' + where; if (errSeen.has(k) || errSent >= 8) return; errSeen.add(k); errSent++;
+        const safe = f => { try { return f() || ''; } catch (e) { return ''; } };
+        const body = JSON.stringify({ action: 'clientErr', msg, where: String(where || '').slice(0, 160), ver: APP_BUILD,
+          screen: safe(() => (document.querySelector('.screen.active') || {}).id), did: safe(deviceId), device: safe(deviceLabel), token: safe(() => account && account.token) });
+        fetch(GOOGLE_SHEET_WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, keepalive: true }).catch(() => {});
+      } catch (e) {}
+    }
+    window.addEventListener('error', e => {
+      if (e.filename && !/^https?:\/\/[^/]*(napoltano\.github\.io|127\.0\.0\.1|localhost)/.test(e.filename)) return;   // estensioni e siti esterni
+      reportError(e.message, (String(e.filename || '').split('/').pop() || 'pagina') + ':' + e.lineno + ':' + e.colno);
+    });
+    window.addEventListener('unhandledrejection', e => {
+      const r = e.reason || {};
+      if (/^(NetError|AuthError|AbortError)$/.test(r.name || '') || /^(NetError|AuthError)$/.test((r.constructor && r.constructor.name) || '')) return;
+      reportError(r.message || String(r), String(r.stack || '').split('\n')[1] || 'promessa');
+    });
     const STORAGE_KEY = 'fiber_tools_ribattiture';
 
     // Credenziali Amministratore: nel codice resta solo l'impronta SHA-256 di "UTENTE:PASSWORD",
@@ -3398,7 +3433,7 @@
       else if (screenId === 'academyScreen') acOpen();
       else if (screenId === 'guideScreen') guideOpen();
       else if (screenId === 'ontScreen') ontOpen();
-      else if (screenId === 'statsScreen') { loadStats(); loadBackupInfo(); }
+      else if (screenId === 'statsScreen') { loadStats(); loadBackupInfo(); loadHealth(); }
       else if (screenId === 'pfsPosScreen') { setPosKind({ POP: 'pop', PD: 'pd', PFP: 'pfp', 'Centrali FiberCop': 'cen' }[title] || 'pfs'); renderPositions(); syncFromGoogleSheets(true); }
       else if (screenId === 'barcodeScreen') {
         renderBarcode(false); renderRecentBarcodes();
@@ -4252,7 +4287,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cf602d83';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '97746912';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -9160,6 +9195,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('ribSplitterInput').addEventListener('input', () => setInvalid('ribSplitterInput', ''));
       $('ribSaveBtn').addEventListener('click', saveRibattitura);
       $('ribSyncBtn').addEventListener('click', () => syncFromGoogleSheets(false));
+      $('hcReload').addEventListener('click', loadHealth);
+      $('hcMigrate').addEventListener('click', migrateKv);
       $('simBack').addEventListener('click', () => { const t = document.querySelector('[data-open="academyScreen"]'); openScreen('academyScreen', t.dataset.title, t.dataset.sub); });
       $('ribCopyBtn').addEventListener('click', copyRibattituraText);
       $('ribClearBtn').addEventListener('click', clearRibForm);
@@ -9363,6 +9400,26 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     }
 
     let bkFolderUrl = '';
+    /** Stato del server: memoria delle Proprietà (limite Google 500 KB), dati utenti nel foglio, errori dell'app. */
+    async function loadHealth() {
+      if (!isAdminRole() || scriptVersion < 35) { $('hcCard').hidden = true; return; }
+      $('hcCard').hidden = false; $('hcInfo').textContent = T('Controllo…');
+      let d; try { d = await accountCall({ action: 'health', token: account.token }); } catch (e) { $('hcInfo').textContent = e instanceof AuthError ? e.message : accountError(e); return; }
+      const pr = d.props, pct = Math.min(100, Math.round(pr.kb / pr.limitKb * 100)), col = pct >= 80 ? 'var(--danger, #dc2626)' : pct >= 50 ? '#d97706' : 'var(--success, #16a34a)';
+      $('hcInfo').innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700"><span>${T('Memoria interna dello script')}</span><span>${pr.kb} / ${pr.limitKb} KB</span></div>
+        <div style="height:8px;border-radius:9px;background:var(--border);overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:${pct}%;background:${col}"></i></div>
+        <small>${pr.userKeys ? Tf('{0} dati utente sono ancora nella memoria interna: spostali nel foglio per liberarla.', pr.userKeys) : Tf('Dati utente nel foglio DATI_UTENTI: {0} righe.', d.kvRows)}</small>
+        <small>${T('Errori dell’app negli ultimi 7 giorni:')} <b>${d.errors.week}</b></small>`;
+      $('hcMigrate').hidden = !(pr.userKeys && account.ruolo === 'proprietario');
+      $('hcErrs').innerHTML = d.errors.list.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">${T('Ultimi errori')}</summary>${d.errors.list.map(x => `<div class="hc-err"><b>${escapeHtml(x.msg)}</b>${x.volte > 1 ? ` ×${x.volte}` : ''}<small>${escapeHtml(x.data)} · ${escapeHtml(x.ver)} · ${escapeHtml(x.schermata || '—')} · ${escapeHtml(x.dispositivo || '—')}${x.utente ? ' · ' + escapeHtml(x.utente) : ''}<br>${escapeHtml(x.dove)}</small></div>`).join('')}</details>` : '';
+    }
+    async function migrateKv() {
+      if (!(await confirmBox(T('Sposta i dati nel foglio'), T('I dati per utente (Formazione, località, avvisi, ricorsi) passano dalla memoria interna dello script al foglio DATI_UTENTI. Nessun dato viene perso.'), T('Sposta')))) return;
+      const b = $('hcMigrate'); b.disabled = true;
+      try { const d = await accountCall({ action: 'kvMigrate', token: account.token }); toast(Tf('Fatto: {0} dati spostati nel foglio.', d.spostati), 'success'); }
+      catch (e) { toast(e instanceof AuthError ? e.message : accountError(e), 'error'); }
+      b.disabled = false; loadHealth();
+    }
     async function loadBackupInfo() {
       if (!isAdminRole()) { $('bkCard').hidden = true; return; }
       $('bkCard').hidden = false;
@@ -11298,7 +11355,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         const nosrv = !okKeys.includes(k);
         if (!!d.x[k].nosrv !== nosrv) { d.x[k].nosrv = nosrv || undefined; ch = true; }
       });
-      if (ch) { acStore(d); if (ac.view === 'home' && !ac.run) acRender(); }
+      // non ridisegnare sopra la schermata dei risultati appena finita (la Sfida mista torna alla home)
+      if (ch) { acStore(d); if (ac.view === 'home' && !ac.run && !document.querySelector('#ac_quiz .qz-end')) acRender(); }
     }
 
     /** Pallino del colore di una fibra (tacchettata: anelli neri; trasparente: a scacchi). */

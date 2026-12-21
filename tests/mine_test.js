@@ -1,0 +1,11 @@
+const m=require('./gs_mock.js'), T=m.ctx.__T;
+let fails=0; const check=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x).slice(0,300)));if(!c)fails++};
+const sh=T.usersSheet_(), salt='abcdefgh12', hash=T.hashPwd_('password1',salt), now='10/12/2026 10:00';
+sh.appendRow(['owner@x.it','OWNER','attivo','proprietario',hash,salt,'','',now,now,'X','D','','']);
+const t=m.call({action:'login',email:'owner@x.it',password:'password1'}).token;
+let r=m.call({action:'quizMine',token:t}); check('nessun esame: vuoto', r.status==='success'&&Object.keys(r.ok).length===0, r);
+let c=m.call({action:'certIssue',token:t}); check('attestato: incomplete con elenco', c.code==='incomplete'&&c.missing.length===5, c);
+m.call({action:'quizSave',token:t,track:'enel',pct:100,exam:true,n:10,durata:60000});
+r=m.call({action:'quizMine',token:t}); check('dopo un esame: enel registrato', r.ok.enel===100 && !r.ok.fibercop, r);
+check('senza token: rifiutato', m.call({action:'quizMine'}).status==='error');
+console.log('FALLITI:', fails||'nessuno');

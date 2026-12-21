@@ -1,0 +1,22 @@
+const m=require('./gs_mock.js'), T=m.ctx.__T;
+let fails=0; const check=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x).slice(0,300)));if(!c)fails++};
+const sh=T.usersSheet_(), salt='abcdefgh12', hash=T.hashPwd_('password1',salt), now='10/12/2026 10:00';
+[['owner@x.it','OWNER','attivo','proprietario'],['tec@x.it','TEC','attivo','tecnico']].forEach(([e,n,s,r])=>sh.appendRow([e,n,s,r,hash,salt,'','',now,now,'X','D','','']));
+const tok=e=>m.call({action:'login',email:e,password:'password1'}).token;
+const tO=tok('owner@x.it'), tT=tok('tec@x.it');
+const clr=()=>{for(const k of Object.keys(m.cache)) if(k.startsWith('seen_')) delete m.cache[k]};
+const me=(d,s)=>{clr(); return m.call({action:'me',token:tT,did:d,dsig:s});};
+const cnt=()=>m.call({action:'users',token:tO}).users.find(u=>u.email==='tec@x.it').disp30;
+me('safari1','iphone14aa');
+let r=me('homeapp1','iphone14aa'); check('iPhone: Safari e app sulla Home = 1 dispositivo', r.status==='success'&&cnt()===1, cnt());
+me('chrome1','iphone14aa'); me('firefox1','iphone14aa'); check('altri browser stesso telefono = 1', cnt()===1);
+me('pc1','winpc0001'); r=me('tab1','tablet0001'); check('3 telefoni diversi: avviso', r.avviso&&r.avviso.n===3, r);
+r=me('altro1','samsungs22'); check('4° telefono davvero diverso: blocco', r.code==='blocked', r);
+// vecchi codici senza impronta: il primo accesso con impronta la aggiunge
+const sh2=T.usersSheet_(); sh2.appendRow(['tec2@x.it','T2','attivo','tecnico',hash,salt,'','',now,now,'X','D','','']);
+const t2=tok('tec2@x.it'); const me2=(d,s)=>{clr(); return m.call({action:'me',token:t2,did:d,dsig:s});};
+me2('vecchio',''); me2('vecchio','pixel7aaaa'); me2('nuovobrowser','pixel7aaaa');
+const c2=m.call({action:'users',token:tO}).users.find(u=>u.email==='tec2@x.it').disp30;
+check('codice vecchio + impronta + nuovo browser = 1', c2===1, c2);
+r=m.call({action:'manageUser',token:tO,email:'tec2@x.it',op:'azzeraDisp'}); check('azzera dispositivi', r.status==='success'&&m.call({action:'users',token:tO}).users.find(u=>u.email==='tec2@x.it').disp30===0, r);
+console.log('FALLITI:', fails||'nessuno');

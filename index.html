@@ -8612,6 +8612,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         if (d.status === 'success' && d.user) {
           accountPending = Number(d.pendingCount || 0); fixesPending = Number(d.pendingFixes || 0);
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
+          if (Number(d.version) > 0) setScriptVersion(Number(d.version));
+          acFlushPending();
           if (canWrite() && !account.societa) askSocieta();
           if (d.avviso) showDevWarning(d.avviso);
           if (d.esameAltrove && !(ac.run && ac.run.exam)) noticeBox(T('Esame annullato'), T('Sul tuo account c’era un esame in corso su un altro dispositivo e l’hai aperto anche qui: quell’esame viene annullato.') + '\n\n' + T('Perché: durante gli esami l’account deve essere usato su un solo dispositivo, così nessuno può cercare le risposte o farsi aiutare da un altro telefono o PC.'), T('Ho capito'));
@@ -11590,6 +11592,27 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
     }
     /** Il server ha annullato l'esame (account aperto su un altro dispositivo): il risultato non vale. */
+    /** Invia un risultato al server; se manca la connessione lo tiene da parte e lo rimanda alla prossima apertura. */
+    const AC_PENDING = 'fiber_tools_quiz_pending';
+    function acSendResult(body, r) {
+      return accountCall({ action: 'quizSave', token: account.token, ...body })
+        .then(res => {
+          if (r && res && res.annullato && !r.annullato && r.exam) { acRevoke(r, res.motivo); return; }
+          if (res && res.quiz) acMarkServer(CERT_TRACKS.filter(k => res.quiz[k] && res.quiz[k].ok));
+        })
+        .catch(e => {
+          if (!(e instanceof NetError) && !/non risponde/.test(String(e && e.message))) return;   // rifiutato dal server: non si ripete
+          try { const q = JSON.parse(lsGet(AC_PENDING, '[]')); q.push({ ...body, email: account.email, at: Date.now() }); lsSet(AC_PENDING, JSON.stringify(q.slice(-30))); } catch (x) {}
+        });
+    }
+    async function acFlushPending() {
+      if (!canWrite()) return;
+      let q = []; try { q = JSON.parse(lsGet(AC_PENDING, '[]')); } catch (e) {}
+      const mine = q.filter(x => x.email === account.email && Date.now() - x.at < 7 * 864e5);
+      if (!mine.length) return;
+      lsSet(AC_PENDING, '[]');
+      for (const x of mine) { const { email, at, ...body } = x; await acSendResult(body, null); }
+    }
     /** Attestato bloccato: spiega quali esami mancano sul server e perché, e fa ripartire il primo. */
     async function acMissing(missing) {
       acMarkServer(CERT_TRACKS.filter(k => !missing.includes(k)));
@@ -11629,12 +11652,13 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       }
       acStore(d);
       // i punti e i risultati vanno al server: gli amministratori vedono la classifica
-      if (canWrite() && scriptVersion >= 26) accountCall({ action: 'quizSave', token: account.token, track: r.track, pct, punti: r.pts, exam: r.exam, xp: acXp(d), grado: acRank(acXp(d)).name,
-        uscite: r.uscite, copie: r.copie, annullato: r.annullato, motivo: r.motivo, sid: r.sid, n: r.qs.length, durata: Date.now() - r.t0 })
-        .then(res => {
-          if (res && res.annullato && !r.annullato && r.exam) { acRevoke(r, res.motivo); return; }
-          if (res && res.quiz) acMarkServer(CERT_TRACKS.filter(k => res.quiz[k] && res.quiz[k].ok));
-        }).catch(() => {});
+      // il risultato va sempre al server (prima partiva solo se il telefono conosceva già la versione dello script,
+      // cioè dopo aver aperto Ribattiture o Posizioni: chi usava solo la Formazione restava senza esami registrati)
+      if (canWrite()) {
+        const body = { track: r.track, pct, punti: r.pts, exam: r.exam, xp: acXp(d), grado: acRank(acXp(d)).name,
+          uscite: r.uscite, copie: r.copie, annullato: r.annullato, motivo: r.motivo, sid: r.sid, n: r.qs.length, durata: Date.now() - r.t0 };
+        acSendResult(body, r);
+      }
       const nMis = r.track === 'tecnica' ? TECH_MISSIONS.length : AC_MISSIONS.length;
       const next = r.mi >= 0 && r.mi < nMis - 1 && pct >= AC_UNLOCK;
       const title = passedNow ? (r.track === 'mista' ? '🏆 ' + T('Diploma Fiber Tools!') : r.track === 'tecnica' ? '🎓 ' + T('Hai superato l’esame su connettori, misure e sicurezza!') : '🎓 ' + Tf('Hai imparato i colori {0}!', r.t.name)) : pct >= AC_PASS ? T('Ottimo lavoro!') : pct >= AC_UNLOCK ? T('Bene!') : T('Ci vuole ancora un po’ di pratica');

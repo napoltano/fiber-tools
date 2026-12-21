@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 33;
+const SCRIPT_VERSION = 34;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -692,7 +692,7 @@ function me_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   if (touch_(a, b.device, b.did, b.dsig) === true) return err_('blocked', blockedMsg_(a.user.row[U.EMAIL]));
-  const res = { status: 'success', user: publicUser_(a.user.row) };
+  const res = { status: 'success', user: publicUser_(a.user.row), version: SCRIPT_VERSION };
   if (quizSeen_(normEmail_(a.user.row[U.EMAIL]), b.did, b.dsig, b.device)) res.esameAltrove = true;
   if (ROLE_LEVEL[res.user.ruolo] >= 2) { res.pendingCount = pendingCount_(a.users); res.pendingFixes = pendingFixes_(); }
   const w = devWarn_(a.user.row);

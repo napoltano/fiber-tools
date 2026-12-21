@@ -1,3 +1,4 @@
+import re
 from playwright.sync_api import sync_playwright
 import json
 fails=0
@@ -11,6 +12,7 @@ def handler(route):
     route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
 def ctx(b, lang='it', url='/'):
     c=b.new_context(service_workers='block', viewport={'width':390,'height':844}, device_scale_factor=2)
+    c.route(re.compile(r'https://[^/]*whatsapp\.com/.*'), lambda r: r.fulfill(status=200, content_type='text/html', body='ok'))   # niente redirect esterni durante le prove
     c.add_init_script(f"if(!localStorage.getItem('x')){{localStorage.setItem('x','1');localStorage.setItem('fiber_tools_lang','{lang}');localStorage.setItem('fiber_tools_lang_asked','1');localStorage.setItem('fiber_tools_news_seen','2026-12-21a');localStorage.setItem('fiber_tools_onboarded','1');localStorage.setItem('fiber_tools_account',{json.dumps(json.dumps(ACC))});}}")
     pg=c.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route("**/script.google.com/**", handler); pg.route("**/wa.me/**", lambda r: r.fulfill(status=200, body='wa'))
     pg.goto('http://127.0.0.1:8765'+url); pg.wait_for_timeout(3000); return c,pg,errs

@@ -110,7 +110,10 @@
       box-shadow: var(--shadow);
     }
 
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+    .brand:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    .brand:active .brand-logo { transform: scale(.92); }
+    .brand-logo { transition: transform .15s; }
 
     .brand-logo {
       width: 36px; height: 36px; flex-shrink: 0;
@@ -2005,7 +2008,7 @@
   </svg>
 
   <header>
-    <div class="brand">
+    <div class="brand" data-home role="button" tabindex="0" aria-label="Torna alla home" title="Torna alla home">
       <div class="brand-logo" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3 17c4 0 5-10 9-10s5 10 9 10"/><circle cx="12" cy="7" r="1.6" fill="#fff"/></svg>
       </div>
@@ -3381,7 +3384,8 @@
     function openScreen(screenId, title, subtitle, fromHistory = false) {
       showScreen(screenId);
       setHeader(title, subtitle);
-      if (!fromHistory) history.pushState({ screen: screenId, title, subtitle }, '', '#' + screenId);
+      // depth: quante schermate ci sono sopra la home, così il simbolo/«Menu» torna davvero alla home anche da una sottoschermata
+      if (!fromHistory) history.pushState({ screen: screenId, title, subtitle, depth: history.state && history.state.screen ? (history.state.depth || 1) + 1 : 1 }, '', '#' + screenId);
 
       if (screenId === 'calculatorScreen') updateApp();
       else if (screenId === 'opsScreen') renderOps();
@@ -3407,7 +3411,7 @@
     function goHome(fromHistory = false) {
       showScreen('homeScreen', true);
       setHeader('Fiber Tools', 'Gestione e Colori');
-      if (!fromHistory && history.state && history.state.screen) history.back();
+      if (!fromHistory && history.state && history.state.screen) history.go(-(history.state.depth || 1));
     }
 
     // Il tasto "indietro" del telefono torna al menu invece di chiudere la pagina
@@ -4248,7 +4252,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '04644809';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'cf602d83';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -9090,6 +9094,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         });
       });
       document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => goHome()));
+      // il simbolo Fiber Tools in alto riporta alla home anche da tastiera
+      document.querySelector('header .brand').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
 
       // Posizioni: si apre direttamente l'elenco dei PFS (PFP, POP, PD e centrali restano nell'archivio e nella ricerca)
       $('pqTile').addEventListener('click', () => openPosKind('pfs'));

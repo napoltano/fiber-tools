@@ -31,4 +31,6 @@ check('errori registrati e raggruppati', h.errors.list.length===2 && h.errors.we
 check('errore con utente collegato', h.errors.list.find(e=>e.msg==='Altro errore').utente==='tec@x.it');
 for(let i=0;i<40;i++) m.call({action:'clientErr',msg:'spam '+i,where:'w',ver:'v',did:'dev9'});
 h=m.call({action:'health',token:tA}); check('niente valanghe: massimo 30 per dispositivo', h.errors.list.filter(e=>e.msg.startsWith('spam')).length<=25 && h.errors.week<=4+30, h.errors.week);
+m.call({action:'manageUser',token:tO,email:'tec@x.it',op:'eliminaTutto'});
+h=m.call({action:'health',token:tA}); check('utente eliminato: email tolta dal registro errori', !h.errors.list.some(e=>e.utente==='tec@x.it'), h.errors.list.map(e=>e.utente));
 console.log('FALLITI:', fails||'nessuno');

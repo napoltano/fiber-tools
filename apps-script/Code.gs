@@ -921,6 +921,7 @@ function purgeUser_(email, nome) {
       return ch;
     }, 'posizioni'));
   }
+  out.errori = errAnon_(email);
   anonCols(comSheet_(), r => (normEmail_(r[4]) === email || isMe(r[3])) ? [[3, ANON], [4, '']] : null, 'note');
   anonCols(sheet_(SH_FIX, FIX_HEADER), r => (normEmail_(r[8]) === email || isMe(r[7])) ? [[7, ANON], [8, '']] : null, 'correzioni');
   // autore di documenti e guide
@@ -1029,6 +1030,16 @@ function clientErr_(b) {
   c.put(key, String(last), 21600);
   if (last > 3000) sh.deleteRows(2, last - 3000);
   return { status: 'success' };
+}
+
+/** Toglie l'email di un utente dal registro errori (quando cancella l'account o viene eliminato). */
+function errAnon_(email) {
+  const sh = sheet_(SH_ERR, ERR_HEADER), last = sh.getLastRow(); let n = 0;
+  if (last < 2) return 0;
+  const col = sh.getRange(2, 5, last - 1, 1).getValues();
+  col.forEach((r, i) => { if (normEmail_(r[0]) === email) { col[i][0] = ''; n++; } });
+  if (n) sh.getRange(2, 5, last - 1, 1).setValues(col);
+  return n;
 }
 
 /* ------------------------------------------------------------------ stato del server (amministratori) */
@@ -1299,6 +1310,7 @@ function deleteMe_(b) {
     if (t) u.sh.deleteRow(t.rowNum);
     const p = props_();
     KV_PREFIXES.forEach(k => kvDel_(k + email));
+    errAnon_(email);
     log_('Account cancellato dall’utente', 'ACCOUNT', email, '', '');
   } finally { lock.releaseLock(); }
   return { status: 'success' };

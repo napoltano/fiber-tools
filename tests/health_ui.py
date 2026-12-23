@@ -29,7 +29,7 @@ with sync_playwright() as p:
             n=len([x for x in sent if x.get('action')=='clientErr'])
             pg.evaluate("setTimeout(()=>{ undefinedFn123(); }, 0)"); pg.wait_for_timeout(600)
             er=[x for x in sent if x.get('action')=='clientErr']
-            check('errore dell’app segnalato al server', len(er)==n+1 and 'undefinedFn123' in er[-1]['msg'] and er[-1]['ver']=='fiber-tools-v95', er[-1:] )
+            check('errore dell’app segnalato al server', len(er)==n+1 and 'undefinedFn123' in er[-1]['msg'] and er[-1]['ver']==__import__('re').search(r"APP_BUILD = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','index.html'),encoding='utf-8').read()).group(1), er[-1:] )
             pg.evaluate("setTimeout(()=>{ undefinedFn123(); }, 0)"); pg.wait_for_timeout(500)
             check('stesso errore non ripetuto', len([x for x in sent if x.get('action')=='clientErr'])==n+1)
             pg.evaluate("void Promise.reject(new NetError('rete'))"); pg.wait_for_timeout(400)

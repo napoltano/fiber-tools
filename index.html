@@ -334,6 +334,11 @@
       width: fit-content; box-shadow: var(--shadow);
       transition: transform 0.15s var(--ease), gap 0.2s var(--ease);
     }
+    .set-adv > summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--muted); }
+    .ok-flash { position: relative; }
+    .ok-flash::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+      background: var(--success, #16a34a); color: #fff; font-weight: 900; font-size: 1.3em; animation: okFlash 1.1s ease forwards; pointer-events: none; }
+    @keyframes okFlash { 0% { opacity: 0; } 15% { opacity: .95; } 70% { opacity: .95; } 100% { opacity: 0; } }
     .btn-back:hover { gap: 9px; }
     .btn-back:active { transform: scale(0.95); }
     .btn-back svg { width: 16px; height: 16px; }
@@ -2223,7 +2228,7 @@
     <!-- ================= RIBATTITURA ================= -->
     <section id="ribattituraScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
         <span class="wake-pill" data-wake-pill hidden title="Il telefono non va in standby finché resti qui"><svg><use href="#i-sun"/></svg> Schermo acceso</span>
         <button type="button" class="glove-quick" id="gloveQuick" data-glove hidden title="Modalità guanti: pulsanti più grandi"><svg><use href="#i-expand"/></svg> Guanti</button>
       </div>
@@ -2325,7 +2330,7 @@
 
     <!-- ================= FIBERCOP ================= -->
     <section id="fibercopScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="controls-card">
         <div class="pfs-mode-selector" data-seg="fc">
@@ -2379,14 +2384,14 @@
     <!-- ================= SCHEMA GIUNZIONE ================= -->
     <section id="simScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" id="simBack"><svg><use href="#i-back"/></svg> Formazione</button>
+        <button class="btn-back" type="button" id="simBack" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       </div>
       <iframe id="simFrame" title="Simulatore installatore FTTH" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 150px);min-height:520px;border:0;border-radius:18px;background:#0b1220"></iframe>
     </section>
 
     <section id="academyScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       </div>
       <div class="ac-tabs" id="acTabs" role="tablist">
         <button type="button" data-actab="quiz" class="on"><svg width="18" height="18"><use href="#i-grad"/></svg> Quiz</button>
@@ -2400,14 +2405,14 @@
 
     <section id="guideScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       </div>
       <div id="guideBody"></div>
     </section>
 
     <section id="ontScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       </div>
       <div class="controls-card">
         <div class="field-group">
@@ -2435,7 +2440,7 @@
 
     <section id="spliceScreen" class="screen">
       <div class="screen-top">
-        <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
         <span class="wake-pill" data-wake-pill hidden title="Il telefono non va in standby finché resti qui"><svg><use href="#i-sun"/></svg> Schermo acceso</span>
       </div>
 
@@ -2497,7 +2502,7 @@
 
     <!-- ================= PFS ================= -->
     <section id="pfsScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="controls-card">
         <div class="pfs-mode-selector" data-seg="pfs">
@@ -2554,7 +2559,7 @@
 
     <!-- ================= PTE ================= -->
     <section id="pteScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="controls-card">
         <div class="row-fields">
@@ -2605,7 +2610,7 @@
 
     <!-- ================= CALCULATOR ================= -->
     <section id="opsScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       <div class="controls-card">
         <div class="field-group" style="margin:0">
           <label class="field-label" for="opsSearch">Cerca operatore o colore</label>
@@ -2618,7 +2623,7 @@
 
     <!-- ================= METRO GPS ================= -->
     <section id="metroScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       <div class="mt-tabs" id="mtTabs">
         <button type="button" data-mtmode="walk" class="on"><svg><use href="#i-nav"/></svg> Cammina</button>
         <button type="button" data-mtmode="map"><svg><use href="#i-map"/></svg> Sulla mappa</button>
@@ -2667,7 +2672,7 @@
     </section>
 
     <section id="calculatorScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="controls-card">
         <div class="row-fields">
@@ -2732,7 +2737,7 @@
 
     <!-- ================= BARCODE ================= -->
     <section id="barcodeScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="controls-card">
         <div class="field-group">
@@ -2779,7 +2784,7 @@
 
     <!-- ================= GESTIONE UTENTI ================= -->
     <section id="usersScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       <div class="controls-card">
         <div class="section-title"><span>Account della squadra</span><span class="count-pill" id="usersCount">—</span></div>
         <p class="small" style="color:var(--muted);font-weight:600" id="usersHint"></p>
@@ -2793,7 +2798,7 @@
 
     <!-- ================= STATISTICHE (admin) ================= -->
     <section id="statsScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       <div class="controls-card">
         <div class="section-title"><span>Periodo</span><span class="count-pill" id="stRange">—</span></div>
         <div class="st-periods" id="stPeriods">
@@ -2834,7 +2839,7 @@
 
     <!-- ================= PFS QUI ================= -->
     <section id="pfsPosScreen" class="screen">
-      <button class="btn-back" type="button" data-home><svg><use href="#i-back"/></svg> Menu</button>
+      <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
 
       <div class="data-lock" data-locked-only>
         <div class="lock-ico"><svg><use href="#i-lock"/></svg></div>
@@ -3097,7 +3102,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v96';
+    const APP_BUILD = 'fiber-tools-v97';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -3237,7 +3242,22 @@
     function setTag(id, striped, double = false) { const el = $(id); el.hidden = !striped; el.textContent = T(double ? 'DOPPIA RIGA BIANCA' : 'RIGA BIANCA'); }
 
     /* ---------- Toast ---------- */
+    /* Conferme brevi (salvato, copiato, aggiornato…): invece del messaggio in basso, vibrazione e ✓ sul pulsante appena toccato.
+       I messaggi restano per errori, informazioni e conferme lunghe. Il testo va comunque a chi usa il lettore di schermo. */
+    let lastTap = null, lastTapAt = 0;
+    document.addEventListener('pointerdown', e => { const b = e.target.closest('button, .tile, [role="button"]'); if (b) { lastTap = b; lastTapAt = Date.now(); } }, true);
+    function quietOk(msg) {
+      const b = lastTap;
+      if (!b || Date.now() - lastTapAt > 4000 || !b.isConnected || !b.getClientRects().length || b.closest('#modal[hidden]')) return false;
+      b.classList.remove('ok-flash'); void b.offsetWidth; b.classList.add('ok-flash');
+      setTimeout(() => b.classList.remove('ok-flash'), 1100);
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      const sr = document.createElement('span'); sr.className = 'sr-only'; sr.setAttribute('role', 'status'); sr.textContent = msg;
+      $('toastWrap').appendChild(sr); setTimeout(() => sr.remove(), 3000);
+      return true;
+    }
     function toast(msg, type = 'success', ms = 2800) {
+      if (type === 'success' && ms <= 3000 && String(msg).length <= 70 && quietOk(msg)) return { remove() {} };
       const icons = { success: 'i-check', error: 'i-x', info: 'i-info' };
       const el = document.createElement('div');
       el.className = `toast ${type}`;
@@ -3443,6 +3463,7 @@
       requestAnimationFrame(() => document.querySelectorAll(`#${screenId} .pfs-mode-selector`).forEach(positionSeg));
     }
 
+    function goBack() { if (history.state && history.state.screen) history.back(); else goHome(); }
     function goHome(fromHistory = false) {
       showScreen('homeScreen', true);
       setHeader('Fiber Tools', 'Gestione e Colori');
@@ -4287,7 +4308,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '97746912';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '23788759';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -5554,6 +5575,13 @@
             <select id="setLang" class="custom-select" data-noi18n>${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${v.f} ${v.n}</option>`).join('')}</select>
             <p class="small" style="color:var(--muted);margin:6px 0 0">${LANG === 'it' ? 'Le altre lingue sono tradotte dall’italiano con l’intelligenza artificiale: qualche frase potrebbe essere imprecisa.' : 'L’app è stata tradotta dall’italiano con l’intelligenza artificiale: qualche frase potrebbe essere imprecisa. In caso di dubbio vale il testo italiano.'}</p>
           </div>
+          ${BETA ? '' : '<!--'}<hr>
+          <div class="field-group">
+            <span class="field-label">Sul campo</span>
+            <label class="check-row big"><input type="checkbox" id="setGlove" ${fieldModeOn() ? 'checked' : ''}> <span>Modalità guanti<small>Pulsanti e testi più grandi, contrasto più alto per leggere al sole</small></span></label>
+            <label class="check-row big"><input type="checkbox" id="setWake" ${wakeWanted() ? 'checked' : ''}> <span>Schermo sempre acceso<small>Durante ribattitura e schema di giunzione il telefono non va in standby${'wakeLock' in navigator ? '' : ' (non supportato da questo browser)'}</small></span></label>
+${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkbox" id="setSun" ${sunOn() ? 'checked' : ''}> <span>Modalità pieno sole<small>Contrasto massimo, sfondo bianco e testi più grossi per leggere lo schermo sotto il sole</small></span></label>
+          </div>
           <hr>
           <div class="field-group">
             <span class="field-label">Account</span>
@@ -5580,18 +5608,8 @@
             <span class="field-label">Notifiche sul telefono</span>
             <div id="setPush"><small class="ps-none">…</small></div>
           </div>
-          ${BETA ? '' : '<!--'}<hr>
-          <div class="field-group">
-            <span class="field-label">Sul campo</span>
-            <label class="check-row big"><input type="checkbox" id="setGlove" ${fieldModeOn() ? 'checked' : ''}> <span>Modalità guanti<small>Pulsanti e testi più grandi, contrasto più alto per leggere al sole</small></span></label>
-            <label class="check-row big"><input type="checkbox" id="setWake" ${wakeWanted() ? 'checked' : ''}> <span>Schermo sempre acceso<small>Durante ribattitura e schema di giunzione il telefono non va in standby${'wakeLock' in navigator ? '' : ' (non supportato da questo browser)'}</small></span></label>
-          </div>${BETA ? '' : '-->'}
           <hr>
-          <div class="field-group">
-            <span class="field-label">Lettura all’aperto</span>
-            <label class="check-row big"><input type="checkbox" id="setSun" ${sunOn() ? 'checked' : ''}> <span>Modalità pieno sole<small>Contrasto massimo, sfondo bianco e testi più grossi per leggere lo schermo sotto il sole</small></span></label>
-          </div>
-          <hr>
+          <details class="set-adv"><summary>Avanzate: archivio, backup</summary>
           <div class="field-group">
             <span class="field-label">Google Sheets</span>
             <div class="status-line ${status[0]}"><span class="dot"></span>${status[1]}</div>
@@ -5609,6 +5627,7 @@
             <input type="file" id="setRestoreFile" accept="application/json,.json" hidden>
             <span class="small" style="color:var(--muted)">Salva ribattiture, posizioni PFS e impostazioni in un file, utile per cambiare telefono.</span>
           </div>
+          </details>
           <hr>
           <p class="small">Fiber Tools • <a href="${REPO_URL}" target="_blank" rel="noopener">codice su GitHub</a></p>`,
         okText: 'Chiudi', cancelText: 'Indietro',
@@ -6320,9 +6339,8 @@
         onOpen: () => $('modalBody').querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { choice = b.dataset.choice; closeModal(false); }))
       });
       if (choice === 'clear') {
-        if (await confirmBox('Svuota mappa offline', 'Tolgo dal telefono tutte le zone di mappa salvate? Con la rete si ricaricano quando servono.', 'Svuota')) {
-          await caches.delete(TILE_CACHE); lsSet(ZONES_KEY, '[]'); toast('Mappa offline svuotata.');
-        }
+        // niente «Sei sicuro?»: si svuota allo scadere dell'avviso, con «Annulla» non si tocca niente
+        undoToast('Mappa offline svuotata.', { commit: async () => { await caches.delete(TILE_CACHE); lsSet(ZONES_KEY, '[]'); } });
         return;
       }
       if (!ok || plan.tooBig) return;
@@ -8145,11 +8163,13 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
             <button type="button" class="btn-secondary" id="verUnBtn" style="width:100%;color:#b91c1c">Togli il bollino</button>`,
           onOpen: () => { $('verUnBtn').onclick = () => closeModal('unverify'); } });
         if (c === 'unverify') {
-          if (!await confirmBox('Togliere il bollino?', `${posFullName(it)} non risulterà più verificata per nessuno.`, 'Togli', true)) return;
-          try { const d = await accountCall({ action: 'unverifyPos', token: account.token, pfs: it.pfs }); if (d.status !== 'success') throw new Error(d.message);
-            const all = getPositions(); if (all[it.pfs]) { delete all[it.pfs].verificata; savePositions(all); renderPositions(); }
-            toast('Bollino tolto.', 'info'); openPosSheet(it.pfs);
-          } catch (e) { toast(accountError(e), 'error'); }
+          // tolto subito sul telefono, mandato al server allo scadere dell'avviso; «Annulla» lo rimette
+          const was = it.verificata, put = v => { const all = getPositions(); if (all[it.pfs]) { if (v) all[it.pfs].verificata = v; else delete all[it.pfs].verificata; savePositions(all); renderPositions(); } };
+          put(null);
+          undoToast(`Bollino tolto da ${posFullName(it)}.`, {
+            undo: () => put(was),
+            commit: async () => { try { const d = await accountCall({ action: 'unverifyPos', token: account.token, pfs: it.pfs }); if (d.status !== 'success') throw new Error(d.message); }
+              catch (e) { put(was); toast(accountError(e), 'error'); } } });
           return;
         }
         if (c !== true) return;
@@ -9129,6 +9149,14 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         });
       });
       document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => goHome()));
+      // «Indietro» è uguale ovunque: torna alla schermata da cui sei arrivato (come il tasto indietro del telefono)
+      document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', goBack));
+      // scorrendo il dito dal bordo sinistro verso destra si torna indietro (su iPhone l'app installata non ha il gesto di sistema)
+      (() => {
+        let sx = 0, sy = 0, on = false;
+        document.addEventListener('touchstart', e => { const t = e.touches[0]; on = e.touches.length === 1 && t.clientX < 24 && !document.querySelector('#homeScreen.active') && $('modal').hidden; sx = t.clientX; sy = t.clientY; }, { passive: true });
+        document.addEventListener('touchend', e => { if (!on) return; on = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) goBack(); }, { passive: true });
+      })();
       // il simbolo Fiber Tools in alto riporta alla home anche da tastiera
       document.querySelector('header .brand').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
 
@@ -9197,7 +9225,6 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('ribSyncBtn').addEventListener('click', () => syncFromGoogleSheets(false));
       $('hcReload').addEventListener('click', loadHealth);
       $('hcMigrate').addEventListener('click', migrateKv);
-      $('simBack').addEventListener('click', () => { const t = document.querySelector('[data-open="academyScreen"]'); openScreen('academyScreen', t.dataset.title, t.dataset.sub); });
       $('ribCopyBtn').addEventListener('click', copyRibattituraText);
       $('ribClearBtn').addEventListener('click', clearRibForm);
       $('archiveSearch').addEventListener('input', () => loadRibattitureArchive());
@@ -10412,9 +10439,17 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (mt.map) mt.map.panTo([f.lat, f.lng]);
     }
     async function mtReset(ask = true) {
+      // niente «Sei sicuro?»: la misura non salvata si può rimettere con «Annulla» per qualche secondo
       if (ask && mt.pts.length && !mt.loadedId) {
-        const ok = await confirmBox('Nuova misura', `La misura attuale (${mtFmtM(mtTotal())} m) non è salvata e verrà cancellata.`, 'Cancella', true);
-        if (!ok) return false;
+        const snap = JSON.parse(JSON.stringify({ pts: mt.pts, marks: mt.marks, elapsed: mt.elapsed, started: mt.started }));
+        let saved = null; try { saved = localStorage.getItem(MT_CUR_KEY); } catch (e) {}
+        const len = mtFmtM(mtTotal());
+        setTimeout(() => undoToast(`Misura di ${len} m cancellata.`, { undo: () => {
+          if (mt.pts.length || mt.rec) { toast('Hai già iniziato una nuova misura: quella vecchia non si può rimettere.', 'info'); return; }
+          Object.assign(mt, snap, { rec: false, paused: false, follow: true });
+          try { if (saved) localStorage.setItem(MT_CUR_KEY, saved); } catch (e) {}
+          mtDraw(); mtRender(true);
+        } }), 0);
       }
       clearInterval(mt.timer);
       Object.assign(mt, { pts: [], marks: [], rec: false, paused: false, started: false, elapsed: 0, runFrom: 0, loadedId: null, follow: true });

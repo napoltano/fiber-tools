@@ -87,7 +87,7 @@ with sync_playwright() as p:
         check(T+'rinomina punto', pg.evaluate("mt.pts[1].label")=='POZZETTO 3', pg.evaluate("mt.pts[1].label"))
         check(T+'nome predefinito da PFS a punto', pg.evaluate("mtDefaultName()")=='PFS NA_01_05 → POZZETTO 3', pg.evaluate("mtDefaultName()"))
         # uscita: GPS spento se non registra
-        pg.click('#metroScreen [data-home]'); pg.wait_for_timeout(400)
+        pg.click('#metroScreen [data-back]'); pg.wait_for_timeout(400)
         check(T+'GPS spento uscendo', pg.evaluate("mt.watch")==None)
         # ---------- FOTO GPS ----------
         c.set_geolocation({'latitude':40.85003,'longitude':14.27,'accuracy':5})

@@ -1684,6 +1684,10 @@
     .doc-pdf { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; }
     .gd-intro { margin: 8px 0 10px; font-size: .86rem; line-height: 1.45; }
     .gd-fields, .gd-sec { display: flex; flex-direction: column; gap: 6px; }
+    .gd-msg { display: grid; gap: 10px; margin: 14px 0 72px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
+    .gd-msg-pre { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); font: .84rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .gd-msg-btns { display: flex; gap: 8px; align-items: center; }
+    .gd-msg-btns .btn-action { flex: 1; margin: 0; }
     .gd-f { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card-2); }
     .gd-f span { flex: 0 1 34%; min-width: 0; color: var(--muted); font-size: .76rem; font-weight: 700; line-height: 1.25; }
     .gd-f b { flex: 1; min-width: 0; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; overflow-wrap: anywhere; }
@@ -3102,7 +3106,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v97';
+    const APP_BUILD = 'fiber-tools-v98';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -4308,7 +4312,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '23788759';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '4dcfe5ca';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -12046,7 +12050,100 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       secret: true,
       secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.',
       doc: 'Procedura Installazione ONT GPON NOKIA G-010G-D'
+    }, {
+      id: 'ont_of_huawei_sky', title: 'ONT Huawei · Open Fiber Sky', op: 'Open Fiber · Sky', c: '#c8102e',
+      intro: 'Configurazione dell’ONT Huawei per Sky su rete Open Fiber, dal telefono con IP statico.',
+      fields: [['IP da dare al telefono', '192.168.100.100'], ['Subnet mask', '255.255.0.0'], ['Gateway', '192.168.100.1'], ['Pagina dell’ONT', 'http://192.168.100.1:80', 1]],
+      modes: { all: { label: 'Procedura', steps: [
+        'Collegati all’ONT Huawei.',
+        'Apri le impostazioni di rete del telefono e scegli IP statico.',
+        'Scrivi IP 192.168.100.100, subnet mask 255.255.0.0 e gateway 192.168.100.1.',
+        'Apri il browser e vai su http://192.168.100.1:80',
+        'Accedi con utente e password dell’ONT che trovi qui sotto.',
+        'Una volta dentro vai su ONT Authentication e inserisci la password apparato.',
+        'Finito il lavoro rimetti l’IP del telefono in automatico (DHCP).'
+      ] } },
+      secret: true,
+      secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.'
+    }, {
+      id: 'ont_of_192', title: 'ONT Open Fiber (pagina 192.168.1.1)', op: 'Open Fiber', c: '#16a34a',
+      intro: 'Configurazione dell’ONT Open Fiber con la pagina su 192.168.1.1, dal telefono con IP statico.',
+      fields: [['IP da dare al telefono', '192.168.100.100'], ['Subnet mask', '255.255.0.0'], ['Gateway', '192.168.1.2'], ['Pagina dell’ONT', 'http://192.168.1.1/', 1]],
+      modes: { all: { label: 'Procedura', steps: [
+        'Collegati all’ONT.',
+        'Apri le impostazioni di rete del telefono e scegli IP statico.',
+        'Scrivi IP 192.168.100.100, subnet mask 255.255.0.0 e gateway 192.168.1.2.',
+        'Apri il browser e vai su http://192.168.1.1/',
+        'Accedi con utente e password dell’ONT che trovi qui sotto.',
+        'Una volta dentro vai su Internet → PON → SN.',
+        'Nel campo Password scrivi AAA.',
+        'Finito il lavoro rimetti l’IP del telefono in automatico (DHCP).'
+      ] } },
+      secret: true,
+      secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.'
+    }, {
+      id: 'iliad_ibs', title: 'Configurazione Iliad', op: 'Iliad', c: '#cc0000',
+      intro: 'Configurazione Iliad dal portale IBS, con i codici della scatola e della busta della chiavetta.',
+      fields: [['Portale Iliad', 'https://ibs.iliad.it/', 1]],
+      modes: { all: { label: 'Procedura', steps: [
+        'Apri il portale Iliad (pulsante con l’occhio qui sopra).',
+        'Accedi: come utente il numero lungo, come password il numero piccolo.',
+        'Vai su Password apparato.',
+        'Scansiona il codice sulla scatola.',
+        'Scansiona il codice sulla busta della chiavetta.'
+      ] } }
+    }, {
+      id: 'sim_vodafone', title: 'Attivazione SIM Vodafone', op: 'Vodafone', c: '#e60000',
+      intro: 'Attivazione SIM su Vodafone Lixi con station, chiavetta e SIM: si manda un messaggio con i dati dell’intervento.',
+      modes: { all: { label: 'Procedura', steps: [
+        'Tieni a portata di mano station, chiavetta e SIM.',
+        'Compila i campi qui sotto: il messaggio si prepara da solo.',
+        'Tocca WhatsApp o SMS: il messaggio parte verso il numero indicato.'
+      ] } },
+      msg: { lines: [
+        ['Gestore', 'Vodafone ftth'], ['Cliente', null, 'cli'], ['Località', null, 'loc'], ['Link account', null, 'link', 'url'],
+        ['Intervento', 'attivazione sim'], ['Nuova sim', null, 'sim', 'sim']
+      ] }
+    }, {
+      id: 'fw_sico', title: 'Collaudo Fastweb SICO', op: 'Fastweb', c: '#d4a106',
+      intro: 'Pagina SICO di Fastweb per il collaudo e l’attivazione del modem.',
+      fields: [['Pagina di collaudo', 'https://sico.fastweb.it/collaudo/login', 1]],
+      modes: { all: { label: 'Procedura', steps: [
+        'Collega il modem Fastweb e accendilo.',
+        'Apri la pagina di collaudo SICO (pulsante con l’occhio qui sopra).',
+        'Numero ordine: inserisci FW.',
+        'Codice cliente: quello del cliente.',
+        'Password: quella dell’apparato, scritta sull’etichetta del modem.',
+        'Dentro SICO inserisci il MAC del modem (lo trovi sull’etichetta).',
+        'Segui la procedura indicata sulla pagina fino all’attivazione del modem.'
+      ] } }
     }];
+    const GUIDE_MSG_KEY = 'fiber_tools_guide_msg';
+    const gmsgLoad = id => { try { return (JSON.parse(lsGet(GUIDE_MSG_KEY, '{}')) || {})[id] || {}; } catch (e) { return {}; } };
+    function gmsgSave(id, v) { try { const all = JSON.parse(lsGet(GUIDE_MSG_KEY, '{}')) || {}; all[id] = v; localStorage.setItem(GUIDE_MSG_KEY, JSON.stringify(all)); } catch (e) {} }
+    /** Testo del messaggio: righe fisse e campi compilati, nell'ordine della procedura. */
+    const gmsgText = g => { const v = gmsgLoad(g.id); return g.msg.lines.map(([k, fix, key]) => `${k}: ${fix != null ? fix : (v[key] || '').trim()}`).join('\n'); };
+    /** Numero di destinazione: sta sul server (come le credenziali), non nel codice pubblico. */
+    const gmsgTo = g => { const v = guideSec && guideSec.s && guideSec.s[g.id] && String(guideSec.s[g.id].user || '').replace(/[^\d+]/g, ''); if (!v) return ''; const d = v.replace(/^\+/, '').replace(/^00/, ''); return d.length <= 10 ? '39' + d : d; };
+    const gmsgMissing = g => { const v = gmsgLoad(g.id); return g.msg.lines.filter(l => l[2] && !(v[l[2]] || '').trim()).map(l => l[0]); };
+    function gmsgHtml(g) {
+      const v = gmsgLoad(g.id);
+      return `<div class="gd-msg">
+        <div class="gd-sec-h"><svg><use href="#i-share"/></svg><b>${T('Messaggio da inviare')}</b><small data-noi18n>${escapeHtml((guideSec && guideSec.s && guideSec.s[g.id] && guideSec.s[g.id].user) || '')}</small>${guideSec && guideSec.canEdit ? `<button type="button" class="btn-xs" data-gsecedit>${T('Numero')}</button>` : ''}<button type="button" class="btn-xs" data-gsend="copy" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>
+        ${g.msg.lines.map(([k, fix, key, kind]) => fix != null
+          ? `<div class="gd-f"><span>${escapeHtml(T(k))}</span><b data-noi18n>${escapeHtml(fix)}</b></div>`
+          : `<div class="field-group" style="margin:0"><label class="field-label" for="gm_${key}">${escapeHtml(T(k))}</label>
+             <input id="gm_${key}" class="custom-input" data-gmsg="${key}" value="${escapeHtml(v[key] || '')}" autocomplete="off" spellcheck="false"
+               ${kind === 'url' ? 'type="url" inputmode="url" autocapitalize="off"' : kind === 'sim' ? 'autocapitalize="characters" inputmode="text" placeholder="' + escapeHtml(T('Seriale della SIM')) + '"' : 'autocapitalize="words"'}></div>`).join('')}
+        <pre class="gd-msg-pre" data-noi18n>${escapeHtml(gmsgText(g))}</pre>
+        <div class="gd-msg-btns">
+          <button type="button" class="btn-action" data-gsend="wa"><svg><use href="#i-share"/></svg> WhatsApp</button>
+          <button type="button" class="btn-action secondary" data-gsend="sms">SMS</button>
+        </div>
+        ${!canRead() ? `<p class="gd-sec-p">${T('Il numero a cui inviare si vede solo con un account approvato.')}</p>` : !gmsgTo(g) ? `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Numero non ancora inserito: tocca «Numero» e scrivilo tu. Resta sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per avere il numero anche offline.') : T('Numero non ancora inserito da un amministratore.')}</p>` : ''}
+        ${Object.values(v).some(x => x) ? `<button type="button" class="btn-xs" data-gmsgclear>${T('Svuota per il prossimo cliente')}</button>` : ''}
+      </div>`;
+    }
     let guideCur = null, guideSec = null, guideSecEdit = false;
     const guideModeSel = {};
     /** Scheda di partenza: quella del dispositivo che sta aprendo la guida. */
@@ -12107,16 +12204,18 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
               <div class="gd-f"><span>${T('Password')}</span><b data-noi18n data-gval="${escapeHtml(sec.pass)}">${escapeHtml(sec.pass)}</b><button type="button" class="btn-xs" data-gcopy="${escapeHtml(sec.pass)}" aria-label="${escapeHtml(T('Copia'))}"><svg><use href="#i-copy"/></svg></button></div>`
             : `<p class="gd-sec-p">${guideSec && guideSec.canEdit ? T('Non ancora inserite: tocca “Modifica” e scrivile tu. Restano sul server, non nel codice dell’app.') : navigator.onLine === false && !guideSec ? T('Apri questa guida una volta con il campo per averle anche offline.') : T('Non ancora inserite da un amministratore.')}</p>`}
           <p class="gd-warn">⚠️ ${T(g.secretNote || 'Credenziali riservate: non comunicarle all’esterno né al cliente finale.')}</p></div>` : ''}
+        ${g.msg ? gmsgHtml(g) : ''}
         ${M.how ? `<details class="gd-win" open><summary>${T(M.how[0])}</summary><ol>${M.how[1].map(x => `<li>${escapeHtml(T(x))}</li>`).join('')}</ol></details>` : ''}
         ${g.doc ? `<p class="ac-note">${Tf('Documento completo: «{0}». Caricalo in Formazione → Documenti per averlo sempre sul telefono.', g.doc)}</p>` : ''}`;
     }
     async function guideSecEditOpen(g) {
       const cur = (guideSec && guideSec.s && guideSec.s[g.id]) || { user: '', pass: '' };
       let done = false;
-      const p = openModal({ title: T('Credenziali di accesso') + ' · ' + T(g.title), okText: 'Salva',
-        bodyHtml: `<p class="small" style="margin:0 0 8px">${T('Le vedono solo gli account approvati. Non finiscono nel codice pubblico dell’app né nel registro attività.')}</p>
-          <div class="field-group"><label class="field-label" for="gsUser">${T('Utente')}</label><input id="gsUser" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(cur.user)}"></div>
-          <div class="field-group"><label class="field-label" for="gsPass">${T('Password')}</label><input id="gsPass" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(cur.pass)}"></div>
+      const num = !!g.msg;
+      const p = openModal({ title: (num ? T('Numero a cui inviare') : T('Credenziali di accesso')) + ' · ' + T(g.title), okText: 'Salva',
+        bodyHtml: `<p class="small" style="margin:0 0 8px">${num ? T('Lo vedono solo gli account approvati. Non finisce nel codice pubblico dell’app.') : T('Le vedono solo gli account approvati. Non finiscono nel codice pubblico dell’app né nel registro attività.')}</p>
+          <div class="field-group"><label class="field-label" for="gsUser">${num ? T('Numero (WhatsApp e SMS)') : T('Utente')}</label><input id="gsUser" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" ${num ? 'type="tel" inputmode="tel"' : ''} value="${escapeHtml(cur.user)}"></div>
+          <div class="field-group"${num ? ' hidden' : ''}><label class="field-label" for="gsPass">${T('Password')}</label><input id="gsPass" class="custom-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(cur.pass)}"></div>
           <div id="gsMsg" class="form-msg" hidden></div>` });
       const ok = $('modalOk');
       const h = async ev => {
@@ -12133,6 +12232,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (done) { toast(T('Credenziali salvate.'), 'success'); guideOpen(); }
     }
     function initGuides() {
+      $('guideBody').addEventListener('input', e => {
+        const f = e.target.closest('[data-gmsg]'); if (!f) return;
+        const cur = allGuides().find(x => x.id === guideCur); if (!cur || !cur.msg) return;
+        const v = gmsgLoad(cur.id); v[f.dataset.gmsg] = f.value; gmsgSave(cur.id, v);
+        const pre = $('guideBody').querySelector('.gd-msg-pre'); if (pre) pre.textContent = gmsgText(cur);
+      });
       $('guideBody').addEventListener('click', e => {
         const g = s => e.target.closest(s); let b;
         const cur = allGuides().find(x => x.id === guideCur);
@@ -12147,6 +12252,22 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         if ((b = g('[data-gstep]'))) { const set = guideDone[cur.id + ':' + guideMode(cur)]; const i = +b.dataset.gstep; set.has(i) ? set.delete(i) : set.add(i); try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {} guideRender(); return; }
         if (g('[data-greset]')) { guideDone[cur.id + ':' + guideMode(cur)] = new Set(); guideRender(); return; }
         if (g('[data-gsecedit]')) { guideSecEditOpen(cur); return; }
+        if ((b = g('[data-gsend]'))) {
+          const miss = gmsgMissing(cur), txt = gmsgText(cur);
+          if (b.dataset.gsend === 'copy') { copyText(txt).then(ok => toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600)); return; }
+          const go = () => {
+            const to = gmsgTo(cur);
+            const url = b.dataset.gsend === 'wa' ? 'https://wa.me/' + to + '?text=' + encodeURIComponent(txt) : 'sms:+' + to + '?body=' + encodeURIComponent(txt);
+            if (b.dataset.gsend === 'wa') window.open(url, '_blank', 'noopener'); else location.href = url;
+          };
+          if (!gmsgTo(cur)) { toast(canRead() ? T('Manca il numero a cui inviare.') : T('Il numero a cui inviare si vede solo con un account approvato.'), 'info', 3000); return; }
+          if (miss.length) { const f = $('gm_' + cur.msg.lines.find(l => l[0] === miss[0])[2]); if (f) f.focus(); toast(Tf('Manca: {0}', miss.map(T).join(', ')), 'info', 2600); return; }
+          go(); return;
+        }
+        if (g('[data-gmsgclear]')) {
+          const was = gmsgLoad(cur.id); gmsgSave(cur.id, {}); guideRender();
+          undoToast(T('Campi svuotati.'), { undo: () => { gmsgSave(cur.id, was); guideRender(); } }); return;
+        }
         if (g('[data-open-account]')) openAccount();
       });
     }

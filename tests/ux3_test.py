@@ -92,7 +92,10 @@ with sync_playwright() as p:
         check(lang+': messaggio completo', 'NA_01_TEST' in prev and 'maps/dir' in prev and '#pfs=NA_01_TEST' in prev and 'portiere' in prev, prev)
         pg.screenshot(path=f'/tmp/u_share_{lang}.png')
         with c.expect_page(timeout=5000) as pi: pg.click('.btn-wa')
-        wa=pi.value.url
+        pop=pi.value
+        try: pop.wait_for_url('https://**whatsapp.com/**', timeout=5000)
+        except Exception: pass
+        wa=pop.url
         check(lang+': WhatsApp con il testo', wa.startswith('https://api.whatsapp.com/send') and 'NA_01_TEST' in wa and '%EF%BF%BD' not in wa and ('%F0%9F%93%8D' in wa or '📍' in wa), wa[:120])
         check(lang+': nessun errore', not errs, errs); c.close()
     b.close()

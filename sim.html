@@ -68,6 +68,13 @@ main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
 .meter{margin-top:10px;background:#0b1220;border:2px solid #334155;border-radius:14px;padding:10px 14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .meter span{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.5px}.meter b{font-size:28px;font-variant-numeric:tabular-nums}.meter small{color:#94a3b8}
 .cards.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:700}
+.legend b{width:100%;font-size:12px;color:var(--mut)}.legend span{display:flex;align-items:center;gap:4px}.legend i{width:14px;height:14px;border-radius:50%;border:1px solid #0006}
+.cards.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick b{display:block;font-size:15px}.pick small{display:block;color:var(--mut);font-weight:600;margin-top:4px;font-size:12px;line-height:1.3}
+.pick[disabled]{opacity:.45}
+.schema,.route-svg{display:block;width:100%;height:auto}
+.pill.ko{color:#fca5a5}
 </style>
 <div class="top"><h1>Installatore FTTH<small id="sub">Simulazione di un'attivazione</small></h1><span class="pill" id="pScore">1000</span><span class="pill ko" id="pErr">✕ 0</span><span class="pill" id="pTime">0:00</span></div>
 <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
@@ -87,90 +94,125 @@ const MODEMS = [
   {k:"lan4", name:"Modem C", ports:["LAN 1","LAN 2","LAN 3","LAN4/WAN"], ok:3, note:"Su questo modem la WAN è la porta 4 (etichetta LAN4/WAN), non la 1."},
   {k:"sep", name:"Modem D", ports:["ETH WAN","LAN 1","LAN 2","LAN 3","LAN 4"], ok:0, note:"La WAN è la porta grigia separata dalle altre, con scritto ETH WAN."}
 ];
+const DIFF = {
+  app:{name:"Apprendista", cost:50, help:true, delayed:false, rate:.5},
+  tec:{name:"Tecnico", cost:100, help:false, delayed:false, rate:1},
+  esp:{name:"Esperto", cost:100, help:false, delayed:true, rate:1.4}
+};
 const VIE = ["Via Roma 12","Via Toledo 88","Corso Umberto 140","Via Manzoni 7","Viale Augusto 51","Via Foria 203","Via Caracciolo 9"];
 const rnd = n => Math.floor(Math.random()*n);
+const chance = p => Math.random() < Math.min(.9, p * G.D.rate);
 const pickN = (arr, n) => { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a.slice(0,n); };
 const range = n => Array.from({length:n},(_,i)=>i+1);
+const hhmm = m => { const t=8*60+m; return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); };
 
 /** Fibra in posizione p (1..24) di un tubetto: 13–24 tacchettate, e nelle tacchettate il nero diventa trasparente (come nello schema di giunzione dell'app). */
 function fib(seq, p){ const ring = p>12?1:0; let c = seq[(p-1)%12]; if(ring && c==="NERO") c="TRASPARENTE"; return {c, ring, name: c+(ring?" TACCHETTATO":"")}; }
 
-let G = null, timer = null;
+let G = null, SET = {mode:"att", diff:"tec"};
 
-function newGame(){
-  const op = Math.random()<.5?"openfiber":"enel", seq = OPS[op].seq;
+/* ============ stato comune ============ */
+function base(mode){
+  const op = Math.random()<.5?"openfiber":"enel";
+  return {mode, D:DIFF[SET.diff], diff:SET.diff, op, seq:OPS[op].seq, pfs:"NA_"+String(100+rnd(900)), via:VIE[rnd(VIE.length)], modem:MODEMS[rnd(MODEMS.length)],
+    disagi:[], level:0, step:"", score:1000, errors:[], errAt:new Set(), late:[], wrong:{}, min:0, done:{}, laser:false, from:null};
+}
+function newGame(){ SET.mode==="gua" ? newFault() : newJob(); }
+
+function newJob(){
+  G = base("att");
   const size = Math.random()<.5?12:24, nTubes = 48/size, tube = 1+rnd(nTubes);
-  // PTE: un solo tubetto lavorato, alcune fibre già giuntate, a volte qualcuna spezzata
-  // di solito le prime fibre del tubetto sono già prese, a volte qualcuna in mezzo è tornata libera (cliente cessato)
+  // PTE: un solo tubetto lavorato, le prime fibre già prese, a volte una in mezzo tornata libera
   const k = 2 + rnd(size - 5), used = new Set(range(k));
-  if (Math.random()<.45){ const gap = 1+rnd(k-1); used.delete(gap); }
+  if (Math.random()<.45) used.delete(1+rnd(k-1));
   if (Math.random()<.4) pickN(range(size).filter(x=>x>k+1),1+rnd(2)).forEach(x=>used.add(x));
-  // le prime fibre sono spesso già prese: si continua in ordine
-  const firstFree0 = range(size).find(x=>!used.has(x));
-  const broken = new Set();
-  const disagi = [];
-  if (Math.random()<.5){ broken.add(firstFree0); disagi.push("fibra spezzata"); }
-  if (Math.random()<.4){ pickN(range(size).filter(x=>!used.has(x)&&x!==firstFree0),1).forEach(x=>broken.add(x)); }
+  const firstFree0 = range(size).find(x=>!used.has(x)), broken = new Set();
+  if (chance(.5)){ broken.add(firstFree0); G.disagi.push("fibra spezzata"); }
+  if (Math.random()<.4) pickN(range(size).filter(x=>!used.has(x)&&x!==firstFree0),1).forEach(x=>broken.add(x));
   const target = range(size).find(x=>!used.has(x)&&!broken.has(x));
-  const perm = (tube-1)*size + target;
-  // PFS
+  // al giunto PFS–PTE due fibre vicine scambiate: la permuta "vera" non è quella calcolata
+  const swap = chance(.18) ? (target>1?-1:1) : 0; if(swap) G.disagi.push("fibre scambiate al giunto");
+  const permOf = p => Math.min(48, Math.max(1, (tube-1)*size + p + (p===target?swap:0)));
+  const truePerm = permOf(target);
   const spl = 1+rnd(4), out = 1+rnd(8);
   const busySpl = {}; range(4).forEach(s=>busySpl[s]=new Set(pickN(range(8),2+rnd(4))));
-  const outBusy = Math.random()<.35;
-  if (outBusy){ busySpl[spl].add(out); disagi.push("uscita occupata"); } else busySpl[spl].delete(out);
+  const outBusy = chance(.35);
+  if (outBusy){ busySpl[spl].add(out); G.disagi.push("uscita occupata"); } else busySpl[spl].delete(out);
   if (busySpl[spl].size>=8) busySpl[spl].delete(out===8?7:8);
   const realOut = outBusy ? (range(8).find(x=>x>out && !busySpl[spl].has(x)) || range(8).find(x=>!busySpl[spl].has(x))) : out;
-  const unlabeled = Math.random()<.65; if(unlabeled) disagi.push("splitter senza etichette");
-  const order = unlabeled ? pickN(range(4),4) : range(4);   // posizione nel telaio -> numero splitter
-  const busyPerm = new Set(pickN(range(48).filter(x=>x!==perm),14+rnd(12)));
-  const dirty = Math.random()<.4; if(dirty) disagi.push("connettore sporco");
-  const modem = MODEMS[rnd(MODEMS.length)];
-  G = {op, seq, size, tube, used, broken, target, perm, firstFree0, spl, out, realOut, outBusy, busySpl, unlabeled, order, idSeen:{}, busyPerm, dirty, modem,
-    pfs:"NA_"+String(100+rnd(900)), via:VIE[rnd(VIE.length)], disagi,
-    level:0, step:"", score:1000, errors:[], t0:Date.now(), laser:false, done:{}, chosen:null, hintUsed:false,
-    disp: pickN(range(size), size),            // fibre mescolate a caso nel PTE
-    base: -(19+Math.random()*3.5), spliceLoss:0, splices:0, pteLaser:false, from:null, cleaned:false};
-  clearInterval(timer); timer=setInterval(tick,1000); tick();
+  const unlabeled = chance(.6); if(unlabeled) G.disagi.push("splitter senza etichette");
+  const cessato = chance(.25); if(cessato) G.disagi.push("cliente cessato in permuta");
+  const busyPerm = new Set(pickN(range(48).filter(x=>x!==truePerm && x!==(tube-1)*size+target),14+rnd(12)));
+  if (cessato) busyPerm.add(truePerm);
+  const dirty = chance(.35); if(dirty) G.disagi.push("connettore sporco alla borchia");
+  const dirtyPfs = chance(.25); if(dirtyPfs) G.disagi.push("bretella sporca al PFS");
+  const dark = SET.diff!=="app" && chance(.3); if(dark) G.disagi.push("PTE al buio");
+  Object.assign(G, {size, tube, used, broken, target, firstFree0, swap, permOf, spl, out, realOut, outBusy, busySpl, unlabeled,
+    order: unlabeled ? pickN(range(4),4) : range(4), idSeen:{}, busyPerm, cessato, cessatoFreed:false, dirty, dirtyPfs, dark,
+    target_min:120, base:-(19+Math.random()*3.5), spliceLoss:0, splices:0, pteLaser:false, cleaned:false, pfsCleaned:false, chosen:null, plugged:null, splUsed:null, outUsed:null,
+    torch:{x:180,y:150}});
   level(1);
 }
-function tick(){ if(!G||G.end) return; const s=Math.floor((Date.now()-G.t0)/1000); $("#pTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
-function hud(){ $("#pScore").textContent=Math.max(0,G.score); $("#pErr").textContent="✕ "+G.errors.length; [...$("#steps").children].forEach((e,i)=>{e.className=i+1<G.level?"done":i+1===G.level?"on":"";}); }
-function err(why){ G.score-=100; G.errors.push(why); fb("ko",why); hud(); const s=$(".stage"); if(s){s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");} }
+
+/* ============ orologio di lavoro, punteggio ============ */
+function spend(m){ G.min += m; hud(); }
+function hud(){
+  $("#pScore").textContent = Math.max(0,G.score);
+  $("#pErr").textContent = "✕ "+G.errors.length;
+  $("#pTime").textContent = hhmm(G.min)+" / "+hhmm(G.target_min);
+  $("#pTime").classList.toggle("ko", G.min > G.target_min);
+  const n = G.mode==="gua"?3:4;
+  [...$("#steps").children].forEach((e,i)=>{ e.hidden = i>=n; e.className = i+1<G.level?"done":i+1===G.level?"on":""; });
+}
+/** Errore: costa punti e minuti; dice perché. */
+function err(why, where, m=5){
+  G.score -= G.D.cost; G.errors.push(why); if(where) G.errAt.add(where); spend(m); fb("ko",why);
+  const s=$(".stage"); if(s){s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");}
+}
+/** In Esperto alcuni errori non si vedono subito: si scoprono dopo, come sul campo. */
+function late(key, why, where){ G.wrong[key]=why; G.late.push({key, why, where}); }
+function reveal(key){ if(G.wrong[key]){ const l=G.late.find(x=>x.key===key); G.errors.push(G.wrong[key]); G.score-=G.D.cost; if(l) G.errAt.add(l.where); delete G.wrong[key]; hud(); } }
 function fb(kind, txt){ const f=$("#fb"); if(!f) return; f.className="fb "+kind; f.textContent=txt; }
 function orderHtml(){
-  return `<div class="order"><div class="t">ORDINE DI LAVORO · rete ${OPS[G.op].name}</div>
+  if (G.mode==="gua") return `<div class="order"><div class="t">GUASTO · rete ${OPS[G.op].name} · ${G.D.name}</div>
+    Cliente <b>${G.via}</b> non naviga da ieri sera. ONT con spia <b>PON rossa</b>. PFS <b>${G.pfs}</b>, permuta <b>${G.perm}</b>, PTE nel palazzo, borchia in soggiorno.</div>`;
+  return `<div class="order"><div class="t">ORDINE DI LAVORO · rete ${OPS[G.op].name} · ${G.D.name}</div>
   Cliente <b>${G.via}</b> · PTE nel palazzo: cavo dal PFS, <b>tubetto ${G.tube}</b> da <b>${G.size} fibre</b><br>
   PFS <b>${G.pfs}</b> · <b>Splitter ${G.spl}</b>, uscita <b>${G.out}</b> · modem cliente: <b>${G.modem.name}</b></div>`;
 }
-/** Potenza all'ONT: linea normale meno la perdita delle giunzioni scadenti e dei connettori sporchi. */
-function power(){ return G.base - (G.spliceLoss>=1?G.spliceLoss:0) - (G.dirty&&!G.cleaned?7:0); }
-function addMin(m, why){ G.t0 -= m*60000; tick(); }
+function legend(){
+  if(!G.D.help) return '';
+  return `<div class="legend"><b>Ordine colori ${OPS[G.op].name}</b>${G.seq.map((c,i)=>`<span><i style="background:${HEX[c]}"></i>${i+1}</span>`).join('')}</div>`;
+}
+function pfsStep(){ const d=G.done; return !d.splOut?"spl":!d.perm?"perm":!d.laserOk?"laser":"next"; }
 function level(n){
   G.level=n; G.laser=false; hud();
   if(n===1){ G.step="pick"; drawPTE(); }
-  if(n===2){ G.step=G.done.perm?(G.done.laserOk?"next":"laser"):G.done.splOut?"perm":"spl"; drawPFS(); }
-  if(n===3){ G.step="cord"; drawHome(); }
-  if(n===4){ G.step="eth"; drawHome(); }
+  if(n===2){ G.step=pfsStep(); drawPFS(); }
+  if(n===3){ G.step=G.done.pon?"meas":"cord"; drawHome(); }
+  if(n===4){ G.step=G.done.wan!=null?"power":"eth"; drawHome(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-/* ============ 1 · PTE: un tubetto, si sceglie il colore libero ============ */
+/* ============ 1 · PTE ============ */
 function drawPTE(){
   $("#sub").textContent="1 · PTE nel palazzo";
+  const back = G.redoFiber?'Vai al PFS a cambiare permuta →':G.from==="home"?'Torna dal cliente →':G.from==="pfs"?'Torna al PFS →':'Vai al PFS in strada →';
   const tasks={
-    pick:`Hai tirato fuori le fibre del <b>tubetto ${G.tube}</b>: sono tutte mescolate. Giunta il cliente sulla <b>prima fibra libera</b> seguendo l'ordine dei colori ${OPS[G.op].name}: scarta quelle già giuntate${G.size===24?' (le tacchettate sono le 13–24: dopo le 12 lisce la sequenza riparte)':''}. Se una fibra è rotta passa alla successiva.`,
+    pick:`Hai tirato fuori le fibre del <b>tubetto ${G.tube}</b>: sono tutte mescolate. Giunta il cliente sulla <b>prima fibra libera</b> seguendo l'ordine dei colori ${OPS[G.op].name}: scarta quelle già giuntate${G.size===24?' (le tacchettate sono le 13–24: dopo le 12 lisce la sequenza riparte)':''}. Se una fibra è rotta passa alla successiva.${G.dark?' <b>Il PTE è al buio</b>: trascina il dito per spostare la torcia, tocca per scegliere.':''}`,
     splice:`Fibra scelta. Fai la giunzione a fusione con il cavo del cliente.`,
     laserq:`Giunzione fatta. Vuoi lasciare la penna laser accesa sulla fibra del cliente? Al PFS vedrai illuminata la sua permuta.`};
-  const rows = G.size/12;
-  const H = 86+rows*150;
-  let s=`<svg viewBox="0 0 360 ${H}" id="sv"><rect x="4" y="4" width="352" height="${H-8}" rx="14" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+  const rows = G.size/12, H = 86+rows*150;
+  if(!G.disp) G.disp = pickN(range(G.size), G.size);
+  let s=`<svg viewBox="0 0 360 ${H}" id="sv"><defs><mask id="torchM"><rect width="360" height="${H}" fill="#fff"/><circle id="torchHole" cx="${G.torch.x}" cy="${G.torch.y}" r="58" fill="#000"/></mask>
+  <radialGradient id="torchG"><stop offset="0" stop-color="#fff7cc" stop-opacity=".22"/><stop offset="1" stop-color="#fff7cc" stop-opacity="0"/></radialGradient></defs>
+  <rect x="4" y="4" width="352" height="${H-8}" rx="14" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
   <rect x="14" y="14" width="332" height="${H-28}" rx="10" fill="#f1f5f9"/>
   <text x="26" y="34" font-size="12" font-weight="800" fill="#0f172a">PTE · TUBETTO ${G.tube}</text><text x="334" y="34" font-size="10" fill="#475569" text-anchor="end">${G.size} fibre</text>
   <rect x="40" y="42" width="280" height="12" rx="6" fill="${HEX[G.seq[(G.tube-1)%12]]}" stroke="#334155"/><text x="180" y="51" font-size="8" fill="#0f172a" text-anchor="middle" font-weight="800">tubetto aperto</text>`;
   G.disp.forEach((p,slot)=>{
     const r=Math.floor(slot/12), i=slot%12, x=36+i*26.5, y0=60+r*150, f=fib(G.seq,p), col=HEX[f.c];
-    const lit = G.pteLaser && p===G.chosen;
-    const used=G.used.has(p), broken=G.broken.has(p), sel=G.chosen===p;
+    const used=G.used.has(p), broken=G.broken.has(p), sel=G.chosen===p, lit=G.pteLaser&&p===G.chosen;
     const ticks = f.ring?[0,1,2,3,4].map(k=>`<line x1="${x-3}" y1="${y0+30+k*16}" x2="${x+3}" y2="${y0+30+k*16}" stroke="#111" stroke-width="2"/>`).join(''):'';
     s+=`<g class="hit" data-f="${p}"><rect x="${x-12}" y="${y0}" width="24" height="140" fill="transparent"/>
       <path d="M${x} ${y0+4} C ${x-12} ${y0+40}, ${x+12} ${y0+70}, ${x} ${y0+100}" stroke="${col}" stroke-width="5" fill="none" ${f.c==="TRASPARENTE"?'stroke-dasharray="2 2"':''}/>${ticks}
@@ -183,28 +225,57 @@ function drawPTE(){
       ${lit?`<circle cx="${x}" cy="${y0+122}" r="14" fill="#ff2a2a" opacity=".5" class="glow"/>`:''}
     </g>`;
   });
-  s+=`<text x="180" y="${H-16}" font-size="9" fill="#475569" text-anchor="middle">manicotto grigio = fibra già giuntata · righe nere = tacchettata</text></svg>`;
-  $("#app").innerHTML=orderHtml()+`<div class="task"><span>${tasks[G.step]}</span></div><div class="stage">${s}</div>
-  <div class="bar">${G.step==="pick"?`<button class="btn laser${G.laser?' on':''}" id="bLaser">${G.laser?'Laser acceso':'Controlla con il laser'}</button>`:''}${G.step==="splice"?`<button class="btn" id="bSplice">Esegui la giunzione</button>`:''}
-  ${G.step==="laserq"?`<button class="btn laser${G.pteLaser?' on':''}" id="bPteLaser">${G.pteLaser?'Laser acceso sulla fibra del cliente':'Accendi il laser sulla fibra del cliente'}</button><button class="btn" id="bGoPfs">${G.from==="pfs"?'Torna al PFS →':G.from==="home"?'Torna dal cliente →':'Vai al PFS in strada →'}</button>`:''}</div>
+  s+=`<text x="180" y="${H-16}" font-size="9" fill="#475569" text-anchor="middle">manicotto grigio = fibra già giuntata · righe nere = tacchettata</text>`;
+  if(G.dark && G.step==="pick") s+=`<rect width="360" height="${H}" fill="#020617" opacity=".95" mask="url(#torchM)" pointer-events="none"/><circle id="torchGlow" cx="${G.torch.x}" cy="${G.torch.y}" r="58" fill="url(#torchG)" pointer-events="none"/>`;
+  s+=`</svg>`;
+  $("#app").innerHTML=orderHtml()+legend()+`<div class="task"><span>${tasks[G.step]}</span></div><div class="stage">${s}</div>
+  <div class="bar">${G.step==="pick"?`<button class="btn laser${G.laser?' on':''}" id="bLaser">${G.laser?'Laser acceso':'Controlla con il laser (2 min)'}</button>`:''}${G.step==="splice"?`<button class="btn" id="bSplice">Esegui la giunzione</button>`:''}
+  ${G.step==="laserq"?`<button class="btn laser${G.pteLaser?' on':''}" id="bPteLaser">${G.pteLaser?'Laser acceso sulla fibra del cliente':'Accendi il laser sulla fibra del cliente'}</button><button class="btn" id="bGoPfs">${back}</button>`:''}</div>
   <div class="hint">Il laser (penna a luce rossa) fa uscire luce dove una fibra è rotta.</div><div class="fb" id="fb"></div>`;
-  const bl=$("#bLaser"); if(bl) bl.onclick=()=>{ G.laser=!G.laser; drawPTE(); };
-  $("#sv").onclick=e=>{
+  const bl=$("#bLaser"); if(bl) bl.onclick=()=>{ if(!G.laser) spend(2); G.laser=!G.laser; drawPTE(); };
+  const sv=$("#sv");
+  // torcia: si trascina per guardare, si tocca per scegliere
+  let down=null, moved=false;
+  const toSvg = e => { const pt=sv.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; return pt.matrixTransform(sv.getScreenCTM().inverse()); };
+  if(G.dark && G.step==="pick"){
+    sv.addEventListener("pointerdown", e=>{ down={x:e.clientX,y:e.clientY}; moved=false; });
+    sv.addEventListener("pointermove", e=>{ if(e.pointerType!=="mouse"&&!down) return; if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8) moved=true;
+      const p=toSvg(e); G.torch={x:p.x,y:p.y}; ["torchHole","torchGlow"].forEach(id=>{const c=document.getElementById(id); if(c){c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);}}); });
+    sv.addEventListener("pointerup", ()=>{ down=null; });
+  }
+  sv.onclick=e=>{
+    if(moved){ moved=false; return; }
     const g=e.target.closest("g.hit"); if(!g||G.step!=="pick") return;
     const p=+g.dataset.f, f=fib(G.seq,p);
-    if(G.used.has(p)) return err(`La fibra ${f.name} è già giuntata a un altro cliente: si scarta.`);
-    if(G.broken.has(p)) return err(`La fibra ${f.name} è spezzata (col laser si vede la luce uscire dalla rottura): si passa alla successiva libera.`);
-    if(p!==G.target){ const w=fib(G.seq,G.target);
-      return err(`Non è la prima libera: in ordine ${OPS[G.op].name} la prima fibra libera e integra è ${w.name}${G.broken.has(G.firstFree0)?` (la ${fib(G.seq,G.firstFree0).name} è rotta)`:''}, tu hai preso ${f.name}.`); }
-    G.chosen=p; G.step="splice"; drawPTE(); fb("ok",`Giusto: ${f.name}, fibra ${p} del tubetto ${G.tube}.`);
+    if(G.used.has(p)) return err(`La fibra ${f.name} è già giuntata a un altro cliente: si scarta.`,"pte");
+    if(G.broken.has(p)){
+      if(G.D.delayed){ late("broken",`Hai giuntato la ${f.name}, che era spezzata: andava controllata con il laser.`,"pte"); return choose(p); }
+      return err(`La fibra ${f.name} è spezzata (col laser si vede la luce uscire dalla rottura): si passa alla successiva libera.`,"pte");
+    }
+    const okFiber = G.redoFiber ? !G.used.has(p) && !G.broken.has(p) && p!==G.badFiber : p===G.target;
+    if(!okFiber){ const w=fib(G.seq,G.target);
+      const why=`Non era la prima libera: in ordine ${OPS[G.op].name} la prima fibra libera e integra era ${w.name}${G.broken.has(G.firstFree0)?` (la ${fib(G.seq,G.firstFree0).name} era rotta)`:''}, hai preso ${f.name}.`;
+      if(G.D.delayed){ late("order",why,"pte"); return choose(p); }
+      return err(why,"pte"); }
+    choose(p);
   };
   const bs=$("#bSplice"); if(bs) bs.onclick=splice;
   const bpl=$("#bPteLaser"); if(bpl) bpl.onclick=()=>{ G.pteLaser=!G.pteLaser; drawPTE(); fb(G.pteLaser?"ok":"info", G.pteLaser?"Laser acceso sulla fibra del cliente: al PFS la sua permuta si illumina.":"Laser spento."); };
-  const bg=$("#bGoPfs"); if(bg) bg.onclick=()=>{ const f=G.from; G.from=null; if(f==="home"){ G.level=3; G.step="meas"; hud(); drawHome(); } else level(2); };
+  const bg=$("#bGoPfs"); if(bg) bg.onclick=()=>{
+    if(G.redoFiber){ G.redoFiber=false; spend(15); G.done.perm=false; G.done.laserOk=false; G.plugged=null; G.from="home"; return level(2); }
+    const f=G.from; G.from=null; spend(15); if(f==="home") level(3); else level(2);
+  };
+}
+function choose(p){
+  const f=fib(G.seq,p), pp=G.permOf(p);
+  // la permuta di una fibra libera è libera (tranne quella col cartellino del cessato)
+  if(!(G.cessato && pp===G.permOf(G.target))) G.busyPerm.delete(pp);
+  G.chosen=p; G.step="splice"; G.laser=false; drawPTE();
+  fb(G.D.delayed?"info":"ok", G.D.delayed?`Hai scelto la ${f.name}.`:`Giusto: ${f.name}, fibra ${p} del tubetto ${G.tube}.`);
 }
 /** Giunzione a fusione: a volte esce bene, a volte con perdita alta o fallisce. Si vede come è venuta e si decide. */
 function splice(){
-  G.splices++;
+  G.splices++; spend(10);
   const r=Math.random(), first=G.splices===1;
   const kind = r < (first?.55:.8) ? "ok" : r < (first?.85:.95) ? "alta" : "ko";
   const ANOM = [{k:"bolla",t:"bolla d'aria nel punto di fusione"},{k:"offset",t:"nuclei disallineati"},{k:"collo",t:"assottigliamento (fusione troppo calda)"}];
@@ -215,7 +286,6 @@ function splice(){
   if(kind==="alta" && !G.disagi.includes("giunzione con anomalia")) G.disagi.push("giunzione con anomalia");
   if(kind==="ko" && !G.disagi.includes("giunzione fallita")) G.disagi.push("giunzione fallita");
   const f=fib(G.seq,G.chosen), col=HEX[f.c];
-  // vista al microscopio della giuntatrice
   const joint = kind==="ko"
     ? `<rect x="40" y="70" width="128" height="30" fill="${col}"/><rect x="192" y="70" width="128" height="30" fill="#e5e7eb"/><text x="180" y="90" font-size="18" fill="#ef4444" text-anchor="middle">✕</text>`
     : an.k==="offset"&&kind==="alta" ? `<rect x="40" y="70" width="140" height="30" fill="${col}"/><rect x="180" y="76" width="140" height="30" fill="#e5e7eb"/>`
@@ -226,7 +296,6 @@ function splice(){
   <rect x="30" y="44" width="300" height="82" rx="8" fill="#0b1220"/>
   <g id="spAnim"><rect x="40" y="70" width="128" height="30" fill="${col}"/><rect x="192" y="70" width="128" height="30" fill="#e5e7eb"/><circle cx="180" cy="85" r="9" fill="#fde68a" class="glow"/></g>
   <g id="spRes" style="display:none">${joint}</g>
-  <line x1="40" y1="85" x2="320" y2="85" stroke="#0f172a" stroke-width="1" opacity=".3"/>
   <text x="180" y="152" font-size="14" text-anchor="middle" font-weight="800" id="spTxt" fill="#a7f3d0">Allineamento e fusione…</text>
   <text x="180" y="176" font-size="11" text-anchor="middle" id="spSub" fill="#94a3b8">${f.name} ↔ cavo cliente</text></svg>`;
   $(".bar").innerHTML=""; fb("info","La giuntatrice sta lavorando…");
@@ -236,40 +305,42 @@ function splice(){
     if(kind==="ok"){ t.textContent=`Fusione OK · perdita stimata ${loss.toFixed(2)} dB`; sub.textContent="Giunzione pulita, nuclei allineati"; fb("ok","La giunzione sembra buona. Decidi tu se tenerla."); }
     if(kind==="alta"){ t.setAttribute("fill","#fcd34d"); t.textContent=`Perdita stimata ${loss.toFixed(2)} dB — anomalia`; sub.textContent=`Anomalia: ${an.t}`; fb("ko",`La giuntatrice segnala un'anomalia: ${an.t}. Puoi tenerla o rifarla.`); }
     if(kind==="ko"){ t.setAttribute("fill","#fca5a5"); t.textContent="Giunzione fallita"; sub.textContent=er; fb("ko","La giuntatrice non ha fuso le fibre."); }
-    $(".bar").innerHTML=`<button class="btn" id="bKeep">Tieni questa giunzione</button><button class="btn sec" id="bRedo">Rifai la giunzione</button>`;
+    $(".bar").innerHTML=`<button class="btn" id="bKeep">Tieni questa giunzione</button><button class="btn sec" id="bRedo">Rifai la giunzione (8 min)</button>`;
     $("#bKeep").onclick=()=>{
-      if(kind==="ko") return err("Una giunzione fallita non porta segnale: va rifatta (ritaglio, pulizia e nuova fusione).");
-      G.spliceLoss = kind==="alta"?loss:loss; G.done.splice=true; G.step="laserq"; drawPTE();
+      if(kind==="ko") return err("Una giunzione fallita non porta segnale: va rifatta (ritaglio, pulizia e nuova fusione).","pte",0);
+      G.spliceLoss = loss; G.step="laserq"; drawPTE();
       fb(kind==="alta"?"info":"ok", kind==="alta"?`Hai tenuto una giunzione da ${loss.toFixed(2)} dB: lo vedrai nella misura dal cliente.`:"Giunzione protetta con il manicotto termorestringente.");
     };
-    $("#bRedo").onclick=()=>{ addMin(2); fb("info","Ritagli la fibra, la pulisci e rifai la fusione (+2 minuti)."); splice(); };
+    $("#bRedo").onclick=()=>{ spend(-2); fb("info","Ritagli la fibra, la pulisci e rifai la fusione."); splice(); };
   },1500);
 }
 
-/* ============ 2 · PFS: splitter riconosciuto col laser e permuta calcolata ============ */
+/* ============ 2 · PFS ============ */
 function drawPFS(){
   $("#sub").textContent="2 · PFS in strada";
-  const d=G.done;
+  const d=G.done, perm=G.permOf(G.chosen), calc=(G.tube-1)*G.size+G.chosen;
   const tasks={
     spl: G.unlabeled
       ? `Gli splitter non hanno etichette. Accendi il laser e tocca il corpo di uno splitter (non le porte): vedi il colore della fibra che lo alimenta. Lo <b>Splitter ${G.spl}</b> è quello sulla fibra <b>numero ${G.spl}</b> nell'ordine dei colori ${OPS[G.op].name}. Poi collega l'uscita <b>${G.out}</b> (se è occupata, la prima libera successiva).`
       : `Collega la bretella allo <b>Splitter ${G.spl}</b>, uscita <b>${G.out}</b>. Se è occupata usa la prima uscita libera successiva.`,
     perm: G.pteLaser ? `Ora l'altro capo nella <b>permuta</b> del cliente: hai lasciato il laser acceso nel PTE, quindi la sua permuta si vede illuminata.`
       : `Ora l'altro capo nella <b>permuta</b> che corrisponde alla fibra giuntata al PTE. Calcolala (tubetto ${G.tube}, fibra ${G.chosen}, tubetti da ${G.size}) oppure torna al PTE ad accendere il laser.`,
-    laser:`Accendi il laser per controllare che la luce arrivi al PTE.`,
-    next:`La luce arriva alla fibra giuntata nel PTE: collegamento giusto.`};
+    laser: G.D.delayed ? `Collegato. Vuoi controllare con il laser che la luce arrivi alla fibra del cliente nel PTE, o vai avanti?` : `Accendi il laser per controllare che la luce arrivi alla fibra del cliente nel PTE.`,
+    clean: `La luce arriva al PTE, ma un po' esce dal connettore della bretella sullo splitter.`,
+    next: `Collegamento controllato.`};
   let s=`<svg viewBox="0 0 360 430" id="sv">
   <rect x="4" y="4" width="352" height="422" rx="16" fill="#3f5a4a" stroke="#1f2f26" stroke-width="3"/>
   <rect x="12" y="12" width="336" height="406" rx="10" fill="#1b2620"/>
   <text x="180" y="30" fill="#a7f3d0" font-size="12" font-weight="800" text-anchor="middle">ARMADIO PFS ${G.pfs}</text>`;
   G.order.forEach((sp,i)=>{
     const y=42+i*94, seen=G.idSeen[sp], lab=G.unlabeled?(seen?`<tspan fill="${HEX[G.seq[sp-1]]}">●</tspan> ${G.seq[sp-1]}`:'SPLITTER ?'):`SPLITTER ${sp}`;
-    s+=`<g class="hit" data-id="${sp}"><rect x="20" y="${y}" width="132" height="84" rx="8" fill="#e2e8f0" stroke="${G.laser&&G.unlabeled&&G.step==='spl'?'#ff2a2a':'#94a3b8'}" stroke-width="${G.laser&&G.unlabeled&&G.step==='spl'?2:1}"/>
+    const hot=G.laser&&G.unlabeled&&G.step==='spl';
+    s+=`<g class="hit" data-id="${sp}"><rect x="20" y="${y}" width="132" height="84" rx="8" fill="#e2e8f0" stroke="${hot?'#ff2a2a':'#94a3b8'}" stroke-width="${hot?2:1}"/>
     <text x="30" y="${y+16}" font-size="10.5" font-weight="800" fill="#0f172a">${lab}</text></g><text x="142" y="${y+16}" font-size="9" fill="#475569" text-anchor="end">1:8</text>
     <path d="M20 ${y+42} H12" stroke="${G.laser&&G.lastId===sp?'#ff2a2a':HEX[G.seq[sp-1]]}" stroke-width="${G.laser&&G.lastId===sp?5:3}"/>`;
-    if(G.laser&&G.lastId===sp) s+=`<circle cx="16" cy="${y+42}" r="10" fill="#ff2a2a" opacity=".45" class="glow"/>`;
+    if(G.laser&&G.lastId===sp&&G.step==="spl") s+=`<circle cx="16" cy="${y+42}" r="10" fill="#ff2a2a" opacity=".45" class="glow"/>`;
     range(8).forEach((o,j)=>{
-      const px=30+(j%4)*30, py=y+26+Math.floor(j/4)*28, busy=G.busySpl[sp].has(o), mine=d.splOut&&sp===G.spl&&o===G.realOut;
+      const px=30+(j%4)*30, py=y+26+Math.floor(j/4)*28, busy=G.busySpl[sp].has(o), mine=d.splOut&&sp===G.splUsed&&o===G.outUsed;
       s+=`<g class="hit" data-sp="${sp}" data-o="${o}"><rect x="${px}" y="${py}" width="24" height="22" rx="4" fill="${mine?'#0ea5e9':busy?'#16a34a':'#334155'}" stroke="${mine?'#fff':'#0f172a'}"/>
       <text x="${px+12}" y="${py+15}" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">${o}</text></g>`;
       if(busy) s+=`<path d="M${px+12} ${py+22} q 0 10 ${150-px} 6" stroke="#facc15" stroke-width="2" fill="none" opacity=".55"/>`;
@@ -277,58 +348,98 @@ function drawPFS(){
   });
   s+=`<rect x="168" y="42" width="172" height="370" rx="8" fill="#0f172a" stroke="#475569"/><text x="254" y="58" font-size="11" font-weight="800" fill="#cbd5e1" text-anchor="middle">PANNELLO PERMUTE</text>`;
   range(48).forEach(p=>{
-    const c=(p-1)%4, r=Math.floor((p-1)/4), px=178+c*40, py=66+r*28.5, busy=G.busyPerm.has(p), mine=d.perm&&p===G.perm;
-    if(G.pteLaser && p===G.perm && !d.perm) s+=`<circle cx="${px+17}" cy="${py+11}" r="17" fill="none" stroke="#ff2a2a" stroke-width="4" class="glow"/>`;
+    const c=(p-1)%4, r=Math.floor((p-1)/4), px=178+c*40, py=66+r*28.5, mine=d.perm&&p===G.plugged, busy=G.busyPerm.has(p)&&!mine;
+    const ces = busy && G.cessato && p===perm && !G.cessatoFreed;
+    if(G.pteLaser && p===perm && !d.perm) s+=`<circle cx="${px+17}" cy="${py+11}" r="17" fill="none" stroke="#ff2a2a" stroke-width="4" class="glow"/>`;
     s+=`<g class="hit" data-p="${p}"><rect x="${px}" y="${py}" width="34" height="23" rx="4" fill="${busy?'#065f46':mine?'#0ea5e9':'#1e293b'}" stroke="${mine&&G.laser?'#ff2a2a':'#334155'}" stroke-width="${mine&&G.laser?3:1}"/>
-    <text x="${px+17}" y="${py+16}" font-size="11" font-weight="800" fill="${busy?'#6ee7b7':'#e2e8f0'}" text-anchor="middle">${p}</text></g>`;
+    <text x="${px+17}" y="${py+16}" font-size="11" font-weight="800" fill="${busy?'#6ee7b7':'#e2e8f0'}" text-anchor="middle">${p}</text>
+    ${ces?`<g transform="rotate(12 ${px+29} ${py})"><rect x="${px+19}" y="${py-6}" width="20" height="11" rx="2" fill="#fde68a"/><text x="${px+29}" y="${py+2}" font-size="5.5" font-weight="800" fill="#7c2d12" text-anchor="middle">CESS.</text></g>`:''}</g>`;
   });
   if(d.splOut && d.perm){
-    const i=G.order.indexOf(G.spl), sy=42+i*94+26+Math.floor((G.realOut-1)/4)*28+11, sx=30+((G.realOut-1)%4)*30+24;
-    const c=(G.perm-1)%4, r=Math.floor((G.perm-1)/4), px=178+c*40, py=66+r*28.5+12;
+    const i=G.order.indexOf(G.splUsed), sy=42+i*94+26+Math.floor((G.outUsed-1)/4)*28+11, sx=30+((G.outUsed-1)%4)*30+24;
+    const c=(G.plugged-1)%4, r=Math.floor((G.plugged-1)/4), px=178+c*40, py=66+r*28.5+12;
     s+=`<path d="M${sx} ${sy} C 165 ${sy}, 150 ${py}, ${px} ${py}" stroke="${G.laser?'#ff2a2a':'#facc15'}" stroke-width="${G.laser?4:3}" fill="none" ${G.laser?'class="flow"':''}/>`;
     if(G.laser) s+=`<circle cx="${px+17}" cy="${py}" r="16" fill="#ff2a2a" opacity=".35" class="glow"/>`;
+    if(G.laser && G.dirtyPfs && !G.pfsCleaned) s+=`<circle cx="${sx+2}" cy="${sy}" r="12" fill="#ff2a2a" opacity=".7" class="glow"/>`;
   }
   s+=`</svg>`;
   const showLaser = (G.step==="spl"&&G.unlabeled) || G.step==="laser";
-  $("#app").innerHTML=orderHtml()+`<div class="task"><span>${tasks[G.step]}</span></div><div class="stage">${s}</div>
-  <div class="bar">${showLaser?`<button class="btn laser${G.laser?' on':''}" id="bLaser">${G.step==="laser"?'Accendi il laser sulla permuta':G.laser?'Laser acceso: tocca uno splitter':'Prendi la penna laser'}</button>`:''}
-  ${G.step==="perm"&&!G.pteLaser?`<button class="btn sec" id="bHint">Come si calcola? (−50)</button><button class="btn laser" id="bBack">Torna al PTE ad accendere il laser (+4 min)</button>`:''}${G.step==="next"?`<button class="btn" id="bNext">Sali dal cliente →</button>`:''}</div><div class="fb" id="fb"></div>`;
+  const backTo = G.from==="home"?"Torna dal cliente →":G.from==="modem"?"Torna al modem →":"Sali dal cliente →";
+  $("#app").innerHTML=orderHtml()+legend()+`<div class="task"><span>${tasks[G.step]}</span></div><div class="stage">${s}</div>
+  <div class="bar">${showLaser?`<button class="btn laser${G.laser?' on':''}" id="bLaser">${G.step==="laser"?'Controlla con il laser (2 min)':G.laser?'Laser acceso: tocca uno splitter':'Prendi la penna laser'}</button>`:''}
+  ${G.step==="perm"&&!G.pteLaser?`${G.diff!=="esp"?`<button class="btn sec" id="bHint">Come si calcola?${G.D.help?'':' (−50)'}</button>`:''}<button class="btn laser" id="bBack">Torna al PTE ad accendere il laser (+30 min)</button>`:''}
+  ${G.step==="laser"&&G.D.delayed?`<button class="btn sec" id="bNext">${backTo}</button>`:''}
+  ${G.step==="clean"?`<button class="btn" id="bClean">Pulisci il connettore della bretella (2 min)</button><button class="btn sec" id="bNext">Lascia così · ${backTo}</button>`:''}
+  ${G.step==="next"?`<button class="btn" id="bNext">${backTo}</button>`:''}</div><div class="fb" id="fb"></div>`;
   $("#sv").onclick=e=>{
     const g=e.target.closest("g.hit"); if(!g) return;
     if(G.step==="spl" && g.dataset.id){
       const sp=+g.dataset.id; if(!G.unlabeled) return;
       if(!G.laser) return fb("info","Per riconoscere lo splitter prima accendi la penna laser.");
-      G.idSeen[sp]=true; G.lastId=sp; drawPFS(); fb("info",`La luce rossa esce dalla fibra ${G.seq[sp-1]} che alimenta questo splitter. Che numero è il ${G.seq[sp-1]} nella sequenza ${OPS[G.op].name}?`); return;
+      spend(1); G.idSeen[sp]=true; G.lastId=sp; drawPFS(); fb("info",`La luce rossa esce dalla fibra ${G.seq[sp-1]} che alimenta questo splitter. Che numero è il ${G.seq[sp-1]} nella sequenza ${OPS[G.op].name}?`); return;
     }
     if(G.step==="spl" && g.dataset.sp){
       const sp=+g.dataset.sp,o=+g.dataset.o;
-      if(false){ G.lastId=sp; drawPFS(); fb("info",`La luce rossa esce dalla fibra ${G.seq[sp-1]} che alimenta questo splitter. Che numero è il ${G.seq[sp-1]} nella sequenza ${OPS[G.op].name}?`); return; }
-      if(G.unlabeled && !G.idSeen[sp]) return err(`Hai collegato uno splitter senza riconoscerlo: senza etichette va prima identificato con il laser (colore della fibra d'ingresso).`);
-      if(sp!==G.spl) return err(`Splitter sbagliato: questo prende la fibra ${G.seq[sp-1]}, che è la numero ${sp}. Lo Splitter ${G.spl} è quello sulla fibra ${G.seq[G.spl-1]}.`);
-      if(G.busySpl[sp].has(o)) return err(`L'uscita ${o} è già occupata da un altro cliente: non staccare mai una bretella in servizio.`);
-      if(o!==G.realOut) return err(G.outBusy?`L'uscita ${G.out} era occupata: si usa la prima libera successiva, cioè la ${G.realOut}.`:`Uscita sbagliata: l'ordine dice uscita ${G.out}.`);
-      d.splOut=true; G.laser=false; G.step="perm"; drawPFS(); fb("ok",`Bretella sullo Splitter ${G.spl}, uscita ${G.realOut}.`); return;
+      if(G.busySpl[sp].has(o)) return err(`L'uscita ${o} è già occupata da un altro cliente: non staccare mai una bretella in servizio.`,"spl");
+      if(G.unlabeled && !G.idSeen[sp]) return err(`Hai collegato uno splitter senza riconoscerlo: senza etichette va prima identificato con il laser (colore della fibra d'ingresso).`,"spl");
+      if(sp!==G.spl){
+        const why=`Splitter sbagliato: hai usato quello sulla fibra ${G.seq[sp-1]} (numero ${sp}). Lo Splitter ${G.spl} è quello sulla fibra ${G.seq[G.spl-1]}.`;
+        if(G.D.delayed) late("spl",why,"spl"); else return err(why,"spl");
+      } else if(o!==G.realOut) return err(G.outBusy?`L'uscita ${G.out} era occupata: si usa la prima libera successiva, cioè la ${G.realOut}.`:`Uscita sbagliata: l'ordine dice uscita ${G.out}.`,"spl");
+      d.splOut=true; G.splUsed=sp; G.outUsed=o; G.laser=false; spend(3); G.step=pfsStep(); drawPFS(); fb(G.D.delayed?"info":"ok",`Bretella sullo splitter, uscita ${o}.`); return;
     }
     if(G.step==="perm" && g.dataset.p){
       const p=+g.dataset.p;
-      if(G.busyPerm.has(p)) return err(`La permuta ${p} è già occupata: c'è un cliente attivo.`);
-      if(p!==G.perm) return err(`Permuta sbagliata (${p}). Con tubetti da ${G.size}: (tubetto ${G.tube} − 1) × ${G.size} + fibra ${G.chosen} = ${G.perm}.`);
-      d.perm=true; G.step="laser"; drawPFS(); fb("ok",`Permuta ${G.perm}: giusta.`); return;
+      if(G.busyPerm.has(p) && !(p===perm && G.cessato && !G.cessatoFreed)) return err(`La permuta ${p} è già occupata: c'è un cliente attivo.`,"perm");
+      if(G.busyPerm.has(p)) return cessatoAsk(p);
+      plug(p);
     }
   };
   const bl=$("#bLaser"); if(bl) bl.onclick=()=>{
-    if(G.step==="laser"){ G.laser=true; G.step="next"; G.done.laserOk=true; drawPFS(); fb("ok",`La luce passa dalla permuta ${G.perm} e si vede alla fibra ${fib(G.seq,G.chosen).name} giuntata nel PTE.`); return; }
-    G.laser=!G.laser; drawPFS(); if(G.laser) fb("info","Laser acceso: tocca uno splitter per vedere il colore della fibra che lo alimenta.");
+    if(G.step==="laser"){ spend(2);
+      if(G.plugged!==perm){
+        const msg = G.swap&&G.plugged===calc ? `Dal PTE la luce non si vede sulla fibra del cliente. Al giunto tra PFS e PTE due fibre sono scambiate: la fibra ${G.chosen} arriva alla permuta ${perm}, non alla ${calc}. Quando i conti non tornano, fidati del laser.`
+          : `Dal PTE la luce non si vede sulla fibra del cliente: la permuta era sbagliata. La fibra ${G.chosen} del tubetto ${G.tube} arriva alla permuta ${perm}.`;
+        d.perm=false; G.plugged=null; G.step="perm";
+        if(G.D.delayed){ delete G.wrong.perm; drawPFS(); return fb("info", msg+" Sposta la bretella."); }
+        drawPFS(); return err(msg+" Sposta la bretella.","perm",3);
+      }
+      G.laser=true; d.laserOk=true;
+      if(G.dirtyPfs && !G.pfsCleaned){ G.step="clean"; drawPFS(); return fb("ko","La luce arriva al PTE, ma un po' esce dal connettore della bretella sullo splitter: è sporco."); }
+      G.step="next"; drawPFS(); return fb("ok",`La luce passa dalla permuta ${perm} e si vede alla fibra ${fib(G.seq,G.chosen).name} giuntata nel PTE.`);
+    }
+    G.laser=!G.laser; drawPFS(); if(G.laser) fb("info","Laser acceso: tocca il corpo di uno splitter per vedere il colore della fibra che lo alimenta.");
   };
-  const bh=$("#bHint"); if(bh) bh.onclick=()=>{ if(!G.hintUsed){G.hintUsed=true; G.score-=50; hud();} fb("info",`Permuta = (numero del tubetto − 1) × fibre per tubetto + posizione della fibra nel tubetto. Qui: (${G.tube} − 1) × ${G.size} + ${G.chosen}.`); };
-  const bn=$("#bNext"); if(bn) bn.onclick=()=>level(3);
-  const bb=$("#bBack"); if(bb) bb.onclick=()=>{ addMin(4); G.from="pfs"; G.level=1; G.step="laserq"; hud(); drawPTE(); fb("info","Sei tornato al PTE (+4 minuti): accendi il laser sulla fibra del cliente."); };
+  const bh=$("#bHint"); if(bh) bh.onclick=()=>{ if(!G.hintUsed&&!G.D.help){G.hintUsed=true; G.score-=50; hud();} fb("info",`Permuta = (numero del tubetto − 1) × fibre per tubetto + posizione della fibra nel tubetto. Qui: (${G.tube} − 1) × ${G.size} + ${G.chosen} = ${calc}.`); };
+  const bc=$("#bClean"); if(bc) bc.onclick=()=>{ spend(2); G.pfsCleaned=true; G.step="next"; drawPFS(); fb("ok","Connettore pulito: la luce non esce più."); };
+  const bn=$("#bNext"); if(bn) bn.onclick=()=>{ spend(15); const f=G.from; G.from=null; if(f==="modem") level(4); else level(3); };
+  const bb=$("#bBack"); if(bb) bb.onclick=()=>{ spend(30); G.from="pfs"; G.level=1; G.step="laserq"; hud(); drawPTE(); fb("info","Sei tornato al PTE (+30 minuti tra andata e ritorno): accendi il laser sulla fibra del cliente."); };
+}
+function plug(p){
+  const perm=G.permOf(G.chosen), calc=(G.tube-1)*G.size+G.chosen;
+  if(p!==perm){
+    const why = G.swap&&p===calc ? `Hai usato la permuta calcolata (${calc}), ma al giunto due fibre erano scambiate: la fibra del cliente arrivava alla ${perm}. Con il laser acceso dal PTE si vedeva.`
+      : `Permuta sbagliata (${p}). La fibra ${G.chosen} del tubetto ${G.tube} arriva alla permuta ${perm}.`;
+    if(G.D.delayed) late("perm",why,"perm");
+    else if(!(G.swap&&p===calc)) return err(why,"perm");   // con le fibre scambiate l'errore si scopre al controllo col laser
+  } else delete G.wrong.perm;
+  G.done.perm=true; G.done.laserOk=false; G.plugged=p; spend(3); G.step="laser"; drawPFS(); fb(G.D.delayed?"info":"ok",`Bretella nella permuta ${p}.`);
+}
+/** Permuta col cartellino «cessato»: se è proprio quella del cliente, si libera. */
+function cessatoAsk(p){
+  const f=$("#fb"); f.className="fb info";
+  f.innerHTML=`La permuta ${p} ha una bretella con il cartellino <b>CLIENTE CESSATO 03/2025</b>. Cosa fai?<div class="bar" style="margin-top:8px"><button class="btn" id="cY">È la permuta del mio cliente: stacco la bretella del cessato</button><button class="btn sec" id="cN">Lascio stare</button></div>`;
+  $("#cY").onclick=()=>{ G.cessatoFreed=true; G.busyPerm.delete(p); spend(2); plug(p); fb("ok",`Bretella del cliente cessato tolta: la permuta ${p} ora è del tuo cliente.`); };
+  $("#cN").onclick=()=>err(`La fibra del tuo cliente arriva proprio alla permuta ${p}: il cartellino dice che il vecchio cliente è cessato, quindi la bretella si toglie (regola del gioco: nella realtà segui le istruzioni del tuo committente).`,"perm",1);
 }
 
 /* ============ 3–4 · casa del cliente ============ */
+function los(){ return G.broken.has(G.chosen) || (G.plugged!==G.permOf(G.chosen)); }
+function power(){ return G.base - (G.spliceLoss>=1?G.spliceLoss:0) - (G.dirty&&!G.cleaned?7:0) - (G.dirtyPfs&&!G.pfsCleaned?6:0); }
 function drawHome(){
   const L3=G.level===3, m=G.modem, d=G.done;
   $("#sub").textContent=L3?"3 · Borchia e ONT":"4 · Modem del cliente";
+  const noInternet = d.power && G.splUsed!==G.spl;
   const tasks={cord:"Scegli la bretella ottica giusta per collegare la borchia all'ONT.",
     wall:"Inserisci un capo della bretella nella presa ottica a muro (borchia).",
     pon:"Ora inserisci l'altro capo nella porta giusta dell'ONT.",
@@ -337,8 +448,9 @@ function drawHome(){
     eth:"Prendi il cavo LAN e collegalo alla porta LAN/GE dell'ONT.",
     wanp:"Collega l'altro capo alla porta giusta del modem. Leggi bene le etichette: i modem non sono tutti uguali.",
     power:"Accendi il modem e controlla le spie.",
+    noint:"Il modem si accende ma la spia Internet resta rossa: il servizio non arriva. Cosa controlli?",
     fine:"Il cliente naviga: chiudi l'intervento."};
-  const pw = power(), ponOk = d.pon && pw >= -27;
+  const lost=los(), pw=power(), ponOk = d.pon && !lost && pw >= -27;
   let s=`<svg viewBox="0 0 360 300" id="sv">
   <rect x="0" y="0" width="360" height="200" fill="#e7e2da"/><rect x="0" y="200" width="360" height="100" fill="#b98a5e"/><rect x="0" y="198" width="360" height="6" fill="#8b5e34"/>
   <g class="hit" data-k="wall"><rect x="18" y="40" width="78" height="86" rx="10" fill="#fafafa" stroke="#cbd5e1" stroke-width="2"/>
@@ -351,7 +463,7 @@ function drawHome(){
   <g class="hit" data-k="ont-lan"><rect x="88" y="182" width="26" height="22" rx="2" fill="${d.ontlan?'#2563eb':'#fde68a'}" stroke="#a16207"/><text x="101" y="214" font-size="7" font-weight="800" text-anchor="middle" fill="#334155">LAN/GE</text></g>
   <g class="hit" data-k="ont-pwr"><circle cx="138" cy="193" r="9" fill="#111827"/><text x="138" y="214" font-size="7" font-weight="800" text-anchor="middle" fill="#334155">12V</text></g>
   <rect x="178" y="138" width="172" height="80" rx="10" fill="#1f2937" stroke="#0b1220" stroke-width="2"/><text x="264" y="152" font-size="9" font-weight="800" text-anchor="middle" fill="#cbd5e1">${m.name.toUpperCase()}</text>
-  ${d.power?`<g font-size="7" fill="#86efac" font-weight="800"><circle cx="196" cy="162" r="3" fill="#22c55e"/><text x="202" y="165">Internet</text><circle cx="240" cy="162" r="3" fill="#22c55e"/><text x="246" y="165">Wi‑Fi</text></g>`:''}`;
+  ${d.power?`<g font-size="7" font-weight="800"><circle cx="196" cy="162" r="3" fill="${noInternet?'#ef4444':'#22c55e'}" ${noInternet?'class="glow"':''}/><text x="202" y="165" fill="${noInternet?'#fca5a5':'#86efac'}">Internet</text><circle cx="240" cy="162" r="3" fill="#22c55e"/><text x="246" y="165" fill="#86efac">Wi‑Fi</text></g>`:''}`;
   const np=m.ports.length, w=150/np, px=i=>186+i*w+((m.k==="wan"||m.k==="sep")&&i>0?6:0);
   m.ports.forEach((p,i)=>{
     const col=m.k==="wan"&&i===0?'#dc2626':m.k==="sep"&&i===0?'#9ca3af':'#facc15';
@@ -365,79 +477,253 @@ function drawHome(){
     <button class="pick" data-c="apc"><svg viewBox="0 0 100 50"><path d="M10 25 H70" stroke="#facc15" stroke-width="5"/><rect x="70" y="15" width="22" height="20" rx="3" fill="#16a34a"/></svg>SC/APC verde</button>
     <button class="pick" data-c="upc"><svg viewBox="0 0 100 50"><path d="M10 25 H70" stroke="#facc15" stroke-width="5"/><rect x="70" y="15" width="22" height="20" rx="3" fill="#2563eb"/></svg>SC/UPC blu</button>
     <button class="pick" data-c="lc"><svg viewBox="0 0 100 50"><path d="M10 20 H72 M10 30 H72" stroke="#f97316" stroke-width="4"/><rect x="72" y="12" width="14" height="10" rx="2" fill="#e5e7eb"/><rect x="72" y="28" width="14" height="10" rx="2" fill="#e5e7eb"/></svg>LC duplex</button></div>`
-    : G.step==="meas" ? `<div class="meter"><span>POWER METER · 1490 nm</span><b style="color:${pw>=-24?'#4ade80':pw>=-27?'#fbbf24':'#f87171'}">${pw.toFixed(1)} dBm</b><small>spia PON ${pw>=-27?'verde':'rossa lampeggiante'}</small></div>
+    : G.step==="meas" ? `<div class="meter"><span>POWER METER · 1490 nm</span><b style="color:${lost?'#f87171':pw>=-24?'#4ade80':pw>=-27?'#fbbf24':'#f87171'}">${lost?'LOS':pw.toFixed(1)+' dBm'}</b><small>${lost?'nessun segnale: la luce non arriva':'spia PON '+(pw>=-27?'verde':'rossa lampeggiante')}</small></div>
     <div class="cards c4">
     <button class="pick" data-a="okk">Va bene così</button>
-    <button class="pick" data-a="clean">Pulisci i connettori e rimisura</button>
-    <button class="pick" data-a="resplice">Torna al PTE e rifai la giunzione</button>
-    <button class="pick" data-a="ont">Cambia l'ONT</button></div>` : '';
+    <button class="pick" data-a="clean">Pulisci i connettori della borchia e rimisura (2 min)</button>
+    <button class="pick" data-a="resplice">Torna al PTE a controllare la giunzione (+20 min)</button>
+    <button class="pick" data-a="pfs">Torna al PFS a controllare bretella e permuta (+30 min)</button>
+    <button class="pick" data-a="ont">Cambia l'ONT</button></div>`
+    : G.step==="noint" ? `<div class="cards c4">
+    <button class="pick" data-n="pfs">Torna al PFS a controllare lo splitter (+30 min)</button>
+    <button class="pick" data-n="reboot">Riavvia il modem</button>
+    <button class="pick" data-n="port">Prova un'altra porta del modem</button>
+    <button class="pick" data-n="ont">Cambia l'ONT</button></div>` : '';
   const btn = G.step==="power"?`<button class="btn" id="bPow">Accendi il modem</button>`:G.step==="next3"?`<button class="btn" id="bNext">Passa al modem →</button>`:G.step==="fine"?`<button class="btn" id="bEnd">Chiudi l'intervento</button>`:'';
   $("#app").innerHTML=orderHtml()+`<div class="task"><span>${tasks[G.step]||''}</span></div><div class="stage">${s}</div>${cards}<div class="bar">${btn}</div><div class="fb" id="fb"></div>`;
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
-    if(b.dataset.c==="upc") return err("Connettore blu SC/UPC: in FTTH si usa SC/APC verde (taglio inclinato). Un UPC su APC crea riflessioni e alza la perdita.");
-    if(b.dataset.c==="lc") return err("LC duplex è per apparati di centrale e switch: borchia e ONT del cliente hanno porte SC/APC.");
+    if(b.dataset.c==="upc") return err("Connettore blu SC/UPC: in FTTH si usa SC/APC verde (taglio inclinato). Un UPC su APC crea riflessioni e alza la perdita.","ont",1);
+    if(b.dataset.c==="lc") return err("LC duplex è per apparati di centrale e switch: borchia e ONT del cliente hanno porte SC/APC.","ont",1);
     G.step="wall"; drawHome(); fb("ok","Bretella SC/APC verde: quella giusta.");
   });
-  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
-    const a=b.dataset.a, p=power(), dirtyNow=G.dirty&&!G.cleaned;
-    if(a==="ont") return err("L'ONT non c'entra: la potenza misurata dipende da connettori e giunzioni lungo la linea.");
-    if(a==="okk"){
-      if(p < -24) return err(`${p.toFixed(1)} dBm è oltre il limite di −24: il cliente potrebbe avere disservizi. Va trovata la causa.`);
-      G.step="next3"; drawHome(); return fb("ok",`${p.toFixed(1)} dBm: valore buono, la spia PON è verde fissa.`);
-    }
-    if(a==="clean"){
-      addMin(1);
-      if(!dirtyNow){ G.cleaned=true; drawHome(); return fb("info",`Connettori già puliti: la misura resta ${p.toFixed(1)} dBm (+1 minuto).`); }
-      G.cleaned=true; drawHome(); return fb("ok",`C'era sporco sul connettore: dopo la pulizia ${power().toFixed(1)} dBm (+1 minuto).`);
-    }
-    if(a==="resplice"){
-      if(dirtyNow) return err("Prima si puliscono i connettori: è la causa più comune e si fa in un minuto, prima di risalire al PTE.");
-      if(G.spliceLoss < 1) return err("La giunzione al PTE era buona: rifarla non cambia niente. Controlla i connettori o accetta la misura se è nei limiti.");
-      addMin(5); G.from="home"; G.level=1; G.step="splice"; hud(); drawPTE(); fb("info","Sei tornato al PTE (+5 minuti): rifai la giunzione.");
-    }
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>measChoice(b.dataset.a));
+  document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.n;
+    if(a!=="pfs") return err(a==="reboot"?"Riavviare non serve: se la spia PON è verde ma Internet no, il servizio non arriva a questo ONT. Si controlla lo splitter al PFS: deve essere quello dell'ordine.":a==="port"?"La porta del modem è giusta (spia WAN accesa): il problema è a monte, sullo splitter al PFS.":"L'ONT funziona: la spia PON è verde. Il servizio dipende dallo splitter giusto al PFS.","modem",a==="reboot"?5:3);
+    reveal("spl"); spend(30); G.from="modem"; d.splOut=false; d.laserOk=false; G.splUsed=null; d.power=false; level(2);
+    fb("info","Sei al PFS (+30 minuti): collega la bretella allo splitter dell'ordine. La permuta resta quella.");
   });
   $("#sv").onclick=e=>{
     const g=e.target.closest("g.hit"); if(!g) return; const k=g.dataset.k;
-    if(G.step==="wall"){ if(k!=="wall") return err("Prima va collegata la borchia ottica a muro: è lì che arriva la fibra del PTE."); d.wall=true; G.step="pon"; drawHome(); return fb("ok","Collegata alla borchia."); }
+    if(G.step==="wall"){ if(k!=="wall") return err("Prima va collegata la borchia ottica a muro: è lì che arriva la fibra del PTE.","ont",1); d.wall=true; G.step="pon"; spend(2); drawHome(); return fb("ok","Collegata alla borchia."); }
     if(G.step==="pon"){
-      if(k==="ont-lan") return err("LAN/GE è una porta Ethernet in rame: la fibra va nella porta PON/FIBRA verde.");
-      if(k==="ont-pwr") return err("Quella è l'alimentazione a 12 V, non una porta per la fibra.");
-      if(k!=="ont-pon") return; d.pon=true; G.step="meas"; drawHome();
+      if(k==="ont-lan") return err("LAN/GE è una porta Ethernet in rame: la fibra va nella porta PON/FIBRA verde.","ont",1);
+      if(k==="ont-pwr") return err("Quella è l'alimentazione a 12 V, non una porta per la fibra.","ont",1);
+      if(k!=="ont-pon") return; d.pon=true; G.step="meas"; spend(2); drawHome();
       return fb("info","Fibra nella porta PON. Ora controlla la potenza che arriva.");
     }
-    if(G.step==="eth"){ if(k!=="ont-lan") return err(k==="ont-pon"?"La porta PON è occupata dalla fibra: il cavo LAN va nella porta gialla LAN/GE.":k==="mp"?"Prima il cavo nell'ONT (porta LAN/GE), poi nel modem.":"Il cavo LAN va nella porta LAN/GE dell'ONT."); d.ontlan=true; G.step="wanp"; drawHome(); return fb("ok","Cavo LAN collegato all'ONT."); }
+    if(G.step==="eth"){ if(k!=="ont-lan") return err(k==="ont-pon"?"La porta PON è occupata dalla fibra: il cavo LAN va nella porta gialla LAN/GE.":k==="mp"?"Prima il cavo nell'ONT (porta LAN/GE), poi nel modem.":"Il cavo LAN va nella porta LAN/GE dell'ONT.","modem",1); d.ontlan=true; G.step="wanp"; spend(1); drawHome(); return fb("ok","Cavo LAN collegato all'ONT."); }
     if(G.step==="wanp"){ if(k!=="mp") return; const i=+g.dataset.i;
-      if(i!==m.ok) return err(`Porta sbagliata (${m.ports[i]}): ${m.note}`);
-      d.wan=i; G.step="power"; drawHome(); return fb("ok",`Giusto: ${m.note}`); }
+      if(i!==m.ok) return err(`Porta sbagliata (${m.ports[i]}): ${m.note}`,"modem",2);
+      d.wan=i; G.step="power"; spend(1); drawHome(); return fb("ok",`Giusto: ${m.note}`); }
   };
   const bn=$("#bNext"); if(bn) bn.onclick=()=>level(4);
-  const bp=$("#bPow"); if(bp) bp.onclick=()=>{ d.power=true; G.step="fine"; drawHome(); fb("ok","Spie Internet e Wi‑Fi verdi: il cliente naviga!"); };
+  const bp=$("#bPow"); if(bp) bp.onclick=()=>{ d.power=true; spend(3);
+    if(G.splUsed!==G.spl){ G.step="noint"; drawHome(); return fb("ko","Spia PON verde, Wi‑Fi verde, ma Internet rossa."); }
+    G.step="fine"; drawHome(); fb("ok","Spie Internet e Wi‑Fi verdi: il cliente naviga!"); };
   const be=$("#bEnd"); if(be) be.onclick=finish;
 }
-
-function finish(){
-  G.end=true; clearInterval(timer);
-  const secs=Math.floor((Date.now()-G.t0)/1000), bonus=Math.max(0,300-secs);
-  const tot=Math.max(0,G.score+bonus), n=G.errors.length, stars=n===0?3:n<=2?2:n<=4?1:0;
-  G.level=5; hud(); $("#sub").textContent="Intervento chiuso";
-  const uniq=[...new Set(G.errors)];
-  $("#app").innerHTML=`<div class="intro end"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
-  <h2>${stars===3?'Installazione perfetta!':stars===2?'Buon lavoro!':stars===1?'Cliente attivo, ma con errori':'Da ripassare'}</h2>
-  <p>Punteggio <b>${tot}</b> · errori <b>${n}</b> · tempo <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}</b> (bonus velocità +${bonus})</p>
-  <p class="hint">Imprevisti di questo intervento: ${G.disagi.length?G.disagi.join(' · '):'nessuno'} · rete ${OPS[G.op].name} · tubetti da ${G.size} · ${G.modem.name}</p>
-  ${n?`<div class="errs"><b>Cosa ripassare</b><ul>${uniq.map(e=>{const c=G.errors.filter(x=>x===e).length;return `<li>${e}${c>1?` <b>(×${c})</b>`:''}</li>`;}).join('')}</ul></div>`:''}
-  <button class="btn" id="bAgain">Nuovo intervento</button></div>`;
-  $("#bAgain").onclick=newGame;
+/** Decisione dopo la misura: va bene, pulire, tornare al PTE o al PFS. */
+function measChoice(a){
+  const lost=los(), p=power(), dirtyNow=G.dirty&&!G.cleaned, pfsDirty=G.dirtyPfs&&!G.pfsCleaned;
+  const brokenFiber=G.broken.has(G.chosen), badPerm=G.plugged!==G.permOf(G.chosen), highSplice=G.spliceLoss>=1;
+  if(a==="ont") return err("L'ONT non c'entra: la potenza misurata dipende da fibra, giunzioni, permuta e connettori lungo la linea.","ont",10);
+  if(a==="okk"){
+    if(lost) return err("LOS vuol dire che la luce non arriva proprio: c'è un errore lungo la linea, non si può chiudere.","ont",2);
+    if(p < -24) return err(`${p.toFixed(1)} dBm è oltre il limite di −24: il cliente potrebbe avere disservizi. Va trovata la causa.`,"ont",2);
+    G.step="next3"; drawHome(); return fb("ok",`${p.toFixed(1)} dBm: valore buono, la spia PON è verde fissa.`);
+  }
+  if(a==="clean"){
+    spend(2);
+    if(lost) return err("Con LOS non è sporco: la luce non arriva per niente. Lo sporco abbassa la potenza, non la spegne.","ont",0);
+    if(!dirtyNow){ G.cleaned=true; drawHome(); return fb("info",`Connettori già puliti: la misura resta ${p.toFixed(1)} dBm.`); }
+    G.cleaned=true; drawHome(); return fb("ok",`C'era sporco sul connettore: dopo la pulizia ${power().toFixed(1)} dBm.`);
+  }
+  if(a==="resplice"){
+    if(!lost && dirtyNow) return err("Prima si puliscono i connettori della borchia: è la causa più comune e si fa in due minuti, prima di risalire al PTE.","ont",0);
+    if(brokenFiber){ reveal("broken"); spend(20); G.errAt.add("pte"); G.from="home"; G.level=1; G.step="pick"; G.redoFiber=true; G.badFiber=G.chosen; G.used.add(G.chosen); G.chosen=null; G.laser=true; G.spliceLoss=0; hud(); drawPTE();
+      return fb("ko","Nel PTE, col laser, la fibra che avevi giuntato fa uscire luce dalla rottura: era spezzata. Scegli un'altra fibra libera; poi andrà cambiata anche la permuta al PFS."); }
+    if(highSplice && !lost){ spend(20); G.from="home"; G.level=1; G.step="splice"; hud(); drawPTE(); return fb("info","Sei al PTE (+20 minuti): rifai la giunzione."); }
+    return err(lost?"La giunzione al PTE è buona: la luce si perde altrove. Controlla la permuta al PFS.":"La giunzione al PTE era buona: rifarla non cambia niente.","pte",20);
+  }
+  if(a==="pfs"){
+    if(!lost && dirtyNow) return err("Prima si puliscono i connettori della borchia, qui dal cliente: è più veloce che tornare al PFS.","ont",0);
+    if(badPerm && !brokenFiber){ reveal("perm"); spend(30); G.errAt.add("perm"); G.from="home"; G.done.perm=false; G.done.laserOk=false; G.plugged=null; level(2);
+      return fb("ko","Sei al PFS (+30 minuti): la bretella è nella permuta sbagliata. Spostala in quella della fibra del cliente."); }
+    if(pfsDirty && !lost){ spend(30); G.from="home"; G.level=2; G.step="clean"; G.laser=true; hud(); drawPFS(); return fb("info","Sei al PFS (+30 minuti): col laser si vede luce uscire dal connettore della bretella sullo splitter."); }
+    return err(brokenFiber?"Al PFS è tutto collegato bene: la luce si perde nel PTE.":"Al PFS è tutto a posto: il problema è altrove.","pfs",30);
+  }
 }
+
+/* ============ fine: punteggio e schema ============ */
+function finish(){
+  G.end=true;
+  // errori nascosti (Esperto) che il tecnico non ha mai scoperto: contano alla fine
+  Object.keys(G.wrong).forEach(k=>{ const l=G.late.find(x=>x.key===k); G.errors.push(G.wrong[k]+" (scoperto a fine intervento)"); G.score-=G.D.cost; if(l) G.errAt.add(l.where); });
+  G.wrong={};
+  const over=G.min-G.target_min, tbonus = over<=0 ? Math.min(300,-over*3) : -over*5;
+  const tot=Math.max(0,G.score+tbonus), n=G.errors.length, stars=n===0&&over<=0?3:n<=2?2:n<=4?1:0;
+  G.level=9; hud(); $("#sub").textContent="Intervento chiuso";
+  const uniq=[...new Set(G.errors)], gua=G.mode==="gua";
+  $("#app").innerHTML=`<div class="intro end"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
+  <h2>${stars===3?(gua?'Guasto risolto alla perfezione!':'Installazione perfetta!'):stars===2?'Buon lavoro!':stars===1?(gua?'Guasto risolto, ma con errori':'Cliente attivo, ma con errori'):'Da ripassare'}</h2>
+  <p>Punteggio <b>${tot}</b> · errori <b>${n}</b> · chiuso alle <b>${hhmm(G.min)}</b> (obiettivo ${hhmm(G.target_min)}, ${over<=0?'bonus +'+tbonus:'ritardo '+tbonus})</p>
+  ${gua?faultSchema():schema()}
+  <p class="hint">Imprevisti di questo intervento: ${G.disagi.length?G.disagi.join(' · '):'nessuno'} · rete ${OPS[G.op].name} · livello ${G.D.name}${gua?'':` · tubetti da ${G.size} · ${G.modem.name}`}</p>
+  ${n?`<div class="errs"><b>Cosa ripassare</b><ul>${uniq.map(e=>{const c=G.errors.filter(x=>x===e).length;return `<li>${e}${c>1?` <b>(×${c})</b>`:''}</li>`;}).join('')}</ul></div>`:''}
+  <div class="bar" style="justify-content:center"><button class="btn" id="bAgain">Nuovo intervento</button><button class="btn sec" id="bMenu">Cambia modalità</button></div></div>`;
+  $("#bAgain").onclick=newGame; $("#bMenu").onclick=intro;
+}
+/** Schema finale del collegamento: ogni tratto con quello che hai fatto, gli errori segnati dove sono successi. */
+function schema(){
+  const e=k=>G.errAt.has(k), f=fib(G.seq,G.chosen||G.target);
+  const nodes=[
+    {k:"spl", t:`Splitter ${G.splUsed||G.spl}`, s:`uscita ${G.outUsed||G.realOut}`},
+    {k:"perm", t:`Permuta ${G.plugged||'—'}`, s:G.swap?'scambio al giunto':'pannello'},
+    {k:"pte", t:`Tubetto ${G.tube}`, s:`fibra ${G.chosen||G.target}${f.ring?' tacch.':''}`, c:HEX[f.c]},
+    {k:"ont", t:"ONT", s:"SC/APC · PON"},
+    {k:"modem", t:G.modem.name, s:G.modem.ports[G.modem.ok]}];
+  const w=360, step=(w-56)/(nodes.length-1);
+  let s=`<svg viewBox="0 0 ${w} 140" class="schema"><line x1="28" y1="50" x2="${w-28}" y2="50" stroke="#38bdf8" stroke-width="3"/>`;
+  nodes.forEach((n,i)=>{ const x=28+i*step, bad=e(n.k);
+    s+=`<circle cx="${x}" cy="50" r="14" fill="${n.c||'#0f172a'}" stroke="${bad?'#ef4444':'#22c55e'}" stroke-width="4"/>
+    <circle cx="${x+12}" cy="38" r="8" fill="${bad?'#ef4444':'#22c55e'}"/><text x="${x+12}" y="42" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">${bad?'✕':'✓'}</text>
+    <text x="${x}" y="84" font-size="9.5" font-weight="800" fill="#e8eefb" text-anchor="middle">${n.t}</text>
+    <text x="${x}" y="98" font-size="7.5" fill="#93a3c0" text-anchor="middle">${n.s}</text>`; });
+  s+=`<text x="28" y="18" font-size="10" font-weight="800" fill="#93a3c0">PFS</text><text x="${w-28}" y="18" font-size="10" font-weight="800" fill="#93a3c0" text-anchor="end">CLIENTE</text>
+  <text x="${w/2}" y="126" font-size="9" fill="#93a3c0" text-anchor="middle">✕ rosso = lì hai sbagliato almeno una volta</text></svg>`;
+  return `<div class="errs"><b>Il collegamento che hai fatto</b>${s}</div>`;
+}
+
+/* ============ GUASTO ============ */
+const CAUSES = {
+  pfs:{name:"Connettore sporco al PFS", fix:"Pulisci il connettore della bretella sulla permuta", min:30, pw:()=>-(27+Math.random()*2)},
+  pte:{name:"Giunzione rotta nel PTE", fix:"Rifai la giunzione nel PTE", min:25, pw:()=>null},
+  vert:{name:"Drop schiacciato nel verticale", fix:"Posa un nuovo drop tra PTE e borchia", min:50, pw:()=>null},
+  borchia:{name:"Borchia piena d'acqua", fix:"Sostituisci la borchia", min:15, pw:()=>-(29+Math.random()*2)}
+};
+function newFault(){
+  G = base("gua");
+  const cause = pickN(Object.keys(CAUSES),1)[0], d1 = 250+rnd(500), drop = 30+rnd(90), d2 = d1+drop;
+  const fpos = cause==="pfs"?5 : cause==="pte"?d1 : cause==="vert"? d1+10+rnd(drop-20) : d2;
+  Object.assign(G, {cause, C:CAUSES[cause], d1, d2, fpos, perm:1+rnd(48), target_min:90, tools:{}, otdrMark:null, otdrOk:false, fixed:false});
+  G.disagi.push(CAUSES[cause].name.toLowerCase());
+  G.level=1; G.step="diag"; hud(); drawFault();
+}
+function faultRoute(){
+  return `<svg viewBox="0 0 360 120" class="route-svg">
+  <line x1="30" y1="50" x2="330" y2="50" stroke="#94a3b8" stroke-width="3"/>
+  ${[["PFS",30],["PTE",180],["Borchia",280],["ONT",330]].map(([t,x])=>`<circle cx="${x}" cy="50" r="10" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/><text x="${x}" y="80" font-size="10" font-weight="800" fill="#e8eefb" text-anchor="middle">${t}</text>`).join('')}
+  <text x="105" y="40" font-size="9" fill="#93a3c0" text-anchor="middle">cavo stradale ${G.d1} m</text>
+  <text x="230" y="40" font-size="9" fill="#93a3c0" text-anchor="middle">verticale ${G.d2-G.d1} m</text>
+  <text x="180" y="106" font-size="9" fill="#93a3c0" text-anchor="middle">Distanze dal PFS: PTE a ${G.d1} m · borchia a ${G.d2} m</text></svg>`;
+}
+function drawFault(){
+  $("#sub").textContent = G.step==="verify"?"Verifica dal cliente":"Diagnosi del guasto";
+  const t=G.tools, res=[];
+  if(t.meas) res.push(`<div class="meter"><span>POWER METER ALL'ONT</span><b style="color:#f87171">${t.meas==="LOS"?'LOS':t.meas+' dBm'}</b><small>${t.meas==="LOS"?'la luce non arriva':'troppo bassa: limite −24 dBm'}</small></div>`);
+  if(t.laser) res.push(`<div class="fb info" style="display:block">${t.laser}</div>`);
+  const tasks = {diag:`Trova la causa con gli strumenti e poi decidi dove intervenire. Ogni strumento costa tempo: scegli bene.${G.D.help?' Suggerimento: l\'OTDR dice a quanti metri dal PFS c\'è il problema; confrontalo con le distanze qui sotto.':''}`,
+    otdr:`Tocca la traccia nel punto in cui c'è il problema, poi conferma.`, verify:`Intervento fatto. Rimisura dal cliente.`};
+  $("#app").innerHTML=orderHtml()+`<div class="task"><span>${tasks[G.step]}</span></div>
+  <div class="stage">${faultRoute()}</div>
+  ${res.join('')}
+  ${t.otdr?`<div class="stage" style="margin-top:10px">${otdrSvg()}</div>`:''}
+  ${G.step==="diag"?`<div class="cards c4" style="margin-top:10px">
+    <button class="pick" data-t="meas" ${t.meas?'disabled':''}>Misura la potenza all'ONT (5 min)</button>
+    <button class="pick" data-t="laser" ${t.laser?'disabled':''}>Laser dal PFS e guarda lungo la linea (25 min)</button>
+    <button class="pick" data-t="otdr" ${t.otdr?'disabled':''}>OTDR dal PFS (30 min)</button></div>
+    <div class="task" style="margin-top:14px"><span>Dove intervieni?</span></div>
+    <div class="cards c4">${Object.keys(CAUSES).map(k=>`<button class="pick" data-fix="${k}">${CAUSES[k].fix} (${CAUSES[k].min} min)</button>`).join('')}</div>`:''}
+  ${G.step==="otdr"?`<div class="bar"><button class="btn" id="bMark" ${G.otdrMark==null?'disabled':''}>Conferma il punto${G.otdrMark!=null?' ('+G.otdrMark+' m)':''}</button><button class="btn sec" id="bSkip">Non lo so, torno agli strumenti</button></div>`:''}
+  ${G.step==="verify"?`<div class="bar"><button class="btn" id="bVer">Rimisura all'ONT</button></div>`:''}
+  <div class="fb" id="fb"></div>`;
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>tool(b.dataset.t));
+  document.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>fix(b.dataset.fix));
+  const os=$("#otdr"); if(os && G.step==="otdr") os.onclick=e=>{
+    const pt=os.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(os.getScreenCTM().inverse());
+    const span=G.d2+80, L=100; G.otdrMark=Math.round(Math.max(0,Math.min(span,(p.x-30)/300*(span+L)-L))); drawFault();
+  };
+  const bm=$("#bMark"); if(bm) bm.onclick=()=>{
+    const span=G.d2+80, tol=Math.max(10, span*.04);
+    if(Math.abs(G.otdrMark-G.fpos)>tol){ const m=G.otdrMark; G.otdrMark=null; G.step="diag"; drawFault(); return err(`Sulla traccia il problema non è a ${m} m: l'evento anomalo è a circa ${G.fpos} m (PTE a ${G.d1} m, borchia a ${G.d2} m).`,"otdr",5); }
+    G.otdrOk=true; G.step="diag"; drawFault();
+    fb("ok",`Giusto: evento a circa ${G.fpos} m. Il PTE è a ${G.d1} m e la borchia a ${G.d2} m: ora sai dove intervenire.`);
+  };
+  const bs=$("#bSkip"); if(bs) bs.onclick=()=>{ G.step="diag"; drawFault(); };
+  const bv=$("#bVer"); if(bv) bv.onclick=()=>{ spend(5); const pw=-(18.5+Math.random()*2.5); fb("ok",`${pw.toFixed(1)} dBm, spia PON verde: il cliente naviga.`);
+    $(".bar").innerHTML=`<button class="btn" id="bEnd">Chiudi il guasto</button>`; $("#bEnd").onclick=finish; };
+}
+function tool(k){
+  const t=G.tools, c=G.cause;
+  if(k==="meas"){ spend(5); const p=G.C.pw(); t.meas = p==null?"LOS":p.toFixed(1); }
+  if(k==="laser"){ spend(25);
+    t.laser = c==="pfs" ? "Laser: al PFS la luce rossa esce dal connettore della bretella sulla permuta: è sporco o rovinato."
+      : c==="pte" ? "Laser: aprendo il PTE si vede la luce rossa uscire dalla giunzione della fibra del cliente."
+      : c==="vert" ? "Laser: nel PTE la giunzione è buia e pulita, ma alla borchia la luce non arriva: si perde nel tratto in mezzo."
+      : "Laser: la luce arriva fino alla borchia; aprendola è piena d'acqua e il connettore è ossidato."; }
+  if(k==="otdr"){ spend(30); t.otdr=true; G.step="otdr"; }
+  G.level=2; hud(); drawFault();
+}
+/** Traccia OTDR disegnata dalla linea vera: pendenza, eventi e il guasto. */
+function otdrSvg(){
+  const span=G.d2+80, L=100, X=m=>30+(m+L)/(span+L)*300, c=G.cause;
+  const ev=[];   // [metri, gradino in px, riflessione]
+  if(c==="pfs") ev.push([G.fpos,26,true]);
+  ev.push([G.d1, 3, false]);
+  if(c==="borchia") ev.push([G.d2, 24, true]); else if(c!=="vert") ev.push([G.d2, 4, true]);
+  const end = c==="pte"?G.d1 : c==="vert"?G.fpos : G.d2;
+  const slope=m=>m*0.012;
+  let y=40, last=0; const out=[`M${X(-L)} 22`, `L${X(-L)+3} ${y-6}`, `L${X(0)} ${y-6+slope(L)}`, `L${X(0)+1} ${y-24}`, `L${X(0)+3} ${y}`];
+  ev.sort((a,b)=>a[0]-b[0]).forEach(([m,drop,refl])=>{ if(m>=end && !(m===end && c==="borchia")) return; y+=slope(m-last); out.push(`L${X(m)} ${y}`); if(refl) out.push(`L${X(m)+1} ${y-22} L${X(m)+3} ${y}`); y+=drop; out.push(`L${X(m)+3} ${y}`); last=m; });
+  if(end>last){ y+=slope(end-last); out.push(`L${X(end)} ${y}`); }
+  out.push(`L${X(end)+1} ${y-18} L${X(end)+3} 130`);   // fine fibra: riflessione e caduta nel rumore
+  let noise=`M${X(end)+3} 130`; for(let m=end+2;m<=span;m+=span/90) noise+=` L${X(m)} ${128+((m*7919)%6)}`;
+  const mark = G.otdrMark!=null ? `<line x1="${X(G.otdrMark)}" y1="14" x2="${X(G.otdrMark)}" y2="140" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(G.otdrMark)}" y="12" font-size="9" fill="#fcd34d" text-anchor="middle" font-weight="800">${G.otdrMark} m</text>` : '';
+  const tstep=Math.max(50,Math.round(span/4/50)*50), ticks=[0,1,2,3,4].map(i=>i*tstep).filter(m=>m<=span).map(m=>`<text x="${X(m)}" y="156" font-size="8" fill="#93a3c0" text-anchor="middle">${m} m</text>`).join('')
+    + `<rect x="30" y="14" width="${X(0)-30}" height="126" fill="#38bdf8" opacity=".06"/><text x="${(30+X(0))/2}" y="134" font-size="7" fill="#93a3c0" text-anchor="middle">bobina di lancio</text>`;
+  const labs = G.D.help ? `<text x="${X(G.d1)}" y="150" font-size="7" fill="#38bdf8" text-anchor="middle">PTE</text><text x="${X(G.d2)}" y="150" font-size="7" fill="#38bdf8" text-anchor="middle">borchia</text>` : '';
+  return `<svg viewBox="0 0 360 165" id="otdr" style="cursor:crosshair"><rect x="30" y="14" width="300" height="126" fill="#020617" stroke="#334155"/>
+  <text x="34" y="26" font-size="8" fill="#93a3c0">dB</text>
+  <path d="${out.join(' ')}" stroke="#4ade80" stroke-width="1.8" fill="none"/><path d="${noise}" stroke="#4ade80" stroke-width="1" fill="none" opacity=".6"/>${mark}${ticks}${labs}</svg>`;
+}
+function fix(k){
+  if(k!==G.cause){ const C=CAUSES[k]; spend(C.min); G.errAt.add(k);
+    G.score-=G.D.cost; const why=`${C.fix}: fatto, ma il cliente resta senza servizio. Non era lì il guasto (${C.min} minuti persi).`; G.errors.push(why); hud(); return fb("ko",why); }
+  spend(G.C.min); G.fixed=true; G.step="verify"; G.level=3; hud(); drawFault();
+  fb("ok", `${G.C.fix}: fatto (${G.C.min} minuti).`);
+}
+function faultSchema(){
+  const nodes=[["pfs","PFS",0],["pte","PTE",G.d1],["vert","Verticale",Math.round((G.d1+G.d2)/2)],["borchia","Borchia",G.d2]];
+  const w=360, step=(w-56)/(nodes.length-1);
+  let s=`<svg viewBox="0 0 ${w} 130" class="schema"><line x1="28" y1="50" x2="${w-28}" y2="50" stroke="#38bdf8" stroke-width="3"/>`;
+  nodes.forEach(([k,t,m],i)=>{ const x=28+i*step, f=k===G.cause, wrong=G.errAt.has(k);
+    s+=`<circle cx="${x}" cy="50" r="14" fill="#0f172a" stroke="${f?'#f59e0b':wrong?'#ef4444':'#334155'}" stroke-width="4"/>
+    <text x="${x}" y="55" font-size="13" font-weight="900" text-anchor="middle" fill="${f?'#f59e0b':'#ef4444'}">${f?'⚡':wrong?'✕':''}</text>
+    <text x="${x}" y="84" font-size="9.5" font-weight="800" fill="#e8eefb" text-anchor="middle">${t}</text><text x="${x}" y="98" font-size="8" fill="#93a3c0" text-anchor="middle">${k==="vert"?'tra PTE e borchia':m+' m'}</text>`; });
+  s+=`<text x="${w/2}" y="122" font-size="9" fill="#93a3c0" text-anchor="middle">⚡ guasto: ${G.C.name.toLowerCase()} (a ${G.fpos} m) · ✕ intervento inutile</text></svg>`;
+  return `<div class="errs"><b>Dov'era il guasto</b>${s}</div>`;
+}
+
+/* ============ menu ============ */
 function intro(){
-  $("#app").innerHTML=`<div class="intro"><h2>Sei l'installatore</h2>
-  <p>Hai un ordine di lavoro su rete Open Fiber o Enel: giunta il cliente nel PTE, collegalo al PFS in strada e attivalo fino al modem. Ogni errore costa 100 punti, la velocità dà un bonus.</p>
-  <div class="route"><div><b>1</b>PTE<br>colore libero</div><div><b>2</b>PFS<br>splitter e permuta</div><div><b>3</b>Borchia<br>e ONT</div><div><b>4</b>Modem<br>porta WAN</div></div>
-  <button class="btn" id="bGo">Inizia l'intervento</button>
-  <p class="hint">Ogni intervento è diverso: fibre mescolate in tubetti da 12 o 24, fibre già prese o rotte, giunzioni che vengono male o falliscono, splitter senza etichette, uscite occupate, connettori sporchi, potenza da misurare, modelli di modem. Dati inventati.</p></div>`;
+  G = {score:1000, errors:[], min:0, target_min:SET.mode==="gua"?90:120, mode:SET.mode, level:0, D:DIFF[SET.diff]}; hud();
+  $("#sub").textContent="Simulazione di un intervento";
+  const opt=(k,v,t,s)=>`<button class="pick${SET[k]===v?' sel':''}" data-set="${k}" data-v="${v}"><b>${t}</b><small>${s}</small></button>`;
+  $("#app").innerHTML=`<div class="intro"><h2>Sei il tecnico</h2>
+  <p>Scegli cosa fare e il livello. Ogni azione costa minuti di lavoro: chiudi entro l'orario previsto. Ogni errore costa punti.</p>
+  <div class="task"><span>Intervento</span></div>
+  <div class="cards c2">${opt("mode","att","Attivazione","Dal PTE al modem del cliente · obiettivo 2 ore")}${opt("mode","gua","Guasto","Il cliente non naviga: trova la causa · obiettivo 1 ora e mezza")}</div>
+  <div class="task"><span>Livello</span></div>
+  <div class="cards">${opt("diff","app","Apprendista","Colori a vista, aiuti, errori a metà prezzo")}${opt("diff","tec","Tecnico","Come sul campo, errori segnalati subito")}${opt("diff","esp","Esperto","Niente aiuti, più imprevisti, alcuni errori li scopri dopo")}</div>
+  <button class="btn" id="bGo" style="margin-top:16px">Inizia l'intervento</button>
+  <p class="hint">Ogni intervento è diverso: fibre mescolate, fibre rotte, giunzioni che vengono male, splitter senza etichette, permute di clienti cessati, fibre scambiate al giunto, connettori sporchi, PTE al buio, guasti da trovare con l'OTDR, modem diversi. Dati inventati.</p></div>`;
+  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{ SET[b.dataset.set]=b.dataset.v; try{localStorage.setItem("ft_sim_set",JSON.stringify(SET));}catch(e){} intro(); });
   $("#bGo").onclick=newGame;
 }
+try{ const s=JSON.parse(localStorage.getItem("ft_sim_set")||"null"); if(s&&DIFF[s.diff]&&/^(att|gua)$/.test(s.mode)) SET=s; }catch(e){}
 window.__ft = () => G;   // per le prove automatiche
+window.__ftSet = s => Object.assign(SET, s);
 intro();
 }
 

@@ -20,12 +20,16 @@ with sync_playwright() as p:
     check('simulatore aperto nell’app', fr.locator('#bGo').count()==1)
     fr.locator('#bGo').click(); pg.wait_for_timeout(300)
     frame=[f for f in pg.frames if f.url.endswith('sim.html')][0]
-    G=frame.evaluate("(()=>{const g=__ft();return {target:g.target,spl:g.spl,realOut:g.realOut,perm:g.perm,unl:g.unlabeled,modem:g.modem.ok}})()")
+    G=frame.evaluate("(()=>{const g=__ft();return {target:g.target,spl:g.spl,realOut:g.realOut,perm:g.permOf(g.target),unl:g.unlabeled,modem:g.modem.ok}})()")
     frame.click(f'g.hit[data-f="{G["target"]}"]', force=True); frame.click('#bSplice'); frame.wait_for_selector('#bKeep')
     while frame.evaluate("__ft().lastSplice.kind")!='ok': frame.click('#bRedo'); frame.wait_for_selector('#bKeep'); pg.wait_for_timeout(1600)
     frame.click('#bKeep'); frame.click('#bPteLaser'); frame.click('#bGoPfs'); pg.wait_for_timeout(150)
     if G['unl']: frame.click('#bLaser'); frame.click(f'g.hit[data-id="{G["spl"]}"]', position={'x':60,'y':12}); frame.click('#bLaser')
-    frame.click(f'g.hit[data-sp="{G["spl"]}"][data-o="{G["realOut"]}"]'); frame.click(f'g.hit[data-p="{G["perm"]}"]'); frame.click('#bLaser'); frame.click('#bNext')
+    frame.click(f'g.hit[data-sp="{G["spl"]}"][data-o="{G["realOut"]}"]'); frame.click(f'g.hit[data-p="{G["perm"]}"]')
+    if frame.locator('#cY').count(): frame.click('#cY')
+    frame.click('#bLaser')
+    if frame.locator('#bClean').count(): frame.click('#bClean')
+    frame.click('#bNext')
     frame.click('[data-c="apc"]'); frame.click('g.hit[data-k="wall"]'); frame.click('g.hit[data-k="ont-pon"]')
     for _ in range(4):
         st=frame.evaluate("(()=>{const g=__ft();return {step:g.step,dirty:g.dirty&&!g.cleaned}})()")

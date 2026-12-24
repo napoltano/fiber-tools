@@ -25,6 +25,8 @@ with sync_playwright() as p:
     # natale
     pg=page('2026-12-24T20:00:00')
     check('24: Buona Vigilia, cappello, luci, neve', 'Buona Vigilia' in pg.inner_text('.hero') and pg.locator('.fest-hat').count()==1 and pg.locator('.fest-luci i').count()==12 and pg.evaluate("FX.layers.length")==2)
+    an=lambda pg,ps: pg.evaluate("ps=>getComputedStyle(document.querySelector('#heroColors span'),ps).animationName",ps)
+    check('puntini accesi come lucine, colori veri', an(pg,'::before')=='festGlow' and pg.evaluate("getComputedStyle(document.querySelector('#heroColors span')).backgroundColor")!='rgba(0, 0, 0, 0)')
     check('donazione natalizia', 'albero' in pg.inner_text('#donateCard') and pg.get_attribute('#donateBtn','href').startswith('https://www.paypal.com/'))
     check('i tocchi passano attraverso la neve', pg.evaluate("getComputedStyle(document.querySelector('.fest-full')).pointerEvents")=='none')
     pg.screenshot(path='/tmp/f_natale.png'); pg.wait_for_timeout(8500); check('la nevicata a tutto schermo finisce', pg.locator('.fest-full').count()==0)
@@ -35,10 +37,10 @@ with sync_playwright() as p:
     pg=page('2026-12-26T23:59:57'); pg.wait_for_timeout(2500); check('dal 26 al 27: passa a fine anno', fest(pg)=='fineanno' and pg.locator('.fest-hat').count()==0)
     # conto alla rovescia e mezzanotte
     pg=page('2026-12-29T21:58:55'); t=pg.evaluate("[...document.querySelectorAll('#festCd b')].map(x=>x.textContent)")
-    check('conto alla rovescia giusto', t[:3]==['2','02','01'] or t[:3]==['2','02','00'], t); check('verso il 2027', pg.inner_text('#festYear')=='2027'); pg.screenshot(path='/tmp/f_conto.png')
+    check('conto alla rovescia giusto', t[:3]==['2','02','01'] or t[:3]==['2','02','00'], t); check('puntini che scoppiettano', an(pg,'::after')=='festBoom'); check('verso il 2027', pg.inner_text('#festYear')=='2027'); pg.screenshot(path='/tmp/f_conto.png')
     pg=page('2026-12-31T23:59:54'); pg.wait_for_timeout(1000); check('ultimi secondi evidenziati', pg.locator('.fest-cd.last').count()==1); pg.wait_for_timeout(5200)
     check('scocca la mezzanotte: Buon anno 2027 e fuochi', fest(pg)=='capodanno' and 'Buon anno 2027' in pg.inner_text('.hero') and pg.locator('.fest-full').count()==1, pg.inner_text('.hero')); pg.screenshot(path='/tmp/f_anno.png')
-    pg=page('2027-01-01T23:59:57'); pg.wait_for_timeout(2500); check('2 gennaio: tutto come prima', fest(pg)=='' and pg.locator('.fest-el').count()==0 and pg.inner_text('#donateCard')==norm and not pg.evaluate("document.documentElement.style.cssText"))
+    pg=page('2027-01-01T23:59:57'); pg.wait_for_timeout(2500); check('2 gennaio: puntini normali', an(pg,'::before')=='none' and an(pg,'::after')=='none'); check('2 gennaio: tutto come prima', fest(pg)=='' and pg.locator('.fest-el').count()==0 and pg.inner_text('#donateCard')==norm and not pg.evaluate("document.documentElement.style.cssText"))
     # interruttore, anteprima, lingue, movimento ridotto
     pg=page('2026-12-25T10:00:00','light',acc=True); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/f_chiaro.png'); pg.evaluate("void openSettings()"); pg.wait_for_timeout(400)
     check('impostazioni: anche lì la frase a tema', 'albero' in pg.inner_text('#modalBody')); pg.uncheck('#setFest'); check('si può spegnere', fest(pg)==''); pg.check('#setFest'); check('e riaccendere', fest(pg)=='natale')

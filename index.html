@@ -1261,6 +1261,9 @@
     .hs-ver { display: inline-block; width: 12px; height: 12px; color: #16a34a; margin-left: 4px; vertical-align: -1px; }
     .hs-go { width: 14px; height: 14px; color: var(--muted); }
     .hs-empty { padding: 14px; color: var(--muted); font-size: .85rem; }
+    .ris-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; background: color-mix(in srgb, #b45309 15%, transparent); color: #92400e; vertical-align: middle; }
+    [data-theme="dark"] .ris-tag { color: #fcd34d; }
+    .ris-tag svg { width: 10px; height: 10px; }
     .pos-kind-tag.pfsk { background: color-mix(in srgb, #2563eb 14%, transparent); color: #1d4ed8; }
     .pos-kind-tag.rib { background: color-mix(in srgb, #ea580c 14%, transparent); color: #c2410c; }
     [data-theme="dark"] .pos-kind-tag.pfsk { color: #93c5fd; } [data-theme="dark"] .pos-kind-tag.rib { color: #fdba74; }
@@ -3106,7 +3109,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v98';
+    const APP_BUILD = 'fiber-tools-v99';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -5350,6 +5353,7 @@
           else if (gotPos) mergeRemotePos(json.positions);
           saveSyncRevs(json, gotRib, gotPos);
           if (isAdminRole()) fetchActivity();
+          syncRis();
           deepSynced = true; runDeepLink();
           if (!silent) toast('Archivio aggiornato da Google Sheets.');
         } else if (!silent) {
@@ -5671,7 +5675,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     const isPop = it => posKindOf(it) === 'pop';
     const isPd = it => posKindOf(it) === 'pd';
     const isSpecial = it => posKindOf(it) !== 'pfs';
-    const posLabel = it => isSpecial(it) ? String(it.pfs).replace(/^(POP|PD|PFP|CEN)\s+/, '') : it.pfs;
+    const posLabel = it => it.ris ? it.nome : isSpecial(it) ? String(it.pfs).replace(/^(POP|PD|PFP|CEN)\s+/, '') : it.pfs;
     const posFullName = it => isCen(it) ? 'Centrale ' + posLabel(it) : isPop(it) ? 'POP ' + posLabel(it) : isPfp(it) ? 'PFP ' + posLabel(it) : isPd(it) ? posLabel(it) : it.pfs;
     const KIND_TAG = { pop: 'POP', pd: 'PD', pfp: 'PFP', cen: 'FIBERCOP' };
     const pdParent = it => posLabel(it).split(' ')[0];
@@ -5711,6 +5715,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     let posSubCounts = { all: 0, pfs: 0, cno: 0 };
     function kindPositions() {
       const k = posKind, arr = Object.values(getPositions()).filter(it => posKindOf(it) === k);
+      if (k === 'pop') return arr.concat(risList());
       if (k !== 'pfs') return arr;
       let cno = 0; arr.forEach(it => { if (isCnoCode(it.pfs)) cno++; });
       posSubCounts = { all: arr.length, pfs: arr.length - cno, cno };
@@ -5812,6 +5817,61 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       }
     }
     function getPositions() { if (!posCache) { try { posCache = normalizePositions(JSON.parse(lsGet(POS_KEY, '{}'))); } catch (e) { posCache = {}; } } return posCache; }
+    /* ---------- POP riservati: archivio a parte, mai mescolato alle posizioni comuni (così non finiscono in invii, backup o esportazioni).
+       Chi li può vedere lo decide lo script Google; il telefono li tiene solo finché l'account è di un amministratore. */
+    let risPos = {}, risVer = '', risBusy = false;
+    const risAllowed = () => isAdminRole();
+    const risList = () => risAllowed() ? Object.values(risPos) : [];
+    const posGet = k => getPositions()[k] || (risAllowed() ? risPos[k] : undefined);
+    function decodeRis(d) {
+      const out = {}, S = i => d.s[i] || '';
+      (d.r || []).forEach(x => {
+        const prov = S(x[3]), lat = Number(x[1]), lng = Number(x[2]);
+        if (!x[0] || !isFinite(lat) || !isFinite(lng)) return;
+        const pfs = 'RIS:' + x[0], own = S(x[10]);
+        const note = [x[4] ? x[4] + (prov ? ` (${prov})` : '') : '', x[5], S(x[6]), S(x[7]), S(x[8]), own ? 'Proprietario: ' + own : ''].filter(Boolean).join(' · ');
+        out[pfs] = { ris: true, pfs, nome: x[0], anello: POP_ANELLO, lat, lng, prov, note, synced: true,
+          det: [['Località', x[4]], ['Provincia', PROV_NAMES[prov] || ''], ['Nome esterno', x[5]], ['Tipo', S(x[6])], ['Struttura', S(x[7])], ['Stato', S(x[8])], ['Classe', S(x[9])], ['Proprietario', own], ['Ex codice', x[11]]] };
+      });
+      return out;
+    }
+    function clearRis() { risPos = {}; risVer = ''; hsIndex = null; idbDel('popRis').catch(() => {}); }
+    async function loadRis() {
+      if (!risAllowed()) { clearRis(); return; }
+      try { const x = await idbGet('popRis'); if (x && x.pop && x.acc === account.email && risAllowed()) { risPos = decodeRis(x.pop); risVer = x.ver; hsIndex = null; } } catch (e) {}
+    }
+    async function syncRis() {
+      if (!risAllowed()) { clearRis(); return; }
+      if (risBusy || scriptVersion < 36) return;
+      risBusy = true;
+      const email = account.email;
+      try {
+        const r = await accountCall({ action: 'popRis', token: account.token, ver: risVer });
+        if (!risAllowed() || account.email !== email) { clearRis(); return; }
+        if (r.status !== 'success' || r.unchanged) return;
+        if (!r.pop) { clearRis(); return; }
+        risPos = decodeRis(r.pop); risVer = r.ver; hsIndex = null;
+        await idbSet('popRis', { acc: email, ver: r.ver, pop: r.pop }).catch(() => {});
+        if (!risAllowed()) clearRis();
+      } catch (e) { if (e && e.code === 'forbidden') clearRis(); }
+      finally { risBusy = false; if ($('pfsPosScreen').classList.contains('active') && posKind === 'pop') renderPositions(); }
+    }
+    async function openRisSheet(it) {
+      await openModal({
+        title: 'POP ' + it.nome,
+        bodyHtml: `<div class="ps-tags"><span class="pos-kind-tag pop">POP</span><span class="ris-tag"><svg><use href="#i-lock"/></svg>solo admin</span></div>
+          <div class="ps-actions"><button type="button" class="btn-nav" data-ris="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
+            <button type="button" class="btn-xs" data-ris="map"><svg><use href="#i-map"/></svg> Mappa</button>
+            <button type="button" class="btn-xs" data-ris="copy" title="Copia coordinate"><svg><use href="#i-copy"/></svg></button></div>
+          <div class="ps-rows">${[['Coordinate', fmtCoord(it.lat, it.lng)], ...it.det].filter(x => x[1]).map(([k, v]) => `<div class="ps-row"><span>${k}</span><b>${escapeHtml(v)}</b></div>`).join('')}</div>`,
+        okText: 'Chiudi', cancelText: 'Chiudi',
+        onOpen: () => $('modalBody').querySelectorAll('[data-ris]').forEach(b => b.addEventListener('click', () => {
+          if (b.dataset.ris === 'nav') navigateTo(it);
+          else if (b.dataset.ris === 'copy') copyText(fmtCoord(it.lat, it.lng)).then(ok => toast(ok ? 'Coordinate copiate.' : 'Copia non riuscita.', ok ? 'success' : 'error'));
+          else { closeModal(true); if (!$('pfsPosScreen').classList.contains('active') || posKind !== 'pop') openPosKind('pop'); pendingFocus = it.pfs; setPosZoneSel(''); $('posSearch').value = ''; setPosView('map'); }
+        }))
+      });
+    }
     function flushPositions() {
       clearTimeout(posSaveTimer); posSaveTimer = null;
       const data = posCache || {};
@@ -5891,6 +5951,18 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       const dist = myPos ? `<span>📍 ${fmtDist(distanceM(myPos, it))}</span>` : '';
       const pend = (it.synced !== true && scriptVersion >= 3) || hasPending('pos', it.pfs) ? '<span class="pend">⏳ da inviare</span>' : '';
       const ph = photoSrc(it);
+      if (it.ris) return `
+        <div class="pos-item" data-pos="${escapeHtml(it.pfs)}" style="--i:${Math.min(i, 12)};--anello:${anelloColor(it.anello)}">
+          <div class="pos-main"><div class="pos-body">
+            <div class="pos-name"><span class="pos-kind-tag pop">POP</span>${escapeHtml(it.nome)}<span class="ris-tag" title="Visibile solo agli amministratori"><svg><use href="#i-lock"/></svg>solo admin</span></div>
+            <div class="pos-note">${escapeHtml(it.note)}</div>${dist ? `<div class="pos-meta">${dist}</div>` : ''}
+          </div></div>
+          <div class="pos-actions">
+            <button type="button" class="btn-nav" data-pact="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
+            <button type="button" class="btn-xs" data-pact="map" aria-label="Mostra sulla mappa"><svg><use href="#i-map"/></svg></button>
+            <button type="button" class="btn-xs" data-pact="copy" aria-label="Copia coordinate"><svg><use href="#i-copy"/></svg></button>
+          </div>
+        </div>`;
       return `
         <div class="pos-item" data-pos="${escapeHtml(it.pfs)}" style="--i:${Math.min(i, 12)};--anello:${anelloColor(it.anello)}">
           <div class="pos-main">
@@ -5932,6 +6004,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     }
     /** Provincia di una posizione: dalla nota "Comune: X (BG)", dal gruppo "PIANICO (BG)" o dal codice (NA_05, BG_02, MIH_5 → MI). */
     function posZone(it, groupKey) {
+      if (it.ris) return PROV_NAMES[it.prov] ? it.prov : OTHER_ZONE;
       const m1 = /Comune:[^·\n]*\(([A-Za-z]{2})\)/.exec(String(it.note || ''));
       if (m1 && PROV_NAMES[m1[1].toUpperCase()]) return m1[1].toUpperCase();
       const g = String(groupKey == null ? posGroupKey(it) : groupKey).toUpperCase();
@@ -5996,7 +6069,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       for (const r of getRecent()) {
         if (r.k !== posKind || out.length >= 8) continue;
         if (r.g && posAllGroups[r.g]) out.push(`<button type="button" class="chip" data-recent-g="${escapeHtml(r.g)}"><span class="anello-dot" style="background:${anelloColor(posKind === 'pd' ? anelloFrom(r.g) : r.g)}"></span>${escapeHtml(r.g)}</button>`);
-        else if (r.p && all[r.p]) out.push(`<button type="button" class="chip" data-recent-p="${escapeHtml(r.p)}"><svg><use href="#i-pin"/></svg>${escapeHtml(posLabel(all[r.p]))}</button>`);
+        else if (r.p && posGet(r.p)) out.push(`<button type="button" class="chip" data-recent-p="${escapeHtml(r.p)}"><svg><use href="#i-pin"/></svg>${escapeHtml(posLabel(posGet(r.p)))}</button>`);
       }
       return out.length ? `<div class="recent-box"><div class="hits-title">Recenti</div><div class="chip-row">${out.join('')}</div></div>` : '';
     }
@@ -6422,7 +6495,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       shown.forEach(it => {
         const m = L.circleMarker([it.lat, it.lng], { radius: many ? 5 : 9, weight: many ? 1.5 : 3, color: '#fff', fillColor: anelloColor(it.anello), fillOpacity: 0.95 });
         m.bindTooltip(posFullName(it), { direction: 'top', offset: [0, -8] });
-        m.bindPopup(() => `<div class="map-pop"><b>${escapeHtml(posFullName(it))}</b><br><small>${isCen(it) ? 'Centrale FiberCop' : isPop(it) ? 'POP Open Fiber' : isPd(it) ? 'PD del PFS ' + escapeHtml(pdParent(it)) : isPfp(it) ? 'PFP • anello ' + escapeHtml(anelloFrom(posLabel(it))) : 'Anello ' + escapeHtml(it.anello)}${it.note ? ' • ' + escapeHtml(it.note) : ''}</small>${it.verificata ? `<br><span class="ver-badge"><svg><use href="#i-check"/></svg>verificata ${escapeHtml(it.verificata.split(' · ')[0])}</span>` : ''}<br><button type="button" class="btn-nav" data-nav="${escapeHtml(it.pfs)}"><svg><use href="#i-nav"/></svg> Naviga</button> <button type="button" class="btn-xs" data-fixpos="${escapeHtml(it.pfs)}" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg></button></div>`);
+        m.bindPopup(() => `<div class="map-pop"><b>${escapeHtml(posFullName(it))}</b><br><small>${isCen(it) ? 'Centrale FiberCop' : isPop(it) ? 'POP Open Fiber' : isPd(it) ? 'PD del PFS ' + escapeHtml(pdParent(it)) : isPfp(it) ? 'PFP • anello ' + escapeHtml(anelloFrom(posLabel(it))) : 'Anello ' + escapeHtml(it.anello)}${it.note ? ' • ' + escapeHtml(it.note) : ''}</small>${it.verificata ? `<br><span class="ver-badge"><svg><use href="#i-check"/></svg>verificata ${escapeHtml(it.verificata.split(' · ')[0])}</span>` : ''}<br><button type="button" class="btn-nav" data-nav="${escapeHtml(it.pfs)}"><svg><use href="#i-nav"/></svg> Naviga</button> ${it.ris ? '' : `<button type="button" class="btn-xs" data-fixpos="${escapeHtml(it.pfs)}" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg></button>`}</div>`);
         m._pfs = it.pfs;
         m.addTo(mapLayer);
       });
@@ -6585,7 +6658,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
         const rg = e.target.closest('[data-recent-g]');
         if (rg) { jumpToGroup(rg.dataset.recentG); return; }
         const rp = e.target.closest('[data-recent-p]');
-        if (rp) { $('posSearch').value = rp.dataset.recentP; renderPositions(); return; }
+        if (rp) { { const x = posGet(rp.dataset.recentP); $('posSearch').value = x && x.ris ? x.nome : rp.dataset.recentP; } renderPositions(); return; }
         const header = e.target.closest('.pfs-folder-header');
         if (header) {
           const f = header.parentElement; f.classList.toggle('open');
@@ -6601,7 +6674,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
         const b = e.target.closest('[data-pact]');
         if (!b) { const body = e.target.closest('.pos-body'); if (body) openPosSheet(body.closest('[data-pos]').dataset.pos); return; }
         const pfs = b.closest('[data-pos]').dataset.pos;
-        const it = getPositions()[pfs]; if (!it) return;
+        const it = posGet(pfs); if (!it) return;
         if (b.dataset.pact !== 'delete') pushRecent({ k: posKind, p: pfs });
         switch (b.dataset.pact) {
           case 'nav': navigateTo(it); break;
@@ -6620,7 +6693,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
         const f = e.target.closest('[data-fixpos]');
         if (f) { const it = getPositions()[f.dataset.fixpos]; if (it) correctPosition(it); return; }
         const b = e.target.closest('[data-nav]'); if (!b) return;
-        const it = getPositions()[b.dataset.nav]; if (it) navigateTo(it);
+        const it = posGet(b.dataset.nav); if (it) navigateTo(it);
       });
       $('posLocateMap').addEventListener('click', async () => {
         try { await locateMe(true); renderPositions(); if (map) map.setView([myPos.lat, myPos.lng], 16); }
@@ -7147,7 +7220,9 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (hsIndex && hsIndexRef === all && hsIndex.n === Object.keys(all).length) return hsIndex;
       const rows = [];
       for (const k in all) { const it = all[k]; rows.push([k, looseKey(posLabel(it)), String(it.note || '').toUpperCase(), String(posGroupKey(it) || '').toUpperCase()]); }
-      hsIndex = { rows, n: rows.length }; hsIndexRef = all;
+      const n = rows.length;
+      risList().forEach(it => rows.push([it.pfs, looseKey(it.nome), it.note.toUpperCase(), '']));
+      hsIndex = { rows, n }; hsIndexRef = all;
       return hsIndex;
     }
     function homeSearch() {
@@ -7164,7 +7239,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       const db = getRibattitureData();
       const ribs = Object.keys(db).filter(p => lq && looseKey(p).includes(lq)).slice(0, 5);
       const posHtml = hits.slice(0, 12).map(([, k]) => {
-        const it = all[k], kind = posKindOf(it), grp = posGroupKey(it);
+        const it = posGet(k), kind = posKindOf(it), grp = it.ris ? it.note : posGroupKey(it);
         return `<button type="button" class="hs-item" data-hs-pos="${escapeHtml(k)}">
           <span class="pos-kind-tag ${kind === 'pfs' ? 'pfsk' : kind}">${kind === 'pfs' ? (/^[A-Z]\d{3}_/.test(k) ? 'CNO' : 'PFS') : KIND_TAG[kind]}</span>
           <span class="hs-txt"><b>${escapeHtml(posLabel(it))}</b>${it.verificata ? '<svg class="hs-ver"><use href="#i-check"/></svg>' : ''}<small>${escapeHtml(grp && grp !== posLabel(it) ? grp : '')}${myPos ? ' · ' + fmtDist(distanceM(myPos, it)) : ''}</small></span>
@@ -7194,6 +7269,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     /** Scheda completa di una posizione: mappa, dati, foto, ribattiture, PD collegati e azioni. */
     let gcSheetUrls = [];
     async function openPosSheet(pfs) {
+      if (String(pfs).startsWith('RIS:')) { const x = posGet(pfs); if (x) { pushRecent({ k: 'pop', p: pfs }); openRisSheet(x); } return; }
       const it = getPositions()[pfs]; if (!it) return;
       pushRecent({ k: posKindOf(it), p: pfs });
       const kind = posKindOf(it), np = splitPosNote(it.note), db = getRibattitureData();
@@ -8347,7 +8423,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (!all.length) { toast('Non ci sono ancora PFS da condividere.', 'info'); return; }
       const anelli = [...new Set(all.map(i => i.anello))].sort((a, b) => IT_NUM.compare(a, b));
       const q = ($('posSearch').value || '').trim();
-      const qItems = q ? filteredPositions() : [];
+      const qItems = q ? filteredPositions().filter(it => !it.ris) : [];   // i POP riservati non si esportano
       const isManual = it => !(it.source === 'mymaps' || it.tecnico === MAP_SOURCE);
       const pick = () => {
         const scope = document.querySelector('input[name="expScope"]:checked')?.value || 'all';
@@ -8435,7 +8511,8 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     /** Toglie dal telefono i dati riservati (chi non ha un account attivo non deve vederli). La coda di invio resta. */
     function purgeData() {
-      let had = false;
+      let had = Object.keys(risPos).length > 0;
+      clearRis();
       try { localStorage.removeItem('fiber_tools_guide_sec'); localStorage.removeItem('fiber_tools_guides'); localStorage.removeItem('fiber_tools_geo'); guideSec = null; guidesCustom = null; } catch (e) {}   // guide e credenziali riservate
       [STORAGE_KEY, POS_KEY].forEach(k => { try { if (localStorage.getItem(k)) had = true; localStorage.removeItem(k); } catch (e) {} });
       if (posCache && Object.keys(posCache).length) had = true;
@@ -8575,6 +8652,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (account) lsSet(ACCOUNT_KEY, JSON.stringify(account)); else { try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {} accountPending = 0; idbDel('pushCfg').catch(() => {}); pushSub().then(x => x && x.unsubscribe()).catch(() => {}); }
       isAdminLoggedIn = isAdminRole();
       if (!canRead()) purgeData();
+      if (!isAdminRole()) clearRis();
       updateAccountUI();
     }
 
@@ -12868,6 +12946,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initPwa();
       loadScriptVersion();
       initV3();
+      loadRis().then(syncRis);
       initGeoCam();
       initMetro();
       initSjVoice();

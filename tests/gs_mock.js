@@ -21,8 +21,9 @@ function mkFile(name,buf){const id='F'+(++dId);const f={id,name,buf,trashed:fals
   getBlob:()=>({getBytes:()=>[...f.buf].map(x=>x>127?x-256:x),getDataAsString:()=>f.buf.toString('utf8')}),setContent:c=>{f.buf=Buffer.from(String(c))}})}
 function fileRef(id){const f=drive[id];return chain({getId:()=>id,isTrashed:()=>f.trashed,setTrashed:t=>{f.trashed=t},setSharing:()=>{},
   getBlob:()=>({getBytes:()=>[...f.buf].map(x=>x>127?x-256:x),getDataAsString:()=>f.buf.toString('utf8')}),setContent:c=>{f.buf=Buffer.from(String(c))}})}
-function mkFolderRef(id){return chain({getId:()=>id,isTrashed:()=>false,createFile:(b,c,m)=>typeof b==='string'?mkFile(b,Buffer.from(String(c||''))):mkFile('blob',Buffer.from(Uint8Array.from(b.getBytes().map(x=>x&255))))})}
-function mkFolder(name){const id='D'+(++dId);drive[id]={id,name,folder:true};return chain({getId:()=>id,isTrashed:()=>false,
+const byName=n=>{const l=Object.values(drive).filter(f=>f.name===n&&!f.folder);let i=0;return {hasNext:()=>i<l.length,next:()=>{const f=l[i++];return Object.assign(fileRef(f.id),{getLastUpdated:()=>new Date(f.upd||1000)})}}};
+function mkFolderRef(id){return chain({getFilesByName:byName,getId:()=>id,isTrashed:()=>false,createFile:(b,c,m)=>typeof b==='string'?mkFile(b,Buffer.from(String(c||''))):mkFile('blob',Buffer.from(Uint8Array.from(b.getBytes().map(x=>x&255))))})}
+function mkFolder(name){const id='D'+(++dId);drive[id]={id,name,folder:true};return chain({getFilesByName:byName,getId:()=>id,isTrashed:()=>false,
   createFile:(b,c,m)=>typeof b==='string'?mkFile(b,Buffer.from(String(c||''))):mkFile('blob',Buffer.from(Uint8Array.from(b.getBytes().map(x=>x&255))))})}
 const ctx={
   SpreadsheetApp:chain({getActiveSpreadsheet:()=>ss,openById:()=>ss}),

@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 35;
+const SCRIPT_VERSION = 36;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -2093,6 +2093,22 @@ function backupInfo_() {
   return { status: 'success', weekly: props_().getProperty('BACKUP_WEEKLY') || '', last: last, error: props_().getProperty('LAST_BACKUP_ERROR') || '' };
 }
 
+/* ------------------------------------------------------------------ POP riservati
+   L'elenco sta in un file privato di Drive (cartella «Fiber Tools Documenti»), non nel foglio né nel codice dell'app. */
+const POP_RIS_FILE = 'pop-riservati.json';
+/** UNICO punto che decide chi vede i POP riservati: oggi solo amministratori e proprietario. */
+const popRisOk_ = row => stato_(row) === 'attivo' && ROLE_LEVEL[ruolo_(row)] >= 2;
+function popRisRead_(a, b) {
+  if (!popRisOk_(a.user.row)) return err_('forbidden', 'Elenco riservato agli amministratori');
+  const it = docFolder_().getFilesByName(POP_RIS_FILE);
+  let f = null;
+  while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && (!f || x.getLastUpdated() > f.getLastUpdated())) f = x; }   // il più recente, mai quelli nel cestino
+  if (!f) return { status: 'success', ver: '', pop: null };
+  const ver = f.getId() + '.' + f.getLastUpdated().getTime();
+  if (b.ver && String(b.ver) === ver) return { status: 'success', ver: ver, unchanged: true };
+  return { status: 'success', ver: ver, pop: JSON.parse(f.getBlob().getDataAsString('UTF-8')) };
+}
+
 /** Letture: servono un account approvato (qualsiasi ruolo). Non bloccano gli altri utenti. */
 function readAction_(b) {
   if (b.action === 'companies') return companies_();
@@ -2110,6 +2126,7 @@ function readAction_(b) {
   const a = authUser_(b.token, 1);
   if (a.error) return a.error;
   if (b.action === 'data') { touch_(a, b.device, b.did, b.dsig); quizSeen_(normEmail_(a.user.row[U.EMAIL]), b.did, b.dsig, b.device); }
+  if (b.action === 'popRis') return popRisRead_(a, b);
   if (b.action === 'comments') return listComments_(a, b.pfs);
   if (b.action === 'pushInbox') return pushInbox_(a);
   if (b.action === 'history') return { status: 'success', version: SCRIPT_VERSION, history: history_(norm_(b.pfs), norm_(b.splitter), viewerOf_(a)) };
@@ -2207,7 +2224,7 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return json_({ status: 'error', message: 'Richiesta non valida' }); }
   if (!teamOk_(b.key)) return json_({ status: 'error', code: 'auth', message: 'Codice squadra mancante o errato' });
-  if (['data', 'history', 'stats', 'backupInfo', 'backupNow', 'activity', 'companies', 'fixes', 'comments', 'pushInbox', 'pushKey'].includes(b.action)) {
+  if (['data', 'history', 'stats', 'backupInfo', 'backupNow', 'activity', 'companies', 'popRis', 'fixes', 'comments', 'pushInbox', 'pushKey'].includes(b.action)) {
     try { return json_(readAction_(b)); } catch (err) { return json_({ status: 'error', message: String(err) }); }
   }
   const lock = LockService.getScriptLock();

@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 36;
+const SCRIPT_VERSION = 37;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -292,7 +292,7 @@ const findUser_ = (users, email) => users.rows.find(u => normEmail_(u.row[U.EMAI
 const writeUser_ = (users, u) => writeRows_(users.sh, u.rowNum, [u.row.slice(0, USER_COLS)]);
 const stato_ = row => String(row[U.STATO] || '').trim().toLowerCase();
 const ruolo_ = row => { const r = String(row[U.RUOLO] || '').trim().toLowerCase(); return ROLE_LEVEL[r] ? r : 'tecnico'; };
-const publicUser_ = row => ({ email: normEmail_(row[U.EMAIL]), nome: String(row[U.NOME] || ''), societa: String(row[U.SOC] || ''), stato: stato_(row), ruolo: ruolo_(row) });
+const publicUser_ = (row, kv) => ({ email: normEmail_(row[U.EMAIL]), nome: String(row[U.NOME] || ''), societa: String(row[U.SOC] || ''), stato: stato_(row), ruolo: ruolo_(row), popRis: popRisOk_(row, kv) });
 
 function makeToken_(row) {
   const exp = Date.now() + TOKEN_DAYS * 86400000;
@@ -799,7 +799,7 @@ function listUsers_(b) {
   const a = authUser_(b.token, 2);
   if (a.error) return a.error;
   const allP = kvAll_();
-  return { status: 'success', users: a.users.rows.map(u => Object.assign(publicUser_(u.row), {
+  return { status: 'success', users: a.users.rows.map(u => Object.assign(publicUser_(u.row, allP), {
     bloccoAuto: stato_(u.row) === 'bloccato' ? String(allP['ab_why_' + normEmail_(u.row[U.EMAIL])] || '') : '',
     sblocco: stato_(u.row) === 'bloccato' ? (() => { try { const x = JSON.parse(allP['appeal_' + normEmail_(u.row[U.EMAIL])] || 'null'); return x ? { data: x.data, testo: x.testo } : null; } catch (e) { return null; } })() : null,
     registrato: String(u.row[U.REG] || ''), ultimoAccesso: String(u.row[U.LAST] || ''), ultimoAccessoMs: itMs_(u.row[U.LAST]),
@@ -853,6 +853,13 @@ function manageUser_(b) {
     else { kvDel_('ab_free_' + tEmail); detail = 'Dispositivi illimitati tolti'; }
     log_(detail, 'ACCOUNT', tEmail, who, '');
     return { status: 'success', user: publicUser_(target.row) };
+  } else if (op === 'popRisSi' || op === 'popRisNo') {
+    if (myRole !== 'proprietario') return err_('forbidden', 'Solo il proprietario può decidere chi vede i POP riservati');
+    if (op === 'popRisSi' && stato_(target.row) !== 'attivo') return err_('input', 'L’account non è attivo');
+    if (op === 'popRisSi') { kvSet_('popris_' + tEmail, who + ' · ' + nowIt_()); detail = 'POP riservati: accesso concesso'; }
+    else { kvDel_('popris_' + tEmail); detail = 'POP riservati: accesso tolto'; }
+    log_(detail, 'ACCOUNT', tEmail, who, '');
+    return { status: 'success', user: publicUser_(target.row) };
   } else if (op === 'ruolo') {
     const r = String(b.ruolo || '').toLowerCase();
     if (r !== 'tecnico' && r !== 'admin') return err_('input', 'Ruolo non valido');
@@ -875,6 +882,7 @@ function manageUser_(b) {
       return { status: 'success', deleted: true, purged: r, omonimo };
     } finally { lock.releaseLock(); }
   } else if (op === 'elimina') {
+    kvDel_('popris_' + tEmail);   // chi si iscrive di nuovo riparte senza permessi speciali
     a.users.sh.deleteRow(target.rowNum);
     log_('Account eliminato', 'ACCOUNT', tEmail, who, '');
     return { status: 'success', deleted: true };
@@ -937,7 +945,7 @@ function purgeUser_(email, nome) {
    Prima stavano nelle Proprietà dello script, che hanno un limite fisso di 500 KB in tutto: con centinaia di iscritti
    (risultati della Formazione, località, avvisi, ricorsi…) prima o poi si riempiono e il server smette di salvare.
    Ora stanno nel foglio DATI_UTENTI, senza quel limite. Ciò che resta nelle Proprietà viene spostato al primo uso. */
-const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_'];
+const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_'];
 const SH_KV = 'DATI_UTENTI', KV_HEADER = ['CHIAVE', 'VALORE', 'AGGIORNATO'];
 let KV_ROWS = null;   // chiave -> riga del foglio, letta una volta per richiesta
 function kvSheet_() { return sheet_(SH_KV, KV_HEADER); }
@@ -2096,10 +2104,10 @@ function backupInfo_() {
 /* ------------------------------------------------------------------ POP riservati
    L'elenco sta in un file privato di Drive (cartella «Fiber Tools Documenti»), non nel foglio né nel codice dell'app. */
 const POP_RIS_FILE = 'pop-riservati.json';
-/** UNICO punto che decide chi vede i POP riservati: oggi solo amministratori e proprietario. */
-const popRisOk_ = row => stato_(row) === 'attivo' && ROLE_LEVEL[ruolo_(row)] >= 2;
+/** UNICO punto che decide chi vede i POP riservati: amministratori, proprietario e i tecnici autorizzati uno per uno dal proprietario. */
+const popRisOk_ = (row, kv) => { const k = 'popris_' + normEmail_(row[U.EMAIL]); return stato_(row) === 'attivo' && (ROLE_LEVEL[ruolo_(row)] >= 2 || !!(kv ? kv[k] : kvGet_(k))); };
 function popRisRead_(a, b) {
-  if (!popRisOk_(a.user.row)) return err_('forbidden', 'Elenco riservato agli amministratori');
+  if (!popRisOk_(a.user.row)) return err_('forbidden', 'Elenco riservato agli utenti autorizzati');
   const it = docFolder_().getFilesByName(POP_RIS_FILE);
   let f = null;
   while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && (!f || x.getLastUpdated() > f.getLastUpdated())) f = x; }   // il più recente, mai quelli nel cestino

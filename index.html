@@ -1263,6 +1263,7 @@
     .hs-empty { padding: 14px; color: var(--muted); font-size: .85rem; }
     .ris-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; background: color-mix(in srgb, #b45309 15%, transparent); color: #92400e; vertical-align: middle; }
     [data-theme="dark"] .ris-tag { color: #fcd34d; }
+    .btn-xs.ris-sw.on { background: color-mix(in srgb, #b45309 16%, transparent); border-color: #b45309; }
     .ris-tag svg { width: 10px; height: 10px; }
     .pos-kind-tag.pfsk { background: color-mix(in srgb, #2563eb 14%, transparent); color: #1d4ed8; }
     .pos-kind-tag.rib { background: color-mix(in srgb, #ea580c 14%, transparent); color: #c2410c; }
@@ -3109,7 +3110,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v99';
+    const APP_BUILD = 'fiber-tools-v100';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -5818,9 +5819,9 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     }
     function getPositions() { if (!posCache) { try { posCache = normalizePositions(JSON.parse(lsGet(POS_KEY, '{}'))); } catch (e) { posCache = {}; } } return posCache; }
     /* ---------- POP riservati: archivio a parte, mai mescolato alle posizioni comuni (così non finiscono in invii, backup o esportazioni).
-       Chi li può vedere lo decide lo script Google; il telefono li tiene solo finché l'account è di un amministratore. */
+       Chi li può vedere lo decide lo script Google (amministratori e tecnici autorizzati dal proprietario); il telefono li tiene solo finché l'account è autorizzato. */
     let risPos = {}, risVer = '', risBusy = false;
-    const risAllowed = () => isAdminRole();
+    const risAllowed = () => isAdminRole() || (canWrite() && account.popRis === true);
     const risList = () => risAllowed() ? Object.values(risPos) : [];
     const posGet = k => getPositions()[k] || (risAllowed() ? risPos[k] : undefined);
     function decodeRis(d) {
@@ -5859,7 +5860,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
     async function openRisSheet(it) {
       await openModal({
         title: 'POP ' + it.nome,
-        bodyHtml: `<div class="ps-tags"><span class="pos-kind-tag pop">POP</span><span class="ris-tag"><svg><use href="#i-lock"/></svg>solo admin</span></div>
+        bodyHtml: `<div class="ps-tags"><span class="pos-kind-tag pop">POP</span><span class="ris-tag"><svg><use href="#i-lock"/></svg>riservato</span></div>
           <div class="ps-actions"><button type="button" class="btn-nav" data-ris="nav"><svg><use href="#i-nav"/></svg> Naviga</button>
             <button type="button" class="btn-xs" data-ris="map"><svg><use href="#i-map"/></svg> Mappa</button>
             <button type="button" class="btn-xs" data-ris="copy" title="Copia coordinate"><svg><use href="#i-copy"/></svg></button></div>
@@ -5954,7 +5955,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (it.ris) return `
         <div class="pos-item" data-pos="${escapeHtml(it.pfs)}" style="--i:${Math.min(i, 12)};--anello:${anelloColor(it.anello)}">
           <div class="pos-main"><div class="pos-body">
-            <div class="pos-name"><span class="pos-kind-tag pop">POP</span>${escapeHtml(it.nome)}<span class="ris-tag" title="Visibile solo agli amministratori"><svg><use href="#i-lock"/></svg>solo admin</span></div>
+            <div class="pos-name"><span class="pos-kind-tag pop">POP</span>${escapeHtml(it.nome)}<span class="ris-tag" title="Visibile solo agli utenti autorizzati"><svg><use href="#i-lock"/></svg>riservato</span></div>
             <div class="pos-note">${escapeHtml(it.note)}</div>${dist ? `<div class="pos-meta">${dist}</div>` : ''}
           </div></div>
           <div class="pos-actions">
@@ -8652,7 +8653,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       if (account) lsSet(ACCOUNT_KEY, JSON.stringify(account)); else { try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {} accountPending = 0; idbDel('pushCfg').catch(() => {}); pushSub().then(x => x && x.unsubscribe()).catch(() => {}); }
       isAdminLoggedIn = isAdminRole();
       if (!canRead()) purgeData();
-      if (!isAdminRole()) clearRis();
+      if (!risAllowed()) clearRis();
       updateAccountUI();
     }
 
@@ -8761,6 +8762,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           accountPending = Number(d.pendingCount || 0); fixesPending = Number(d.pendingFixes || 0);
           setAccount({ ...account, ...d.user, avviso: d.avviso || null });
           if (Number(d.version) > 0) setScriptVersion(Number(d.version));
+          syncRis();
           acFlushPending();
           if (canWrite() && !account.societa) askSocieta();
           if (d.avviso) showDevWarning(d.avviso);
@@ -9090,7 +9092,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('usersCount').textContent = `${usersCache.length} account${pending.length ? ` • ${pending.length} da approvare` : ''}`;
       const q = ($('usersSearch').value || '').trim().toLowerCase();
       const words = q.split(/\s+/).filter(Boolean);
-      const hay = u => [u.nome, u.email, u.societa, u.dispositivo, ROLE_LABEL[u.ruolo] || u.ruolo, u.stato].join(' ').toLowerCase();
+      const hay = u => [u.nome, u.email, u.societa, u.dispositivo, ROLE_LABEL[u.ruolo] || u.ruolo, u.stato, u.popRis && u.ruolo === 'tecnico' ? 'pop riservati' : ''].join(' ').toLowerCase();
       const match = u => words.every(w => hay(u).includes(w));
       const act = usersCache.filter(u => u.stato === 'attivo').map(u => seenInfo(u.ultimoAccesso));
       $('usersSum').innerHTML = `<span>🟢 Oggi ${act.filter(x => x.days === 0).length}</span><span>🗓️ Ultimi 7 giorni ${act.filter(x => x.days != null && x.days < 7).length}</span><span>💤 Da più di 7 giorni ${act.filter(x => x.days != null && x.days >= 7).length}</span>${act.some(x => x.days == null) ? `<span>⚪ Mai entrati ${act.filter(x => x.days == null).length}</span>` : ''}${(() => { const many = usersCache.filter(u => u.stato === 'attivo' && Number(u.disp30 || 0) >= 3).length; return `<span>📱 Dispositivi in 30 giorni: ${usersCache.reduce((t, u) => t + Number(u.disp30 || 0), 0)}</span>${many ? `<span>⚠️ Account con 3 o più dispositivi: ${many}</span>` : ''}`; })()}`;
@@ -9108,7 +9110,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
         let actions = '';
         if (canManage(u)) {
           if (u.stato === 'in attesa' || u.stato === 'da verificare' || u.nuovaPassword) actions = `<button type="button" class="btn-xs ok" data-op="approva">Approva</button><button type="button" class="btn-xs danger" data-op="rifiuta" style="margin-left:0">Rifiuta</button>`;
-          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${Number(u.disp30 || 0) >= 2 ? `<button type="button" class="btn-xs" data-op="azzeraDisp">Azzera dispositivi</button>` : ''}${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
+          else if (u.stato === 'attivo') actions = `${owner ? `<select class="custom-select" data-op="ruolo" aria-label="Ruolo"><option value="tecnico"${u.ruolo === 'tecnico' ? ' selected' : ''}>Tecnico</option><option value="admin"${u.ruolo === 'admin' ? ' selected' : ''}>Amministratore</option></select>` : ''}<button type="button" class="btn-xs" data-op="societa">Società</button>${Number(u.disp30 || 0) >= 2 ? `<button type="button" class="btn-xs" data-op="azzeraDisp">Azzera dispositivi</button>` : ''}${u.ruolo === 'tecnico' ? `<button type="button" class="btn-xs" data-op="${u.esente ? 'togliEsenzione' : 'esenta'}">${u.esente ? 'Togli dispositivi illimitati' : 'Dispositivi illimitati'}</button>` : ''}${owner && u.ruolo === 'tecnico' && scriptVersion >= 37 ? `<button type="button" class="btn-xs ris-sw${u.popRis ? ' on' : ''}" role="switch" aria-checked="${!!u.popRis}" data-op="${u.popRis ? 'popRisNo' : 'popRisSi'}"><svg><use href="#i-lock"/></svg><span>POP riservati:</span> <b>${u.popRis ? 'Sì' : 'No'}</b></button>` : ''}<button type="button" class="btn-xs danger" data-op="blocca">Blocca</button>`;
           else actions = `<button type="button" class="btn-xs ok" data-op="riattiva">Riattiva</button><button type="button" class="btn-xs danger" data-op="elimina">Elimina</button>`;
           if (owner) actions += `<button type="button" class="btn-xs danger strong" data-op="eliminaTutto"><svg><use href="#i-trash"/></svg> Elimina completamente</button>`;
         }
@@ -9130,7 +9132,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
 
     async function manageUser(email, op, ruolo) {
       const u = usersCache.find(x => x.email === email); if (!u) return;
-      const confirmText = { azzeraDisp: `Azzerare i dispositivi di ${u.nome}? Il conteggio riparte da zero: utile se l’app li ha contati per errore (stesso telefono con browser diversi).`, esenta: `Dare dispositivi illimitati a ${u.nome}? Non verrà più bloccato automaticamente per i troppi dispositivi (gli altri controlli restano).`, togliEsenzione: `Togliere i dispositivi illimitati a ${u.nome}? Dal 4° dispositivo in 30 giorni verrà bloccato automaticamente.`, blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` }[op];
+      const confirmText = { azzeraDisp: `Azzerare i dispositivi di ${u.nome}? Il conteggio riparte da zero: utile se l’app li ha contati per errore (stesso telefono con browser diversi).`, esenta: `Dare dispositivi illimitati a ${u.nome}? Non verrà più bloccato automaticamente per i troppi dispositivi (gli altri controlli restano).`, togliEsenzione: `Togliere i dispositivi illimitati a ${u.nome}? Dal 4° dispositivo in 30 giorni verrà bloccato automaticamente.`, blocca: `Bloccare ${u.nome}? Non potrà più salvare finché non lo riattivi.`, elimina: `Eliminare l’account di ${u.nome}? Potrà registrarsi di nuovo.`, rifiuta: u.nuovaPassword ? `Rifiutare la nuova password di ${u.nome}? Resterà valida quella vecchia.` : `Rifiutare la richiesta di ${u.nome}?` , popRisSi: `Far vedere a ${u.nome} (${u.email}) tutti i POP riservati? Potrà cercarli, vederli in mappa e copiarne le coordinate.`, popRisNo: `Togliere a ${u.nome} i POP riservati? Spariranno dal suo telefono alla prossima connessione.` }[op];
       let societa;
       if (op === 'societa') {
         const ok = await openModal({ title: `Società di ${u.nome}`, bodyHtml: `<div class="field-group"><label class="field-label" for="socEdit">Società</label>${socInputHtml('socEdit', u.societa || '')}</div>`, okText: 'Salva', cancelText: 'Annulla', onOpen: () => bindSocSelect('socEdit') });
@@ -9144,7 +9146,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       } else if (op === 'eliminaTutto') {
         const ok = await confirmBox('Sei sicuro?', `Eliminare completamente ${u.nome} (${u.email})? Verrà tolto da account, registro attività, statistiche, formazione, località, notifiche e messaggi; nell’archivio di lavoro il suo nome diventerà «Utente eliminato». L’operazione non si può annullare.`, 'Sì, elimina tutto', true);
         if (!ok) return;
-      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta' && op !== 'azzeraDisp'))) return;
+      } else if (confirmText && !(await confirmBox('Conferma', confirmText, 'Conferma', op !== 'rifiuta' && op !== 'esenta' && op !== 'popRisSi' && op !== 'azzeraDisp'))) return;
       try {
         const d = await accountCall({ action: 'manageUser', token: account.token, email, op, ruolo, societa });
         if (d.status !== 'success') throw new Error(d.message);
@@ -9152,7 +9154,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
           toast(d.omonimo ? `${u.nome} eliminato. C’è un altro iscritto con lo stesso nome: dall’archivio ho tolto solo ciò che porta la sua email.` : `${u.nome} eliminato completamente da ogni registro.`, 'success', 5000);
           await loadUsers(); return;
         }
-        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, azzeraDisp: `Dispositivi di ${u.nome} azzerati.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.` }[op];
+        const msg = { approva: u.nuovaPassword ? `Nuova password di ${u.nome} attivata.` : `${u.nome} approvato: ora può vedere e salvare i dati.`, rifiuta: 'Richiesta rifiutata.', blocca: `${u.nome} bloccato.`, riattiva: `${u.nome} riattivato.`, elimina: 'Account eliminato.', ruolo: ruolo === 'admin' ? `${u.nome} ora è amministratore.` : `${u.nome} ora è tecnico.`, societa: `Società di ${u.nome} aggiornata.`, azzeraDisp: `Dispositivi di ${u.nome} azzerati.`, esenta: `${u.nome} può usare dispositivi illimitati: non verrà bloccato per i dispositivi.`, togliEsenzione: `${u.nome} torna al limite di 4 dispositivi.`, popRisSi: `${u.nome} ora vede i POP riservati.`, popRisNo: `${u.nome} non vede più i POP riservati.` }[op];
         toast(msg, 'success');
         await loadUsers();
       } catch (e) { toast(e instanceof AuthError ? e.message : accountError(e), 'error', 4500); renderUsers(); }
@@ -12946,7 +12948,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initPwa();
       loadScriptVersion();
       initV3();
-      loadRis().then(syncRis);
+      loadRis();
       initGeoCam();
       initMetro();
       initSjVoice();

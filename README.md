@@ -124,7 +124,7 @@ Quando modifichi i file, aumenta `VERSION` in `sw.js` così i telefoni scaricano
 ## Note sulla sicurezza
 - L'archivio (ribattiture, storico, posizioni PFS) è **leggibile solo con un account approvato**: lo script lo restituisce solo a chi invia un accesso valido e attivo. Scrivere richiede un account approvato, eliminare un amministratore.
 - Facoltativo: con la proprietà script `TEAM_KEY` anche la lettura richiede un codice squadra.
-- **POP riservati** (script v36): elenco visibile solo ad amministratori e proprietario. Sta nel file privato `pop-riservati.json` della cartella Drive «Fiber Tools Documenti», mai nel repository né nel foglio. Chi può vederlo si decide in un solo punto, `popRisOk_` in `Code.gs`; il telefono lo cancella se l'account non è più amministratore.
+- **POP riservati** (script v37): elenco visibile ad amministratori, proprietario e ai tecnici autorizzati uno per uno dal proprietario in Gestione utenti («POP riservati: Sì/No»). Sta nel file privato `pop-riservati.json` della cartella Drive «Fiber Tools Documenti», mai nel repository né nel foglio. Chi può vederlo si decide in un solo punto, `popRisOk_` in `Code.gs`; il telefono lo cancella se l'account non è più autorizzato.
 - Le foto su Drive sono visibili a chi ha il link della singola foto.
 
 ## Crediti

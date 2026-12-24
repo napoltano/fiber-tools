@@ -16,4 +16,17 @@ r=m.call({action:'data',token:tT,posFmt:2}); check('i dati comuni del tecnico no
 r=m.call({action:'docsList',token:tT}); check('non compaiono nei documenti', !JSON.stringify(r).includes('pop-riservati'), r);
 r=m.call({action:'docGet',token:tT,id:'POP'}); check('non scaricabili come documento', r.status==='error', r);
 sh.data.find(x=>x[0]==='adm@x.it')[3]='tecnico'; r=m.call({action:'popRis',token:tA}); check('admin declassato: negato subito', r.code==='forbidden', r);
+// permesso dato a un singolo tecnico
+const op=(t,o,e='tec@x.it')=>m.call({action:'manageUser',token:t,email:e,op:o});
+sh.data.find(x=>x[0]==='adm@x.it')[3]='admin';
+r=op(tA,'popRisSi'); check('un amministratore non può concederlo', r.code==='forbidden', r);
+r=op(tT,'popRisSi'); check('un tecnico non può concederselo', r.status==='error', r);
+r=m.call({action:'popRis',token:tT}); check('spento per tutti all’inizio', r.code==='forbidden', r);
+r=op(tO,'popRisSi'); check('il proprietario lo concede', r.status==='success'&&r.user.popRis===true, r);
+r=m.call({action:'popRis',token:tT}); check('il tecnico autorizzato li riceve', !!r.pop, r);
+r=m.call({action:'me',token:tT}); check('il telefono sa di essere autorizzato', r.user.popRis===true, r);
+r=m.call({action:'users',token:tO}); check('Gestione utenti mostra lo stato', r.users.find(u=>u.email==='tec@x.it').popRis===true, r);
+r=op(tO,'popRisNo'); r=m.call({action:'popRis',token:tT}); check('revoca immediata', r.code==='forbidden', r);
+op(tO,'popRisSi'); op(tO,'blocca'); r=m.call({action:'popRis',token:tT}); check('account bloccato: niente', !r.pop, r);
+op(tO,'elimina'); check('account eliminato: il permesso non resta', !T.kvGet_('popris_tec@x.it'));
 console.log('FALLITI:', fails||'nessuno');

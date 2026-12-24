@@ -1837,6 +1837,38 @@
     .modal .btn-action { margin-bottom: 0; flex: 1; width: auto; }
     .modal .btn-action.danger { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 8px 20px -8px rgba(239,68,68,0.6); color: #fff; }
 
+    /* ---------- TEMI DELLE FESTE (vedi FESTS nel codice) ---------- */
+    html[data-fest] .hero { background: linear-gradient(135deg, var(--f1) 0%, var(--f2) 100%); }
+    .fest-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .fest-full { position: fixed; inset: 0; width: 100vw; height: 100%; pointer-events: none; z-index: 19; }
+    .fest-luci { position: absolute; left: 0; right: 0; top: 0; height: 18px; pointer-events: none; }
+    .fest-luci svg { position: absolute; inset: 0; width: 100%; height: 18px; }
+    .fest-luci i { position: absolute; left: calc(4% + var(--i) * 8.3%); top: 7px; width: 7px; height: 9px; border-radius: 50% 50% 55% 55%; background: #fde047; box-shadow: 0 0 9px 2px #fde047aa; animation: festLuce 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.35s); }
+    .fest-luci i:nth-of-type(4n+1) { background: #f87171; box-shadow: 0 0 9px 2px #f87171aa; }
+    .fest-luci i:nth-of-type(4n+2) { background: #4ade80; box-shadow: 0 0 9px 2px #4ade80aa; }
+    .fest-luci i:nth-of-type(4n+3) { background: #60a5fa; box-shadow: 0 0 9px 2px #60a5faaa; }
+    @keyframes festLuce { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+    .fest-luci ~ .hero-content { padding-top: 10px; }
+    .fest-box { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 14px 8px 10px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.25); font-size: 1rem; animation: festIn .6s var(--spring) both; }
+    .fest-box.count { display: block; padding: 10px 12px; }
+    .fest-hi { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+    .fest-ico { font-size: 1.35rem; line-height: 1; display: inline-block; animation: festWig 2.6s ease-in-out infinite; }
+    @keyframes festIn { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+    @keyframes festWig { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-12deg); } 86% { transform: rotate(10deg); } 94% { transform: rotate(-5deg); } }
+    .fest-cd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+    .fest-cd div { text-align: center; padding: 7px 2px 6px; border-radius: 10px; background: rgba(0,0,0,.32); }
+    .fest-cd b { display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .fest-cd small { font-size: .68rem; font-weight: 700; opacity: .85; }
+    .fest-cd b.pop { animation: festPop .3s var(--ease); }
+    .fest-cd.last div:last-child { background: #be123c; }
+    .fest-cd.last div:last-child b { animation-duration: .6s; }
+    @keyframes festPop { from { transform: translateY(-5px); opacity: .35; } to { transform: none; opacity: 1; } }
+    html[data-fest] .brand-logo { position: relative; }
+    .brand-logo .fest-hat { position: absolute; width: 27px; height: 20px; top: -10px; right: -8px; transform: rotate(14deg); filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+    .fest-badge { position: absolute; right: -6px; bottom: -5px; font-size: .95rem; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+    html[data-fest] .donate-card { border-color: color-mix(in srgb, var(--fa) 55%, var(--border)); background: linear-gradient(120deg, color-mix(in srgb, var(--fa) 13%, var(--card)), var(--card) 75%); }
+    html[data-fest] .donate-ico { background: color-mix(in srgb, var(--fa) 20%, var(--card)); animation: festWig 3s ease-in-out infinite; }
+
     /* Accessibilità: niente animazioni se richiesto dal sistema */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -3110,7 +3142,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v100';
+    const APP_BUILD = 'fiber-tools-v101';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -4316,7 +4348,7 @@
        Si traduce tutto quello che compare sullo schermo: testi, pulsanti, avvisi.
        I dati (PFS, nomi, note) restano come sono.
        ===================================================================== */
-    const LANG_KEY = 'fiber_tools_lang', I18N_VER = '4dcfe5ca';
+    const LANG_KEY = 'fiber_tools_lang', I18N_VER = 'fest2612';
     const LANGS = {
       it: { n: 'Italiano', f: '🇮🇹', tts: 'it-IT', loc: 'it-IT' },
       en: { n: 'English', f: '🇬🇧', tts: 'en-GB', loc: 'en-GB' },
@@ -5590,6 +5622,9 @@
             <label class="check-row big"><input type="checkbox" id="setGlove" ${fieldModeOn() ? 'checked' : ''}> <span>Modalità guanti<small>Pulsanti e testi più grandi, contrasto più alto per leggere al sole</small></span></label>
             <label class="check-row big"><input type="checkbox" id="setWake" ${wakeWanted() ? 'checked' : ''}> <span>Schermo sempre acceso<small>Durante ribattitura e schema di giunzione il telefono non va in standby${'wakeLock' in navigator ? '' : ' (non supportato da questo browser)'}</small></span></label>
 ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkbox" id="setSun" ${sunOn() ? 'checked' : ''}> <span>Modalità pieno sole<small>Contrasto massimo, sfondo bianco e testi più grossi per leggere lo schermo sotto il sole</small></span></label>
+            <label class="check-row big"><input type="checkbox" id="setFest" ${lsGet(FEST_OFF_KEY, '') !== '1' ? 'checked' : ''}> <span>Temi delle feste<small>Natale, fine anno e altre feste: colori e piccole animazioni in home, poi torna tutto come prima</small></span></label>
+            ${isAdminRole() ? `<label class="field-label" for="setFestTry" style="margin-top:8px">Anteprima tema (solo admin, solo su questo telefono)</label>
+            <select id="setFestTry" class="custom-select"><option value="">Nessuna anteprima</option>${Object.entries(FEST_NAMES).map(([k, v]) => `<option value="${k}"${k === festPreview ? ' selected' : ''}>${v}</option>`).join('')}</select>` : ''}
           </div>
           <hr>
           <div class="field-group">
@@ -5605,6 +5640,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
           </div>` : ''}
           <hr>
           ${DONATE_URL ? `<div class="field-group"><span class="field-label">Sostieni Fiber Tools</span>
+            ${festNow ? `<p class="small" style="margin:0 0 8px">${FESTS[festNow].dIco} <b>${FESTS[festNow].dT}</b> <span>${FESTS[festNow].dS}</span></p>` : ''}
             <a class="donate-btn" href="${escapeHtml(DONATE_URL)}" target="_blank" rel="noopener" style="width:100%">☕ Offrimi un caffè con PayPal</a>
             <p class="small" style="color:var(--muted);margin:6px 0 0">Facoltativo: l’app resta gratuita e completa per tutti.</p></div><hr>` : ''}
           <div class="field-group">
@@ -5651,6 +5687,8 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
           $('setGuide').addEventListener('click', () => { closeModal(false); setTimeout(() => openOnboarding(true), 50); });
           renderPushSettings();
           $('setSun').addEventListener('change', e => { setSun(e.target.checked); toast(e.target.checked ? 'Modalità pieno sole attiva.' : 'Modalità pieno sole disattivata.', 'info', 2200); });
+          $('setFest').addEventListener('change', e => { lsSet(FEST_OFF_KEY, e.target.checked ? '' : '1'); festPreview = ''; festApply(); });
+          if ($('setFestTry')) $('setFestTry').addEventListener('change', e => { festPreview = e.target.value; closeModal(false); goHome(); setTimeout(() => { scrollTo(0, 0); festApply(); }, 350); });
           if (GEM_BETA) renderGemSettings();
           if (BETA) {
             $('setGlove').addEventListener('change', e => { lsSet(FIELD_KEY, e.target.checked ? '1' : '0'); applyFieldMode(); });
@@ -8215,6 +8253,198 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     }
 
 
+    /* =====================================================================
+       TEMI DELLE FESTE: si accendono e si spengono da soli in base alla data del telefono.
+       Toccano solo aspetto della home, logo e riquadro donazione: colori delle fibre, calcoli e dati non cambiano mai.
+       ===================================================================== */
+    const FEST_OFF_KEY = 'fiber_tools_fest_off';
+    const FESTS = {
+      natale: { ico: '🎄', c: ['#14532d', '#991b1b'], acc: '#dc2626', fx: 'snow', luci: true, dIco: '🎁', dT: 'Un pensiero sotto l’albero?', dS: 'Fiber Tools è gratis tutto l’anno. Se ti ha dato una mano, offrigli un caffè di Natale: è il regalo che lo fa crescere.' },
+      fineanno: { ico: '🥂', c: ['#1e1b4b', '#854d0e'], acc: '#ca8a04', fx: 'spark', dIco: '🥂', dT: 'Un brindisi insieme?', dS: 'Un anno di giunzioni, permute e chilometri. Se Fiber Tools ti ha fatto compagnia, brinda con un caffè.' },
+      capodanno: { ico: '🎆', c: ['#1e1b4b', '#9d174d'], acc: '#db2777', fx: 'fire', saluto: 'Buon anno', dIco: '🎆', dT: 'Il primo caffè dell’anno?', dS: 'Anno nuovo, funzioni nuove: con un caffè mi aiuti a prepararle.' },
+      epifania: { ico: '🧦', c: ['#4c1d95', '#1e3a8a'], acc: '#7c3aed', fx: 'emoji', em: ['⭐', '🍬', '🧹'], saluto: 'Buona Epifania', dIco: '🧦', dT: 'Un dolcetto nella calza?', dS: 'Quest’anno niente carbone: se Fiber Tools è stato bravo, metti un caffè nella sua calza.' },
+      valentino: { ico: '💘', c: ['#9f1239', '#6b21a8'], acc: '#e11d48', fx: 'emoji', su: true, em: ['❤️', '💕', '💙'], saluto: 'Buon San Valentino', dIco: '💘', dT: 'Colpo di fulmine per Fiber Tools?', dS: 'Un amore a bassa attenuazione: se è scattata la scintilla, dimostralo con un caffè.' },
+      carnevale: { ico: '🎭', c: ['#6d28d9', '#b45309'], acc: '#9333ea', fx: 'conf', col: ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#c084fc'], saluto: 'Buon Carnevale', dIco: '🎭', dT: 'Ogni caffè vale!', dS: 'Giù la maschera: se Fiber Tools ti è utile, offrigli un caffè insieme alle chiacchiere.' },
+      donna: { ico: '🌼', c: ['#854d0e', '#3f6212'], acc: '#ca8a04', fx: 'conf', tondi: true, col: ['#fde047', '#facc15', '#fef08a', '#86efac'], saluto: 'Buon 8 marzo a tutte le colleghe', dIco: '🌼', dT: 'Una mimosa e un caffè?', dS: 'Grazie alle colleghe che ogni giorno portano la fibra in tutta Italia. Un caffè aiuta l’app a crescere con voi.' },
+      pasqua: { ico: '🐣', c: ['#0f766e', '#7e22ce'], acc: '#0d9488', fx: 'emoji', em: ['🥚', '🌸', '🐣'], saluto: 'Buona Pasqua', dIco: '🥚', dT: 'Una sorpresa nell’uovo?', dS: 'Se Fiber Tools ti è utile, fagli trovare un caffè nell’uovo di Pasqua.' },
+      pasquetta: { ico: '🧺', c: ['#166534', '#0e7490'], acc: '#16a34a', fx: 'emoji', em: ['🌸', '🍃', '🦋'], saluto: 'Buona Pasquetta', dIco: '🧺', dT: 'Un caffè dopo la grigliata?', dS: 'Oggi si stacca. Se ti va, lascia un caffè anche a Fiber Tools.' },
+      liberazione: { ico: '🇮🇹', c: ['#14532d', '#7f1d1d'], acc: '#15803d', fx: 'conf', col: ['#22c55e', '#ffffff', '#ef4444'], saluto: 'Buon 25 aprile', dIco: '🇮🇹', dT: 'Un caffè all’italiana?', dS: 'Fiber Tools è fatto in Italia, gratis per tutti. Un caffè lo aiuta a restare così.' },
+      lavoro: { ico: '🛠️', c: ['#991b1b', '#92400e'], acc: '#b91c1c', fx: 'spark', saluto: 'Buon Primo maggio', dIco: '🛠️', dT: 'Una pausa caffè meritata?', dS: 'Buona festa a chi lavora sul campo, in pozzetto e in quota. Se l’app ti alleggerisce la giornata, offrile un caffè.' },
+      repubblica: { ico: '🇮🇹', c: ['#14532d', '#7f1d1d'], acc: '#15803d', fx: 'conf', col: ['#22c55e', '#ffffff', '#ef4444'], saluto: 'Buona Festa della Repubblica', dIco: '🇮🇹', dT: 'Un caffè all’italiana?', dS: 'Fiber Tools è fatto in Italia, gratis per tutti. Un caffè lo aiuta a restare così.' },
+      ferragosto: { ico: '🏖️', c: ['#0369a1', '#b45309'], acc: '#0284c7', fx: 'emoji', su: true, em: ['🫧', '🐚', '🍉'], saluto: 'Buon Ferragosto', dIco: '🍹', dT: 'Un caffè freddo sotto l’ombrellone?', dS: 'Le giunzioni possono aspettare un giorno. Se ti va, offri qualcosa di fresco a Fiber Tools.' },
+      halloween: { ico: '🎃', c: ['#431407', '#3b0764'], acc: '#ea580c', fx: 'emoji', em: ['🦇', '🎃', '👻'], saluto: 'Buon Halloween', dIco: '🎃', dT: 'Dolcetto o caffettino?', dS: 'L’unica cosa che fa paura è una giunzione a 0,5 dB. Se l’app ti ha salvato, offrile un caffè.' },
+      immacolata: { ico: '✨', c: ['#1e3a8a', '#0f766e'], acc: '#2563eb', fx: 'snow', luci: true, saluto: 'Buona Immacolata', dIco: '✨', dT: 'Accendiamo le luci?', dS: 'Oggi si fa l’albero. Con un caffè tieni accesa anche Fiber Tools.' }
+    };
+    const FEST_NAMES = { natale: 'Natale (23–26 dicembre)', fineanno: 'Fine anno (27–31 dicembre)', capodanno: 'Capodanno', epifania: 'Epifania', valentino: 'San Valentino', carnevale: 'Carnevale', donna: '8 marzo', pasqua: 'Pasqua', pasquetta: 'Pasquetta', liberazione: '25 aprile', lavoro: 'Primo maggio', repubblica: '2 giugno', ferragosto: 'Ferragosto', halloween: 'Halloween', immacolata: 'Immacolata' };
+    let festNow = '', festPreview = '', festTimer = 0, festLastDay = '';
+    const festClock = () => new Date();
+    /** Domenica di Pasqua (calendario gregoriano). */
+    function easterOf(y) {
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const n = h + l - 7 * m + 114;
+      return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1);
+    }
+    function festOf(t) {
+      const y = t.getFullYear(), k = (t.getMonth() + 1) * 100 + t.getDate();
+      if (k >= 1223 && k <= 1226) return 'natale';
+      if (k >= 1227) return 'fineanno';
+      const fix = { 101: 'capodanno', 106: 'epifania', 214: 'valentino' }[k]; if (fix) return fix;
+      const e = easterOf(y), rel = n => { const x = new Date(y, e.getMonth(), e.getDate() + n); return (x.getMonth() + 1) * 100 + x.getDate(); };
+      if (k === rel(0)) return 'pasqua';
+      if (k === rel(1)) return 'pasquetta';
+      if (k === rel(-47)) return 'carnevale';
+      return { 308: 'donna', 425: 'liberazione', 501: 'lavoro', 602: 'repubblica', 815: 'ferragosto', 1031: 'halloween', 1208: 'immacolata' }[k] || '';
+    }
+    const festEnabled = () => lsGet(FEST_OFF_KEY, '') !== '1' && !sunOn();
+    const festCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const donateDefault = { ico: '☕', b: 'Fiber Tools ti è utile?', s: 'È gratis e senza pubblicità. Se vuoi, offrimi un caffè: aiuta a tenerlo vivo e a farlo crescere.' };
+    function festGreeting(id, t) {
+      if (id !== 'natale') return FESTS[id].saluto || '';
+      return { 23: 'Natale è alle porte', 24: 'Buona Vigilia', 26: 'Buon Santo Stefano' }[t.getMonth() === 11 ? t.getDate() : 25] || 'Buon Natale';
+    }
+    /** Accende il tema giusto, o rimette tutto com'era. */
+    function festApply() {
+      const t = festClock(), id = festPreview || (festEnabled() ? festOf(t) : ''), f = FESTS[id], root = document.documentElement;
+      const day = id + '|' + t.toDateString() + '|' + festPreview;
+      if (day !== festLastDay) {
+        const fromCount = festNow === 'fineanno' && id === 'capodanno';
+        festLastDay = day; festNow = id;
+        document.querySelectorAll('.fest-el').forEach(x => x.remove());
+        fxStop();
+        const card = $('donateCard'), src = f ? { ico: f.dIco, b: f.dT, s: f.dS } : donateDefault;
+        card.querySelector('.donate-ico').textContent = src.ico;
+        card.querySelector('.donate-txt b').textContent = src.b;
+        card.querySelector('.donate-txt span').textContent = src.s;
+        if (!f) { root.removeAttribute('data-fest'); ['--f1', '--f2', '--fa'].forEach(v => root.style.removeProperty(v)); }
+        else {
+          root.dataset.fest = id;
+          root.style.setProperty('--f1', f.c[0]); root.style.setProperty('--f2', f.c[1]); root.style.setProperty('--fa', f.acc);
+          const hero = document.querySelector('#homeScreen .hero');
+          hero.querySelector('.hero-content').insertAdjacentHTML('beforebegin', `<canvas class="fest-el fest-cv" id="festCv" aria-hidden="true"></canvas>${f.luci ? `<div class="fest-el fest-luci" aria-hidden="true"><svg viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M0 2Q50 20 100 3T200 3T300 3T400 2" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}`);
+          $('heroColors').insertAdjacentHTML('beforebegin', id === 'fineanno'
+            ? `<div class="fest-el fest-box count"><div class="fest-hi"><span class="fest-ico" aria-hidden="true">🥂</span><b><span>Conto alla rovescia per il</span> <span data-noi18n id="festYear"></span></b></div>
+                <div class="fest-cd" id="festCd" role="timer" aria-live="off">${['Giorni', 'Ore', 'Minuti', 'Secondi'].map((n, i) => `<div><b data-noi18n data-cd="${i}">0</b><small>${n}</small></div>`).join('')}</div></div>`
+            : `<div class="fest-el fest-box"><span class="fest-ico" aria-hidden="true">${f.ico}</span><b><span>${festGreeting(id, t)}</span>${id === 'capodanno' ? ` <span data-noi18n>${t.getMonth() === 0 ? t.getFullYear() : t.getFullYear() + 1}</span>` : ''}</b></div>`);
+          document.querySelector('.brand-logo').insertAdjacentHTML('beforeend', id === 'natale'
+            ? '<svg class="fest-el fest-hat" viewBox="0 0 32 24" aria-hidden="true"><path d="M4 18C6 7 14 2 22 4c4 1 6 5 6 9l-3-2c1 3 0 5-1 7z" fill="#dc2626"/><rect x="2" y="16" width="24" height="6" rx="3" fill="#fff"/><circle cx="28" cy="14" r="3" fill="#fff"/></svg>'
+            : `<span class="fest-el fest-badge" aria-hidden="true">${f.ico}</span>`);
+          fxStart(id, fromCount);
+        }
+      }
+      if (festNow === 'fineanno') festTick(t);
+      clearTimeout(festTimer);
+      // conto alla rovescia: ogni secondo; altrimenti basta accorgersi del cambio di giorno
+      const mid = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t;
+      festTimer = setTimeout(festApply, festNow === 'fineanno' && !document.hidden ? 1000 - t.getMilliseconds() + 5 : Math.min(mid + 50, 6e5));
+    }
+    function festTick(t) {
+      const y = t.getFullYear() + 1, s = Math.max(0, Math.ceil((new Date(y, 0, 1) - t) / 1000));
+      if (!$('festCd')) return;
+      $('festYear').textContent = y;
+      [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => {
+        const el = $('festCd').querySelector(`[data-cd="${i}"]`), x = i ? String(v).padStart(2, '0') : String(v);
+        if (el.textContent !== x) { el.textContent = x; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      });
+      $('festCd').classList.toggle('last', s <= 10);
+    }
+
+    /* ---------- Animazioni: leggere (30 fotogrammi al secondo), solo in home e a schermo acceso ---------- */
+    const FX = { on: false, raf: 0, last: 0, layers: [], id: '' };
+    const fxSprites = {};
+    function fxSprite(e) {
+      if (fxSprites[e]) return fxSprites[e];
+      const c = document.createElement('canvas'); c.width = c.height = 56;
+      const x = c.getContext('2d'); x.font = '40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 28, 31);
+      return fxSprites[e] = c;
+    }
+    function fxLayer(cv, n, full, ms) {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      const L = { cv, x: cv.getContext('2d'), w: r.width, h: r.height, dpr, n, full, end: ms ? performance.now() + ms : 0, p: [], boom: 0 };
+      if (FESTS[FX.id].fx !== 'fire') for (let i = 0; i < n; i++) L.p.push(fxNew(L, !full));
+      return L;
+    }
+    function fxNew(L, anywhere) {
+      const f = FESTS[FX.id], R = Math.random, up = f.su || f.fx === 'spark';
+      const p = { x: R() * L.w, y: anywhere ? R() * L.h : up ? L.h + 20 + R() * L.h * .6 : -20 - R() * L.h * .6, a: R() * 6.28, va: (R() - .5) * .08, s: R() };
+      p.v = (f.fx === 'snow' ? .5 + p.s * .9 : f.fx === 'conf' ? .9 + p.s * 1.2 : .5 + p.s * .7) * (L.full ? 2.1 : 1) * (up ? -1 : 1);
+      if (f.fx === 'conf') p.c = f.col[Math.floor(R() * f.col.length)];
+      if (f.fx === 'emoji') p.e = f.em[Math.floor(R() * f.em.length)];
+      return p;
+    }
+    function fxDraw(L, now) {
+      const f = FESTS[FX.id], c = L.x, dark = !L.full || document.documentElement.dataset.theme === 'dark';
+      c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); c.clearRect(0, 0, L.w, L.h);
+      const fade = L.end ? Math.max(0, Math.min(1, (L.end - now) / 1500)) : 1;
+      if (f.fx === 'fire') {
+        if (now > L.boom && fade === 1) {
+          L.boom = now + (L.full ? 420 : 1100) + Math.random() * 500;
+          const x = L.w * (.12 + Math.random() * .76), y = L.h * (.12 + Math.random() * .45), hue = Math.random() * 360, k = L.full ? 44 : 22;
+          for (let i = 0; i < k; i++) { const a = i / k * 6.28, v = (L.full ? 3.4 : 1.7) * (.55 + Math.random() * .5); L.p.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, h: hue + Math.random() * 40 }); }
+        }
+        L.p = L.p.filter(p => p.l > 0);
+        for (const p of L.p) { p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy = p.vy * .965 + .045; p.l -= .022; c.globalAlpha = Math.max(0, p.l) * fade; c.fillStyle = `hsl(${p.h} 95% ${dark ? 66 : 48}%)`; c.beginPath(); c.arc(p.x, p.y, L.full ? 2.4 : 1.6, 0, 6.28); c.fill(); }
+        c.globalAlpha = 1; return;
+      }
+      for (let i = 0; i < L.p.length; i++) {
+        const p = L.p[i]; p.y += p.v; p.a += p.va || .01; p.x += Math.sin(p.a + p.s * 6) * .35;
+        if (p.y > L.h + 24 && p.v > 0 || p.y < -24 && p.v < 0) {
+          if (L.end && L.end - now < 4000) continue;
+          Object.assign(p, fxNew(L, false), { y: p.v < 0 ? L.h + 20 : -20 });
+        }
+        if (f.fx === 'snow') { c.globalAlpha = (.45 + p.s * .5) * fade; c.fillStyle = dark ? '#fff' : '#7db7ea'; c.beginPath(); c.arc(p.x, p.y, 1 + p.s * (L.full ? 3 : 2), 0, 6.28); c.fill(); }
+        else if (f.fx === 'spark') { c.globalAlpha = (.3 + .6 * Math.abs(Math.sin(p.a * 2))) * fade; c.fillStyle = dark ? '#fde68a' : '#d97706'; c.beginPath(); c.arc(p.x, p.y, .8 + p.s * (L.full ? 2.4 : 1.6), 0, 6.28); c.fill(); }
+        else if (f.fx === 'conf') {
+          c.save(); c.globalAlpha = .9 * fade; c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = !dark && p.c === '#ffffff' ? '#cbd5e1' : p.c;
+          const s = (L.full ? 5 : 3.2) + p.s * 3;
+          if (f.tondi) { c.beginPath(); c.arc(0, 0, s * .7, 0, 6.28); c.fill(); } else c.fillRect(-s / 2, -s * .3, s, s * .6 * Math.abs(Math.cos(p.a * 2)) + .8);
+          c.restore();
+        } else { const s = (L.full ? 20 : 13) + p.s * 9; c.save(); c.globalAlpha = (L.full ? .95 : .75) * fade; c.translate(p.x, p.y); c.rotate(Math.sin(p.a) * .4); c.drawImage(fxSprite(p.e), -s / 2, -s / 2, s, s); c.restore(); }
+      }
+      c.globalAlpha = 1;
+    }
+    const fxVisible = () => !document.hidden && $('homeScreen').classList.contains('active');
+    function fxLoop(now) {
+      FX.raf = 0; if (!FX.on) return;
+      if (now - FX.last >= 32) {
+        FX.last = now;
+        FX.layers = FX.layers.filter(L => { if (L.end && now > L.end) { L.cv.remove(); return false; } fxDraw(L, now); return true; });
+      }
+      fxWake();
+    }
+    /** Riparte solo se la home è davvero visibile: fuori dalla home non consuma niente. */
+    function fxWake() {
+      if (!FX.on || FX.raf) return;
+      if (!fxVisible()) { const b = FX.layers.find(L => L.full); if (b) { b.cv.remove(); FX.layers = FX.layers.filter(L => !L.full); } return; }
+      FX.raf = requestAnimationFrame(fxLoop);
+    }
+    function fxStop() { FX.on = false; cancelAnimationFrame(FX.raf); FX.raf = 0; FX.layers = []; }
+    function fxBurst(ms) {
+      if (!FX.on || !fxVisible() || FX.layers.some(L => L.full)) return;
+      const cv = document.createElement('canvas'); cv.className = 'fest-el fest-full'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+      FX.layers.push(fxLayer(cv, FESTS[FX.id].fx === 'emoji' ? 22 : 60, true, ms));
+    }
+    function fxStart(id, midnight) {
+      fxStop(); if (festCalm()) return;
+      FX.id = id; FX.on = true;
+      const cv = $('festCv'); if (cv.getBoundingClientRect().width) FX.layers.push(fxLayer(cv, FESTS[id].fx === 'emoji' ? 10 : 26, false, 0));
+      // a tutto schermo solo per pochi secondi, una volta per apertura dell'app (e allo scoccare della mezzanotte)
+      let seen = ''; try { seen = sessionStorage.getItem('fiber_tools_fest_seen'); sessionStorage.setItem('fiber_tools_fest_seen', id); } catch (e) {}
+      if (midnight || festPreview || seen !== id) fxBurst(midnight ? 16000 : 8000);
+      fxWake();
+    }
+    function initFest() {
+      festApply();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { festApply(); fxWake(); } });
+      new MutationObserver(() => {
+        if (!FX.on || !fxVisible()) return;
+        if (!FX.layers.some(L => !L.full) && $('festCv')) FX.layers.push(fxLayer($('festCv'), FESTS[FX.id].fx === 'emoji' ? 10 : 26, false, 0));
+        fxWake();
+      }).observe($('homeScreen'), { attributes: true, attributeFilter: ['class'] });
+      addEventListener('resize', () => { if (FX.on && fxVisible() && $('festCv')) { FX.layers = FX.layers.filter(L => L.full); FX.layers.push(fxLayer($('festCv'), FESTS[FX.id].fx === 'emoji' ? 10 : 26, false, 0)); } });
+    }
+
     /* ---------- Donazioni (PayPal): discreto, mai obbligatorio ---------- */
     const DONATE_URL = 'https://www.paypal.com/pool/9uKepvo7ej';
     function initDonate() {
@@ -8228,7 +8458,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       const last = Number(lsGet('fiber_tools_donate_ask', '0'));
       if (n < 20 || Date.now() - last < 90 * 864e5) return;
       lsSet('fiber_tools_donate_ask', String(Date.now()));
-      setTimeout(() => openModal({ title: 'Grazie! 🙌', okText: '☕ Offrimi un caffè', cancelText: 'Magari più tardi', bodyHtml: `<p style="margin:0">Hai già salvato <b>${n} ribattiture</b> con Fiber Tools. L’app è gratis e lo resterà: se ti fa risparmiare tempo, un caffè con PayPal aiuta a farla crescere.</p>` })
+      setTimeout(() => openModal({ title: 'Grazie! ' + (festNow ? FESTS[festNow].dIco : '🙌'), okText: '☕ Offrimi un caffè', cancelText: 'Magari più tardi', bodyHtml: `<p style="margin:0">Hai già salvato <b>${n} ribattiture</b> con Fiber Tools. L’app è gratis e lo resterà: se ti fa risparmiare tempo, un caffè con PayPal aiuta a farla crescere.</p>` })
         .then(ok => { if (ok) window.open(DONATE_URL, '_blank', 'noopener'); }), 1200);
     }
 
@@ -8321,6 +8551,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       // al sole sempre tema chiaro; spegnendo torna il tema scelto
       if (on) applyTheme('light');
       else { let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} applyTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); }
+      if (festLastDay) festApply();   // al sole niente temi delle feste
     }
 
 
@@ -12960,6 +13191,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initRibAutocomplete();
       initGemini();
       initDonate();
+      initFest();
       initOps();
       applySun();
       renderMyPfs();

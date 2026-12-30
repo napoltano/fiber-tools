@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 39;
+const SCRIPT_VERSION = 40;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -917,7 +917,8 @@ function purgeUser_(email, nome) {
   dropRows(msgSheet_(), r => normEmail_(r[0]) !== email, 'messaggi');
   { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.EMAIL]) === email) chatFotoTrash_(r[CH.FOTO]); }); }
   { const pin = chatPin_(); if (pin && normEmail_(pin.email) === email) { chatFotoTrash_(pin.foto); props_().deleteProperty('CHAT_PIN'); } }
-  dropRows(chatSheet_(), r => normEmail_(r[CH.EMAIL]) !== email, 'chat');
+  { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.TO]) === email) chatFotoTrash_(r[CH.FOTO]); }); }
+  dropRows(chatSheet_(), r => normEmail_(r[CH.EMAIL]) !== email && normEmail_(r[CH.TO]) !== email, 'chat');
   // celle da rendere anonime nell'archivio di lavoro
   const anonCols = (sh, fn, key) => {
     const v = sh.getDataRange().getValues(); let c = 0;
@@ -954,7 +955,7 @@ function purgeUser_(email, nome) {
    Prima stavano nelle Proprietà dello script, che hanno un limite fisso di 500 KB in tutto: con centinaia di iscritti
    (risultati della Formazione, località, avvisi, ricorsi…) prima o poi si riempiono e il server smette di salvare.
    Ora stanno nel foglio DATI_UTENTI, senza quel limite. Ciò che resta nelle Proprietà viene spostato al primo uso. */
-const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_', 'chat_ok_', 'chat_mute_'];
+const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_', 'chat_ok_', 'chat_mute_', 'chat_block_', 'chat_dmlast_'];
 const SH_KV = 'DATI_UTENTI', KV_HEADER = ['CHIAVE', 'VALORE', 'AGGIORNATO'];
 let KV_ROWS = null;   // chiave -> riga del foglio, letta una volta per richiesta
 function kvSheet_() { return sheet_(SH_KV, KV_HEADER); }
@@ -1308,7 +1309,8 @@ function myData_(b) {
     ribattiture: pick(ribSheet_(), r => norm_(r[3]) === nome ? { pfs: r[0], splitter: r[1], data: r[2] } : null, 3000),
     posizioni: [].concat(...allPosSheets_().map(sh => pick(sh, r => norm_(r[5]) === nome || String(r[10]).indexOf(nome) >= 0 ? { pfs: r[1], data: r[6], verificata: r[10] } : null, 3000))),
     note: pick(comSheet_(), r => normEmail_(r[4]) === email ? { data: r[1], pfs: r[2], testo: r[6] } : null, 2000),
-    chat: pick(chatSheet_(), r => normEmail_(r[CH.EMAIL]) === email ? { data: r[CH.DATA], testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no', stato: r[CH.ST] || 'visibile' } : null, 5000),
+    chat: pick(chatSheet_(), r => normEmail_(r[CH.EMAIL]) === email ? { data: r[CH.DATA], testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no', privato: r[CH.TO] ? 'sì' : 'no', stato: r[CH.ST] || 'visibile' } : null, 5000),
+    chatPrivatiRicevuti: pick(chatSheet_(), r => normEmail_(r[CH.TO]) === email ? { data: r[CH.DATA], da: chatName_(r[CH.NOME]), testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no' } : null, 5000),
     chatRegoleAccettate: kvGet_('chat_ok_' + email) ? new Date(Number(kvGet_('chat_ok_' + email))).toISOString() : null,
     correzioni: pick(sheet_(SH_FIX, FIX_HEADER), r => normEmail_(r[8]) === email ? { data: r[1], pfs: r[2], nota: r[10], stato: r[11] } : null, 2000),
     attivita: pick(logSheet_(), r => norm_(r[4]) === nome || normEmail_(r[3]) === email || normEmail_(r[2]) === email ? { data: r[0], azione: r[1], dove: [r[2], r[3]].filter(Boolean).join(' · ') } : null, 3000)
@@ -1914,15 +1916,15 @@ function deleteComment_(b) {
  * 3 segnalazioni da persone diverse nascondono il messaggio finché un amministratore non decide.
  * I messaggi si cancellano da soli dopo 24 ore (CHAT_KEEP_MS): il foglio resta piccolo e veloce da leggere.
  */
-const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA', 'FOTO'];
-const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11, FOTO: 12 };
+const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA', 'FOTO', 'PRIVATO_A'];
+const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11, FOTO: 12, TO: 13 };
 const CHAT_PIN_MAX_H = 12, CHAT_FOTO_MAX = 560000, CHAT_WORDS_MAX = 300;
 const CHAT_KEEP_MS = 864e5, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
 const CHAT_REASONS = ['offensivo', 'parolacce', 'spam', 'dati personali', 'altro'];
 function chatSheet_() {
   const sh = sheet_(SH_CHAT, CHAT_HEADER);
   // foglio creato dalla v38: aggiunge l'intestazione FOTO
-  if (sh.getLastColumn() < CHAT_HEADER.length || !sh.getRange(1, CH.FOTO + 1).getValue()) sh.getRange(1, CH.FOTO + 1).setValue('FOTO');
+  if (sh.getLastColumn() < CHAT_HEADER.length || !sh.getRange(1, CH.TO + 1).getValue()) sh.getRange(1, CH.FOTO + 1, 1, 2).setValues([['FOTO', 'PRIVATO_A']]);
   return sh;
 }
 /** Cartella privata delle foto della chat: non condivisa, le foto si vedono solo dall'app con un account approvato. */
@@ -2024,25 +2026,84 @@ function chatFind_(id) {
   for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(id)) return { sh, rowNum: i + 2, row: sh.getRange(i + 2, 1, 1, CHAT_HEADER.length).getValues()[0] };
   return null;
 }
+/* ---- messaggi privati: stesse regole della chat (filtro, dati coperti, 24 ore), ma li leggono solo i due.
+   Un amministratore vede un privato solo se viene segnalato. Nessuno vede l'email dell'altro: ogni persona ha un
+   codice anonimo (uh) calcolato con un segreto del server. Si può scrivere solo a chi ha scritto nella chat. */
+function chatUh_(email) {
+  const p = props_(); let salt = p.getProperty('CHAT_SALT');
+  if (!salt) { salt = Utilities.getUuid(); p.setProperty('CHAT_SALT', salt); }
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + normEmail_(email)).slice(0, 8).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
+const chatIsDm_ = r => !!String(r[CH.TO] || '');
+const chatBlocks_ = email => chatJson_(kvGet_('chat_block_' + email), []);
+/** Chi può vedere una riga: i due del privato; per la chat di gruppo tutti (i nascosti: autore e amministratori). */
+function chatCanSee_(r, me, admin) {
+  const st = String(r[CH.ST] || ''), author = normEmail_(r[CH.EMAIL]);
+  if (chatIsDm_(r)) return author === me || normEmail_(r[CH.TO]) === me || (admin && chatJson_(r[CH.SEG], []).length > 0);
+  return st !== 'nascosto' || admin || author === me;
+}
+function chatMsgOut_(r, me, admin, uhs) {
+  const rea = chatJson_(r[CH.REA], []), seg = chatJson_(r[CH.SEG], []), st = String(r[CH.ST] || ''), author = normEmail_(r[CH.EMAIL]), mine = author === me;
+  const uh = uhs[author] || (uhs[author] = chatUh_(author));
+  const m = { id: String(r[CH.ID]), ms: Number(r[CH.MS]), nome: chatName_(r[CH.NOME]), soc: String(r[CH.SOC] || ''), txt: st === 'eliminato' ? '' : String(r[CH.TXT]), re: String(r[CH.RE] || ''), up: rea.length, iUp: rea.includes(me), mine, st, uh };
+  if (st !== 'eliminato' && r[CH.FOTO]) m.foto = 1;
+  if (seg.some(s => s.e === me)) m.iSeg = true;
+  if (admin && seg.length) m.seg = seg.map(s => ({ m: s.m, ms: s.ms }));
+  if (admin && String(r[CH.BY] || '')) m.by = String(r[CH.BY]);
+  return m;
+}
 /** Elenco per chi guarda: niente email; gli amministratori vedono anche i nascosti con le segnalazioni. */
 function chatView_(a) {
   const me = normEmail_(a.user.row[U.EMAIL]), admin = ROLE_LEVEL[ruolo_(a.user.row)] >= 2;
-  const lim = Date.now() - CHAT_KEEP_MS;
-  const list = chatRows_().rows.filter(r => r[CH.ID] && Number(r[CH.MS]) >= lim && (String(r[CH.ST]) !== 'nascosto' || admin || normEmail_(r[CH.EMAIL]) === me)).slice(-CHAT_LIST).map(r => {
-    const rea = chatJson_(r[CH.REA], []), seg = chatJson_(r[CH.SEG], []), st = String(r[CH.ST] || ''), mine = normEmail_(r[CH.EMAIL]) === me;
-    const m = { id: String(r[CH.ID]), ms: Number(r[CH.MS]), nome: chatName_(r[CH.NOME]), soc: String(r[CH.SOC] || ''), txt: st === 'eliminato' ? '' : String(r[CH.TXT]), re: String(r[CH.RE] || ''), up: rea.length, iUp: rea.includes(me), mine, st };
-    if (st !== 'eliminato' && r[CH.FOTO]) m.foto = 1;
-    if (seg.some(s => s.e === me)) m.iSeg = true;
-    if (admin && seg.length) m.seg = seg.map(s => ({ m: s.m, ms: s.ms }));
-    if (admin && String(r[CH.BY] || '')) m.by = String(r[CH.BY]);
-    return m;
+  const lim = Date.now() - CHAT_KEEP_MS, rows = chatRows_().rows.filter(r => r[CH.ID] && Number(r[CH.MS]) >= lim), uhs = {};
+  const list = rows.filter(r => !chatIsDm_(r) && chatCanSee_(r, me, admin)).slice(-CHAT_LIST).map(r => chatMsgOut_(r, me, admin, uhs));
+  // conversazioni private: una per persona, con il suo codice anonimo
+  const blocked = chatBlocks_(me), conv = {};
+  rows.filter(r => chatIsDm_(r) && (normEmail_(r[CH.EMAIL]) === me || normEmail_(r[CH.TO]) === me)).forEach(r => {
+    const other = normEmail_(r[CH.EMAIL]) === me ? normEmail_(r[CH.TO]) : normEmail_(r[CH.EMAIL]);
+    const uh = uhs[other] || (uhs[other] = chatUh_(other));
+    if (normEmail_(r[CH.EMAIL]) !== me && (blocked.includes(uh) || String(r[CH.ST]) === 'nascosto' && !admin)) return;
+    const c = conv[uh] || (conv[uh] = { uh, nome: '', soc: '', msgs: [] });
+    if (normEmail_(r[CH.EMAIL]) !== me) { c.nome = chatName_(r[CH.NOME]); c.soc = String(r[CH.SOC] || ''); }
+    c.msgs.push(chatMsgOut_(r, me, false, uhs));
   });
-  const out = { status: 'success', rev: chatRevFast_(), msgs: list, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me) };
+  // nome dell'altro anche se ha scritto solo io: lo prendo dalla chat di gruppo o dagli utenti
+  const names = {}; rows.forEach(r => { const e = normEmail_(r[CH.EMAIL]); names[uhs[e] || (uhs[e] = chatUh_(e))] = [chatName_(r[CH.NOME]), String(r[CH.SOC] || '')]; });
+  Object.values(conv).forEach(c => { if (!c.nome && names[c.uh]) { c.nome = names[c.uh][0]; c.soc = names[c.uh][1]; } });
+  const out = { status: 'success', rev: chatRevFast_(), msgs: list, dms: Object.values(conv), blocked, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me), me: chatUh_(me) };
   const pin = chatPin_();
   if (pin) out.pin = { txt: pin.txt, nome: pin.nome, until: pin.until, id: pin.id, foto: pin.foto ? 1 : 0 };
-  if (admin) out.words = chatCustomWords_();
-  if (admin) out.pending = chatRows_().rows.filter(r => Number(r[CH.MS]) >= lim).filter(r => String(r[CH.ST]) === 'nascosto' || (chatJson_(r[CH.SEG], []).length && !String(r[CH.ST]))).length;
+  if (admin) {
+    out.words = chatCustomWords_();
+    out.pending = rows.filter(r => !chatIsDm_(r) && (String(r[CH.ST]) === 'nascosto' || (chatJson_(r[CH.SEG], []).length && !String(r[CH.ST])))).length;
+    // privati segnalati: solo quelli, con i nomi dei due
+    out.dmRep = rows.filter(r => chatIsDm_(r) && chatJson_(r[CH.SEG], []).length && String(r[CH.ST]) !== 'eliminato' && normEmail_(r[CH.EMAIL]) !== me).map(r => {
+      const m = chatMsgOut_(r, me, true, uhs); m.toNome = (names[uhs[normEmail_(r[CH.TO])] || (uhs[normEmail_(r[CH.TO])] = chatUh_(r[CH.TO]))] || [''])[0]; m.dm = 1; return m;
+    });
+    out.pending += out.dmRep.filter(m => m.st !== 'eliminato' && !m.by).length;
+  }
   return out;
+}
+/** Il destinatario di un privato: deve aver scritto in chat (gruppo o privato con me) nelle ultime 24 ore. */
+function chatDmTarget_(uh, me) {
+  const lim = Date.now() - CHAT_KEEP_MS, rows = chatRows_().rows, seen = {};
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i]; if (!r[CH.ID] || Number(r[CH.MS]) < lim) continue;
+    const e = normEmail_(r[CH.EMAIL]); if (!e || seen[e]) continue; seen[e] = 1;
+    if (chatIsDm_(r) && normEmail_(r[CH.TO]) !== me && e !== me) continue;
+    if (chatUh_(e) === uh) return e;
+  }
+  return '';
+}
+function chatBlock_(b) {
+  const me = normEmail_(b._me[U.EMAIL]), uh = String(b.uh || '').slice(0, 20);
+  if (!/^[0-9a-f]{16}$/.test(uh)) return err_('input', 'Persona non valida');
+  if (uh === chatUh_(me)) return err_('input', 'Non puoi bloccare te stesso.');
+  let l = chatBlocks_(me).filter(x => x !== uh);
+  if (b.on !== false) l.push(uh);
+  kvSet_('chat_block_' + me, JSON.stringify(l.slice(-200)));
+  chatBump_(false);
+  return { status: 'success', unchanged: true, blocked: l };
 }
 /** Domanda leggera fatta ogni pochi secondi a chat aperta. */
 function chatPoll_(b) {
@@ -2109,19 +2170,29 @@ function chatSend_(b) {
   }
   cache.put(kf, String(Date.now()), 60); cache.put(kw, String(nw), 900);
   const mk = chatMask_(testo);
+  let to = '';
+  if (b.to) {
+    to = chatDmTarget_(String(b.to), email);
+    if (!to || to === email) return err_('input', 'Puoi scrivere in privato solo a chi ha scritto in chat nelle ultime 24 ore.');
+    if (chatBlocks_(to).includes(chatUh_(email))) return err_('input', 'Questa persona non riceve i tuoi messaggi privati.');
+    const tu = findUser_(readUsers_(), to); if (!tu || stato_(tu.row) !== 'attivo') return err_('input', 'Questa persona non può ricevere messaggi.');
+  }
   let re = String(b.re || '').slice(0, 12);
-  if (re && !chatFind_(re)) re = '';
+  if (re) { const rf = chatFind_(re); if (!rf || (to ? !(chatIsDm_(rf.row) && [normEmail_(rf.row[CH.EMAIL]), normEmail_(rf.row[CH.TO])].sort().join() === [email, to].sort().join()) : chatIsDm_(rf.row))) re = ''; }
   const id = Utilities.getUuid().replace(/-/g, '').slice(0, 10), ms = Date.now();
   let fotoId = '';
   if (fotoIn) {
     const m = /^data:image\/jpeg;base64,(.+)$/.exec(fotoIn);
     fotoId = chatFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), 'image/jpeg', 'chat_' + id + '.jpg')).getId();
   }
-  appendText_(chatSheet_(), [id, String(ms), nowIt_(), email, nome, String(me[U.SOC] || ''), mk.text, re, '[]', '', '[]', '', fotoId]);
+  appendText_(chatSheet_(), [id, String(ms), nowIt_(), email, nome, String(me[U.SOC] || ''), mk.text, re, '[]', '', '[]', '', fotoId, to]);
   chatPurge_();
-  chatBump_(true);
+  chatBump_(!to);
   let notified = 0;
-  try { notified = chatNotify_(me, mk.text, re, !!fotoId); } catch (e) {}
+  if (to) {
+    kvSet_('chat_dmlast_' + to, String(ms));
+    try { notified = notify_([to], chatName_(nome) + ' ti ha scritto in privato', (fotoId ? '📷 ' : '') + String(mk.text || 'Foto').slice(0, 140), '#chatdm=' + chatUh_(email)) || 0; } catch (e) {}
+  } else { try { notified = chatNotify_(me, mk.text, re, !!fotoId); } catch (e) {} }
   return { status: 'success', unchanged: true, id, hidden: mk.hidden, testo: mk.text, notified };
 }
 /** Notifica solo chi riceve una risposta o viene nominato con @Nome Cognome (al massimo 10 persone). */
@@ -2152,7 +2223,7 @@ function chatPhoto_(a, b) {
     const f = chatFind_(b.id); if (!f) return err_('input', 'Foto non trovata');
     const st = String(f.row[CH.ST] || '');
     if (st === 'eliminato' || Number(f.row[CH.MS]) < Date.now() - CHAT_KEEP_MS) return err_('input', 'Foto non più disponibile');
-    if (st === 'nascosto' && !admin && normEmail_(f.row[CH.EMAIL]) !== me) return err_('forbidden', 'Foto nascosta');
+    if (!chatCanSee_(f.row, me, admin)) return err_('input', 'Foto non trovata');
     fid = String(f.row[CH.FOTO] || '');
   }
   if (!fid) return err_('input', 'Foto non trovata');
@@ -2170,7 +2241,7 @@ function chatWordsSet_(b) {
 }
 function chatReact_(b) {
   const me = normEmail_(b._me[U.EMAIL]), f = chatFind_(b.id);
-  if (!f || String(f.row[CH.ST]) === 'eliminato') return err_('input', 'Messaggio non trovato');
+  if (!f || String(f.row[CH.ST]) === 'eliminato' || !chatCanSee_(f.row, me, false)) return err_('input', 'Messaggio non trovato');
   const rea = chatJson_(f.row[CH.REA], []), i = rea.indexOf(me);
   if (i >= 0) rea.splice(i, 1); else rea.push(me);
   f.sh.getRange(f.rowNum, CH.REA + 1).setValue(JSON.stringify(rea));
@@ -2179,20 +2250,22 @@ function chatReact_(b) {
 }
 function chatReport_(b) {
   const meRow = b._me, me = normEmail_(meRow[U.EMAIL]), f = chatFind_(b.id);
-  if (!f || String(f.row[CH.ST]) === 'eliminato') return err_('input', 'Messaggio non trovato');
+  if (!f || String(f.row[CH.ST]) === 'eliminato' || !chatCanSee_(f.row, me, false)) return err_('input', 'Messaggio non trovato');
   if (normEmail_(f.row[CH.EMAIL]) === me) return err_('input', 'Non puoi segnalare un tuo messaggio.');
+  const dm = chatIsDm_(f.row);
   const motivo = CHAT_REASONS.includes(String(b.motivo)) ? String(b.motivo) : 'altro';
   const seg = chatJson_(f.row[CH.SEG], []);
   if (seg.some(s => s.e === me)) return { status: 'success', unchanged: true, already: true };
   seg.push({ e: me, m: motivo, ms: Date.now() });
   f.sh.getRange(f.rowNum, CH.SEG + 1).setValue(JSON.stringify(seg));
   let hidden = false;
-  if (seg.length >= CHAT_HIDE_AT && !String(f.row[CH.ST])) { f.sh.getRange(f.rowNum, CH.ST + 1).setValue('nascosto'); hidden = true; }
-  log_('Chat: messaggio segnalato', 'CHAT', String(f.row[CH.ID]), String(meRow[U.NOME] || me), motivo + (hidden ? ' · nascosto in attesa di un amministratore' : ''));
+  // privato: basta una segnalazione (l'altro è uno solo); lo nasconde a chi segnala e lo mostra agli amministratori
+  if ((dm || seg.length >= CHAT_HIDE_AT) && !String(f.row[CH.ST])) { f.sh.getRange(f.rowNum, CH.ST + 1).setValue('nascosto'); hidden = true; }
+  log_(dm ? 'Chat: messaggio privato segnalato' : 'Chat: messaggio segnalato', 'CHAT', String(f.row[CH.ID]), String(meRow[U.NOME] || me), motivo + (hidden ? ' · nascosto in attesa di un amministratore' : ''));
   if (seg.length === 1 || hidden) {
     try {
       const admins = readUsers_().rows.filter(u => ROLE_LEVEL[ruolo_(u.row)] >= 2 && stato_(u.row) === 'attivo').map(u => u.row[U.EMAIL]);
-      notify_(admins, hidden ? 'Chat: messaggio nascosto' : 'Chat: messaggio segnalato', hidden ? CHAT_HIDE_AT + ' segnalazioni: decidi tu se rimetterlo o eliminarlo.' : 'Motivo: ' + motivo, '#chat');
+      notify_(admins, dm ? 'Chat: messaggio privato segnalato' : hidden ? 'Chat: messaggio nascosto' : 'Chat: messaggio segnalato', dm ? 'Motivo: ' + motivo + '. Lo vedi solo perché è stato segnalato.' : hidden ? CHAT_HIDE_AT + ' segnalazioni: decidi tu se rimetterlo o eliminarlo.' : 'Motivo: ' + motivo, '#chat');
     } catch (e) {}
   }
   chatBump_(false);
@@ -2216,11 +2289,12 @@ function chatMod_(b) {
   if (op === 'unpin') { props_().deleteProperty('CHAT_PIN'); log_('Chat: avviso tolto', 'CHAT', '', by, ''); chatBump_(false); return { status: 'success', unchanged: true }; }
   const f = chatFind_(b.id);
   if (!f) return err_('input', 'Messaggio non trovato');
+  if (chatIsDm_(f.row) && !chatJson_(f.row[CH.SEG], []).length) return err_('forbidden', 'I messaggi privati si gestiscono solo se segnalati.');
   const author = normEmail_(f.row[CH.EMAIL]), aName = String(f.row[CH.NOME] || author);
   if (op === 'pin') {
     const h = Number(b.hours);
     if (!(h >= 1 && h <= CHAT_PIN_MAX_H)) return err_('input', 'Un avviso resta in alto al massimo ' + CHAT_PIN_MAX_H + ' ore.');
-    if (String(f.row[CH.ST] || '')) return err_('input', 'Questo messaggio non si può fissare.');
+    if (String(f.row[CH.ST] || '') || chatIsDm_(f.row)) return err_('input', 'Questo messaggio non si può fissare.');
     const pin = { id: String(f.row[CH.ID]), txt: String(f.row[CH.TXT]), nome: chatName_(f.row[CH.NOME]), email: author, foto: String(f.row[CH.FOTO] || ''), until: Date.now() + Math.round(h * 36e5), by };
     if (pin.foto) { try { pin.foto = DriveApp.getFileById(pin.foto).makeCopy('chat_avviso_' + pin.id + '.jpg', chatFolder_()).getId(); } catch (e) { pin.foto = ''; } }
     const old = chatPin_(); if (old && old.foto) chatFotoTrash_(old.foto);
@@ -2509,6 +2583,7 @@ function readAction_(b) {
   else if (Number(b.posFmt) === 2) { Object.assign(out, readPosCompact_(b, ROLE_LEVEL[ruolo_(a.user.row)] >= 2)); if (!out.posDelta) countFullDownload_(a); }
   else { out.positions = readPos_(ROLE_LEVEL[ruolo_(a.user.row)] >= 2); countFullDownload_(a); }
   out.chatLast = Number(props_().getProperty('CHAT_LAST') || 0);
+  out.chatDm = Number(kvGet_('chat_dmlast_' + normEmail_(a.user.row[U.EMAIL])) || 0);
   chatPurgeMaybe_();
   return out;
 }
@@ -2639,7 +2714,7 @@ function doPost(e) {
     if (action === 'guideDelete') return json_(guideDelete_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
-      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
+      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], chatBlock: [chatBlock_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
     const w = WRITE[action];
     if (!w) return json_({ status: 'error', message: 'Azione sconosciuta: ' + action });
     const a = authUser_(b.token, action === 'savePosBatch' && b.onlyNew === true ? 2 : w[1]);   // importazione elenco: solo amministratori

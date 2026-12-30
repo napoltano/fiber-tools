@@ -1725,6 +1725,16 @@
     .chat-pin .pin-t { flex: 1; min-width: 0; font-size: .88rem; }
     .chat-pin .pin-t p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .chat-pin small { color: var(--muted); }
+    .chat-dmn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .68rem; font-style: normal; font-weight: 800; }
+    .chat-dmbar { position: sticky; top: 78px; z-index: 18; display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .chat-dmbar .dm-who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+    .chat-dmbar .dm-who small { color: var(--muted); font-size: .7rem; }
+    .chat-dmbar .dm-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-dml { display: grid; gap: 8px; }
+    .chat-dml button { display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; border: 1px solid var(--border); background: var(--card); border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--text); }
+    .chat-dml button span { flex: 1; min-width: 0; display: grid; }
+    .chat-dml button small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-dm-lbl { font-size: .72rem; font-weight: 800; color: var(--muted); margin: 2px 0; }
     .chat-pushhint { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: var(--primary-soft); font-size: .82rem; }
     .chat-pushhint > svg { width: 18px; height: 18px; flex: none; color: var(--primary); }
     .chat-pushhint span { flex: 1; }
@@ -2536,11 +2546,13 @@
       <div class="screen-top">
         <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
         <button type="button" class="wake-pill" id="chatRulesBtn"><svg><use href="#i-info"/></svg> Regole</button>
+        <button type="button" class="wake-pill" id="chatDmBtn" hidden><svg><use href="#i-mail"/></svg> Privati<i class="chat-dmn" id="chatDmN" hidden></i></button>
         <button type="button" class="wake-pill" id="chatWordsBtn" hidden><svg><use href="#i-lock"/></svg> Parole</button>
         <button type="button" class="wake-pill chat-pend" id="chatPendBtn" hidden><svg><use href="#i-flag"/></svg> <span id="chatPendN">0</span></button>
       </div>
       <div id="chatGate" hidden></div>
       <div id="chatPin" class="chat-pin" hidden></div>
+      <div id="chatDmBar" class="chat-dmbar" hidden><button type="button" class="btn-xs" id="chatDmBack"><svg><use href="#i-back"/></svg> Chat di gruppo</button><div class="dm-who"><small>Privato con</small><b id="chatDmName" data-noi18n></b></div><button type="button" class="btn-xs" id="chatDmBlock"></button></div>
       <div id="chatPush" class="chat-pushhint" hidden><svg><use href="#i-bell"/></svg><span>Attiva le notifiche: ti avviso quando qualcuno ti risponde o ti nomina.</span><button type="button" class="btn-xs ok" id="chatPushOn">Attiva</button><button type="button" class="btn-xs" id="chatPushNo" aria-label="Non ora"><svg><use href="#i-x"/></svg></button></div>
       <div id="chatList" class="chat-list" aria-live="polite"></div>
       <div id="chatComposer" class="chat-comp" hidden>
@@ -3250,7 +3262,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v104';
+    const APP_BUILD = 'fiber-tools-v105';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -5496,6 +5508,7 @@
           else if (gotPos) mergeRemotePos(json.positions);
           saveSyncRevs(json, gotRib, gotPos);
           if (json.chatLast) chatSetLast(json.chatLast);
+          if (json.chatDm) chatSetDm(json.chatDm);
           if (isAdminRole()) fetchActivity();
           syncRis();
           deepSynced = true; runDeepLink();
@@ -7573,12 +7586,13 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (h === '#correzioni') return { t: 'fix' };
       if (h === '#utenti') return { t: 'users' };
       if (h === '#chat') return { t: 'chat' };
+      const dm = /^#chatdm=([0-9a-f]{16})$/.exec(h); if (dm) return { t: 'chat', dm: dm[1] };
       return null;
     })();
     let deepSynced = false;
     window.addEventListener('hashchange', () => {
       const h = decodeURIComponent(location.hash || ''), m = /^#pfs=(.+)$/.exec(h);
-      deepLink = m ? { t: 'pfs', v: m[1] } : h === '#correzioni' ? { t: 'fix' } : h === '#utenti' ? { t: 'users' } : h === '#chat' ? { t: 'chat' } : null;
+      deepLink = m ? { t: 'pfs', v: m[1] } : h === '#correzioni' ? { t: 'fix' } : h === '#utenti' ? { t: 'users' } : h === '#chat' ? { t: 'chat' } : /^#chatdm=[0-9a-f]{16}$/.test(h) ? { t: 'chat', dm: h.slice(8) } : null;
       if (!deepLink) return;
       history.replaceState({}, '', location.pathname + location.search);
       if (!$('modal').hidden) { try { closeModal(); } catch (e) {} }
@@ -7591,7 +7605,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (!$('modal').hidden) { setTimeout(runDeepLink, 1200); return; }
       const d = deepLink;
       if (d.t === 'fix') { deepLink = null; if (isAdminRole()) openFixes(); return; }
-      if (d.t === 'chat') { deepLink = null; openScreen('chatScreen', 'Chat dei tecnici', 'Aiutiamoci tra colleghi'); return; }
+      if (d.t === 'chat') { deepLink = null; chat.pendingDm = d.dm || ''; openScreen('chatScreen', 'Chat dei tecnici', 'Aiutiamoci tra colleghi'); return; }
       if (d.t === 'users') { deepLink = null; if (isAdminRole()) openScreen('usersScreen', 'Gestione utenti', 'Approvazioni e ruoli'); return; }
       const all = getPositions(), raw = String(d.v).trim();
       const k = [raw, raw.toUpperCase(), canonPfs(raw), canonCen(raw), canonPop(raw)].find(x => x && all[x]);
@@ -12667,16 +12681,57 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
        ===================================================================== */
     const CHAT_SEEN_KEY = 'fiber_tools_chat_seen', CHAT_LAST_KEY = 'fiber_tools_chat_last', CHAT_RULES_KEY = 'fiber_tools_chat_rules';
     const CHAT_REASONS = [['offensivo', 'Offensivo o insulti'], ['parolacce', 'Parolacce'], ['spam', 'Pubblicità o spam'], ['dati personali', 'Dati personali o riservati'], ['altro', 'Altro']];
-    const CHAT_Q_KEY = 'fiber_tools_chat_queue', CHAT_PUSH_KEY = 'fiber_tools_chat_pushhint';
-    const chat = { photos: {}, foto: null, pin: null, words: [], prefill: '', mic: null, flushing: false, temp: [], activeAt: 0, msgs: [], rev: null, admin: false, ok: false, muted: 0, pending: 0, re: null, timer: null, busy: false, onlyFlag: false, loaded: false, sending: false };
+     const CHAT_Q_KEY = 'fiber_tools_chat_queue', CHAT_PUSH_KEY = 'fiber_tools_chat_pushhint', CHAT_DMSEEN_KEY = 'fiber_tools_chat_dmseen', CHAT_DMLAST_KEY = 'fiber_tools_chat_dmlast';
+    const chat = { view: '', dms: [], dmRep: [], blocked: [], me: '', photos: {}, foto: null, pin: null, words: [], prefill: '', mic: null, flushing: false, temp: [], activeAt: 0, msgs: [], rev: null, admin: false, ok: false, muted: 0, pending: 0, re: null, timer: null, busy: false, onlyFlag: false, loaded: false, sending: false };
     const chatOpenNow = () => $('chatScreen').classList.contains('active');
+    /** Privati non letti: messaggi degli altri arrivati dopo l'ultima volta che ho aperto quella conversazione. */
+    function chatDmUnread(uh) {
+      let sm = {}; try { sm = JSON.parse(lsGet(CHAT_DMSEEN_KEY, '{}') || '{}'); } catch (e) {}
+      if (!chat.dms.length) { const last = Number(lsGet(CHAT_DMLAST_KEY, '0')), seen = Math.max(0, ...Object.values(sm).map(Number)); return last > seen ? 1 : 0; }
+      return chat.dms.filter(c => !uh || c.uh === uh).reduce((n, c) => n + c.msgs.filter(x => !x.mine && x.ms > Number(sm[c.uh] || 0)).length, 0);
+    }
+    function chatSetDm(ms) { ms = Number(ms) || 0; if (ms > Number(lsGet(CHAT_DMLAST_KEY, '0'))) lsSet(CHAT_DMLAST_KEY, String(ms)); chatDot(); }
+    function chatDmUI() {
+      const n = chatDmUnread(), b = $('chatDmBtn');
+      b.hidden = !chat.loaded || chat.view || (!chat.dms.length && !n);
+      $('chatDmN').hidden = !n; $('chatDmN').textContent = n > 9 ? '9+' : n;
+      const bar = $('chatDmBar'); bar.hidden = !chat.view;
+      if (chat.view) {
+        const c = chat.dms.find(x => x.uh === chat.view) || { nome: chat.viewName || '' };
+        $('chatDmName').textContent = c.nome || chat.viewName || '';
+        $('chatDmBlock').textContent = chat.blocked.includes(chat.view) ? T('Sblocca') : T('Blocca');
+      }
+      $('chatInput').placeholder = chat.view ? T('Scrivi in privato…') : T('Scrivi ai colleghi…');
+    }
+    /** Ogni conversazione ha la sua bozza: il testo scritto nel gruppo non finisce in un privato. */
+    function chatSwitch(view) {
+      const inp = $('chatInput'); chat.drafts = chat.drafts || {};
+      chat.drafts[chat.view || ''] = inp.value; inp.value = chat.drafts[view || ''] || ''; chatGrow();
+      chat.view = view || ''; chat.foto = null; $('chatMention').hidden = true;
+    }
+    function chatOpenDm(uh, nome) {
+      chatSwitch(uh); chat.viewName = nome || ''; chat.re = null; chat.onlyFlag = false;
+      chatRender(false); chatComposerState(); window.scrollTo({ top: document.documentElement.scrollHeight });
+      chatDot();
+    }
+    async function chatDmList() {
+      const list = chat.dms.slice().sort((a, b) => Math.max(...b.msgs.map(x => x.ms)) - Math.max(...a.msgs.map(x => x.ms)));
+      let pick = null;
+      await openModal({ title: T('Messaggi privati'), okText: T('Chiudi'), cancelText: null, bodyHtml: list.length ? `<div class="chat-dml">${list.map(c => {
+          const last = c.msgs[c.msgs.length - 1], n = chatDmUnread(c.uh);
+          return `<button type="button" data-cdm="${c.uh}"><span><b data-noi18n>${escapeHtml(c.nome || '?')}</b><small data-noi18n>${last ? escapeHtml((last.mine ? T('Tu') + ': ' : '') + (last.st === 'eliminato' ? T('messaggio eliminato') : last.txt || '📷')) : ''}</small></span>${n ? `<i class="chat-dmn">${n}</i>` : ''}</button>`; }).join('')}</div>
+          <p class="small" style="margin:10px 0 0">${T('Per scrivere a qualcuno di nuovo: ⋯ su un suo messaggio nella chat di gruppo → «Scrivi in privato».')}</p>`
+        : `<p>${T('Nessun messaggio privato. Per scrivere a qualcuno: ⋯ su un suo messaggio nella chat di gruppo → «Scrivi in privato».')}</p>`,
+        onOpen: () => $('modalBody').querySelectorAll('[data-cdm]').forEach(b => b.onclick = () => { pick = b.dataset.cdm; closeModal(true); }) });
+      if (pick) chatOpenDm(pick);
+    }
     function chatSetLast(ms) {
       ms = Number(ms) || 0; if (!ms) return;
       lsSet(CHAT_LAST_KEY, String(ms)); chatDot();
     }
     function chatDot() {
       const d = $('chatDot'); if (!d) return;
-      d.hidden = !(canRead() && Number(lsGet(CHAT_LAST_KEY, '0')) > Number(lsGet(CHAT_SEEN_KEY, '0')));
+      d.hidden = !(canRead() && (Number(lsGet(CHAT_LAST_KEY, '0')) > Number(lsGet(CHAT_SEEN_KEY, '0')) || chatDmUnread() > 0));
     }
     function chatTime(ms) {
       const d = new Date(ms), now = new Date(), p = x => String(x).padStart(2, '0'), hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -12700,10 +12755,14 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('chatPendBtn').hidden = !chat.admin || !chat.pending;
       $('chatPendN').textContent = chat.pending;
       $('chatPendBtn').classList.toggle('on', chat.onlyFlag);
-      const byId = Object.fromEntries(chat.msgs.map(m => [m.id, m]));
-      let list = chat.msgs.concat(chat.temp);
-      if (chat.onlyFlag) list = list.filter(m => m.st === 'nascosto' || (m.seg && m.seg.length && m.st !== 'eliminato'));
-      if (!list.length) { box.innerHTML = `<p class="chat-empty">${chat.onlyFlag ? T('Nessun messaggio segnalato.') : chat.loaded ? T('Ancora nessun messaggio: scrivi tu il primo!') : T('Carico i messaggi…')}</p>`; return; }
+      chatDmUI();
+      const conv = chat.view ? chat.dms.find(c => c.uh === chat.view) : null;
+      const base = chat.view ? (conv ? conv.msgs : []) : chat.msgs;
+      const byId = Object.fromEntries(base.map(m => [m.id, m]));
+      let list = base.concat(chat.temp.filter(t => (t.to || '') === chat.view));
+      if (chat.onlyFlag && !chat.view) list = list.filter(m => m.st === 'nascosto' || (m.seg && m.seg.length && m.st !== 'eliminato')).concat(chat.dmRep);
+      if (chat.view) { const sm = JSON.parse(lsGet(CHAT_DMSEEN_KEY, '{}') || '{}'); sm[chat.view] = Date.now(); lsSet(CHAT_DMSEEN_KEY, JSON.stringify(sm)); }
+      if (!list.length) { box.innerHTML = `<p class="chat-empty">${chat.view ? T('Scrivi il primo messaggio: lo leggete solo voi due.') : chat.onlyFlag ? T('Nessun messaggio segnalato.') : chat.loaded ? T('Ancora nessun messaggio: scrivi tu il primo!') : T('Carico i messaggi…')}</p>`; chatRenderPin(); return; }
       let lastDay = '';
       box.innerHTML = list.map(m => {
         const day = chatDay(m.ms), dayH = day !== lastDay ? `<div class="chat-day">${escapeHtml(day)}</div>` : ''; lastDay = day;
@@ -12718,7 +12777,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
             <button type="button" data-cmore="${m.id}" aria-label="${T('Altro')}">⋯</button></div>`;
         return `${dayH}<div class="chat-m${m.mine ? ' mine' : ''}${m.st === 'nascosto' ? ' hid' : ''}${m.sending ? ' sending' : ''}${m.queued ? ' queued' : ''}${!m.mine && chatMentionsMe(m.txt) ? ' me-at' : ''}" id="cm_${m.id}">
           <div class="chat-h"><b data-noi18n>${escapeHtml(m.mine ? T('Tu') : m.nome)}</b>${m.soc && !m.mine ? `<span data-noi18n>${escapeHtml(m.soc)}</span>` : ''}<span style="margin-left:auto">${m.queued ? T('in attesa di campo') : m.sending ? T('invio…') : chatTime(m.ms)}</span></div>
-          ${seg}${body}${foot}</div>`;
+          ${m.dm ? `<div class="chat-dm-lbl">${escapeHtml(Tf('Privato a {0}', m.toNome || '?'))}</div>` : ''}${seg}${body}${foot}</div>`;
       }).join('');
       if (!keepScroll || atBottom) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: keepScroll ? 'smooth' : 'auto' }));
       box.querySelectorAll('[data-cimg] img:not([src])').forEach(im => chatPhotoLoad(im.parentNode.dataset.cimg).then(src => { if (src) im.src = src; }));
@@ -12735,7 +12794,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }
     function chatRenderPin() {
       const box = $('chatPin'), p = chat.pin;
-      if (!p || p.until <= Date.now() || chat.onlyFlag) { box.hidden = true; return; }
+      if (!p || p.until <= Date.now() || chat.onlyFlag || chat.view) { box.hidden = true; return; }
       box.hidden = false;
       const fino = new Date(p.until).toLocaleTimeString(typeof LANG === 'string' ? LANG : 'it', { hour: '2-digit', minute: '2-digit' });
       box.innerHTML = `<span aria-hidden="true">📌</span><div class="pin-t"><b data-noi18n>${escapeHtml(p.nome)}</b> <small>· ${escapeHtml(Tf('fissato fino alle {0}', fino))}</small>
@@ -12764,12 +12823,15 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       const fp = $('chatFotoPrev'); fp.hidden = !chat.foto; if (chat.foto) fp.querySelector('img').src = chat.foto;
       $('chatFotoBtn').disabled = m;
       const r = $('chatReply'); r.hidden = !chat.re;
-      if (chat.re) { const q = chat.msgs.find(x => x.id === chat.re); r.querySelector('span').textContent = q ? `↪ ${q.mine ? T('Tu') : q.nome}: ${q.txt.slice(0, 80)}` : ''; }
+      if (chat.re) { const q = (chat.view ? ((chat.dms.find(c => c.uh === chat.view) || { msgs: [] }).msgs) : chat.msgs).find(x => x.id === chat.re); r.querySelector('span').textContent = q ? `↪ ${q.mine ? T('Tu') : q.nome}: ${q.txt.slice(0, 80)}` : ''; }
     }
     function chatApply(d) {
       if (!d || d.status !== 'success') return false;
       if (d.unchanged) return false;
       chat.rev = d.rev; chat.msgs = d.msgs || []; chat.pin = d.pin || null; chat.words = d.words || [];
+      chat.dms = d.dms || []; chat.dmRep = d.dmRep || []; chat.blocked = d.blocked || []; chat.me = d.me || '';
+      const dmLast = chat.dms.reduce((a, c) => Math.max(a, ...c.msgs.filter(x => !x.mine).map(x => x.ms), 0), 0);
+      if (dmLast > Number(lsGet(CHAT_DMLAST_KEY, '0'))) { lsSet(CHAT_DMLAST_KEY, String(dmLast)); chat.activeAt = Date.now(); }
       $('chatWordsBtn').hidden = !d.admin; chat.admin = !!d.admin; chat.ok = !!d.ok; chat.muted = Number(d.muted) || 0; chat.pending = Number(d.pending) || 0; chat.loaded = true;
       const last = chat.msgs.reduce((a, m) => Math.max(a, m.ms), 0);
       if (last > Number(lsGet(CHAT_LAST_KEY, '0'))) chat.activeAt = Date.now();
@@ -12808,11 +12870,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       chatRender(false); chatComposerState();
       if (chat.loaded && !chat.ok && lsGet(CHAT_RULES_KEY) !== '1') await chatRules(true);
       if (chat.prefill && chatOpenNow()) { const i = $('chatInput'); i.value = chat.prefill + (i.value ? ' ' + i.value : ''); chat.prefill = ''; chatGrow(); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+      if (chat.pendingDm) { const u = chat.pendingDm; chat.pendingDm = ''; chatOpenDm(u); }
       chatPushHint();
       chatFlush();
       chatSchedule();
     }
-    function chatLeave() { clearTimeout(chat.timer); chat.timer = null; chatMicStop(); const c = $('chatComposer'); if (c) c.hidden = true; }
+    function chatLeave() { clearTimeout(chat.timer); chat.timer = null; chatMicStop(); chat.view = ''; const c = $('chatComposer'); if (c) c.hidden = true; }
     /** Dalle altre schermate: apre la chat con il messaggio già iniziato. */
     function chatAsk(prefill) {
       if (!canRead()) { toast(T('La chat è riservata agli account approvati: serve per aiutarsi tra tecnici.'), 'info', 4000); return; }
@@ -12859,7 +12922,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     function chatQSave(l) { try { localStorage.setItem(CHAT_Q_KEY, JSON.stringify(l)); return true; } catch (e) { return false; } }
     function chatQueueRestore() {
       const ids = new Set(chat.temp.map(x => x.id));
-      chatQ().forEach(q => { if (!ids.has(q.id)) chat.temp.push({ id: q.id, ms: q.ms, nome: '', soc: '', txt: q.testo, re: q.re || '', up: 0, mine: true, st: '', queued: true, fotoLocal: q.foto || '' }); });
+      chatQ().forEach(q => { if (!ids.has(q.id)) chat.temp.push({ id: q.id, ms: q.ms, nome: '', soc: '', txt: q.testo, re: q.re || '', up: 0, mine: true, st: '', queued: true, fotoLocal: q.foto || '', to: q.to || '' }); });
     }
     async function chatFlush() {
       if (chat.flushing || !canRead() || navigator.onLine === false) return;
@@ -12870,7 +12933,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           const q = l[0], tmp = chat.temp.find(x => x.id === q.id);
           if (tmp) { tmp.queued = false; tmp.sending = true; if (chatOpenNow()) chatRender(true); }
           try {
-            const d = await accountCall({ action: 'chatSend', token: account.token, testo: q.testo, re: q.re || '', foto: q.foto || '', accept: !chat.ok });
+            const d = await accountCall({ action: 'chatSend', token: account.token, testo: q.testo, re: q.re || '', foto: q.foto || '', to: q.to || '', accept: !chat.ok });
             if (d.status !== 'success') throw new Error(d.message);
             chat.ok = true; sent++;
           } catch (e) {
@@ -12894,6 +12957,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <li>${T('Se un messaggio non va bene tocca ⋯ e «Segnala». Con 3 segnalazioni si nasconde finché un amministratore non decide.')}</li>
           <li>${T('Gli amministratori possono eliminare messaggi e silenziare o escludere chi non rispetta le regole.')}</li>
           <li>${T('Niente foto di persone, documenti o dati dei clienti: anche le foto si possono segnalare.')}</li>
+          <li>${T('I messaggi privati li leggete solo voi due. Valgono le stesse regole; un amministratore vede un privato solo se lo segnali. Puoi bloccare chi ti dà fastidio.')}</li>
           <li>${T('Gli altri vedono il tuo nome e la tua società. I messaggi si cancellano da soli dopo 24 ore.')}</li>
         </ul>` });
       if (first && ok) { lsSet(CHAT_RULES_KEY, '1'); }
@@ -12907,13 +12971,14 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (!chat.ok && lsGet(CHAT_RULES_KEY) !== '1' && !(await chatRules(true))) return;
       chat.sending = true; chat.activeAt = Date.now();
       // il messaggio compare subito; se il server lo rifiuta torna nella casella
-      const tmp = { id: 'tmp' + Date.now(), ms: Date.now(), nome: '', soc: '', txt: testo, re: chat.re || '', up: 0, iUp: false, mine: true, st: '', sending: true, fotoLocal: foto || '' };
+      const to = chat.view || '';
+      const tmp = { id: 'tmp' + Date.now(), ms: Date.now(), nome: '', soc: '', txt: testo, re: chat.re || '', up: 0, iUp: false, mine: true, st: '', sending: true, fotoLocal: foto || '', to };
       const re = chat.re;
       chat.temp.push(tmp); inp.value = ''; chatGrow(); chat.re = null; chat.foto = null; chatComposerState(); chatRender(false);
       const back = () => { chat.temp = chat.temp.filter(x => x !== tmp); if (!inp.value) { inp.value = testo; chatGrow(); } chat.re = re; if (foto && !chat.foto) chat.foto = foto; chatRender(true); };
       if (navigator.onLine === false) { chat.sending = false; chatQueueAdd(tmp, testo, re, foto); return; }
       try {
-        const d = await accountCall({ action: 'chatSend', token: account.token, testo, re: re || '', foto: foto || '', accept: !chat.ok });
+        const d = await accountCall({ action: 'chatSend', token: account.token, testo, re: re || '', foto: foto || '', to, accept: !chat.ok });
         if (d.status !== 'success') throw new Error(d.message);
         chat.ok = true;
         if (d.hidden && d.hidden.length) toast(T('Inviato. Ho coperto i dati riservati: ') + d.hidden.map(x => T({ telefono: 'numero di telefono', email: 'email', password: 'password', codice: 'codice' }[x] || x)).join(', ') + '.', 'info', 4500);
@@ -12934,7 +12999,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }
     function chatQueueAdd(tmp, testo, re, foto) {
       tmp.sending = false; tmp.queued = true;
-      const l = chatQ(); l.push({ id: tmp.id, ms: tmp.ms, testo, re: re || '', foto: foto || '' });
+      const l = chatQ(); l.push({ id: tmp.id, ms: tmp.ms, testo, re: re || '', foto: foto || '', to: tmp.to || '' });
       if (!chatQSave(l) && foto) { l[l.length - 1].foto = ''; chatQSave(l); tmp.fotoLocal = ''; toast(T('Senza campo: la foto non ci sta in memoria, parte solo il testo.'), 'error', 5000); }
       else toast(T('Senza campo: lo mando da solo appena torna il segnale.'), 'info', 4000);
       chatRender(true); chatComposerState();
@@ -12943,7 +13008,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     function chatMentionUI() {
       const inp = $('chatInput'), box = $('chatMention'), before = inp.value.slice(0, inp.selectionStart || inp.value.length);
       const mm = /(?:^|\s)@([^\s@]{0,20})$/.exec(before);
-      if (!mm) { box.hidden = true; return; }
+      if (!mm || chat.view) { box.hidden = true; return; }
       const q = mm[1].toLowerCase(), me = chatMyName();
       const names = [...new Set(chat.msgs.filter(x => !x.mine && x.nome).map(x => x.nome))].filter(n => n.toLowerCase() !== me && (!q || n.toLowerCase().split(' ').some(w => w.startsWith(q)) || n.toLowerCase().startsWith(q))).slice(0, 6);
       if (!names.length) { box.hidden = true; return; }
@@ -12999,14 +13064,17 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       } catch (e) { toast(e instanceof NetError ? T('Serve la connessione a internet.') : accountError(e), 'error', 4000); return null; }
     }
     async function chatMore(id) {
-      const m = chat.msgs.find(x => x.id === id); if (!m) return;
+      const all = chat.msgs.concat(chat.dmRep, ...chat.dms.map(c => c.msgs));
+      const m = all.find(x => x.id === id); if (!m) return;
+      const inDm = !!chat.view || !!m.dm;
       const acts = [];
       acts.push(['copy', 'i-copy', T('Copia il testo')]);
+      if (!m.mine && !inDm && m.uh && m.uh !== chat.me) acts.push(chat.blocked.includes(m.uh) ? ['', 'i-mail', T('Hai bloccato questa persona')] : ['dm', 'i-mail', T('Scrivi in privato')]);
       if (!m.mine) acts.push(m.iSeg ? ['', 'i-flag', T('Hai già segnalato questo messaggio')] : ['report', 'i-flag', T('Segnala')]);
       if (m.mine) acts.push(['mydel', 'i-trash', T('Elimina il mio messaggio')]);
-      if (chat.admin && !m.st) acts.push(['pin1', 'i-pin', T('Fissa in alto per 1 ora')], ['pin4', 'i-pin', T('Fissa in alto per 4 ore')], ['pin12', 'i-pin', T('Fissa in alto per 12 ore')]);
-      if (chat.admin && m.txt) acts.push(['save', 'i-book', T('Salva come guida')]);
-      if (chat.admin && !m.mine) {
+      if (chat.admin && !m.st && !inDm) acts.push(['pin1', 'i-pin', T('Fissa in alto per 1 ora')], ['pin4', 'i-pin', T('Fissa in alto per 4 ore')], ['pin12', 'i-pin', T('Fissa in alto per 12 ore')]);
+      if (chat.admin && m.txt && !inDm) acts.push(['save', 'i-book', T('Salva come guida')]);
+      if (chat.admin && !m.mine && (!chat.view || m.dm)) {
         if (m.st === 'nascosto') acts.push(['restore', 'i-eye', T('Rimetti visibile')]);
         else if (m.seg && m.seg.length) acts.push(['dismiss', 'i-check', T('Ignora le segnalazioni')]);
         acts.push(['delete', 'i-trash', T('Elimina il messaggio')], ['m1', 'i-clock', T('Silenzia per 1 ora')], ['m24', 'i-clock', T('Silenzia per 24 ore')], ['m168', 'i-clock', T('Silenzia per 7 giorni')], ['ban', 'i-lock', T('Escludi dalla chat')], ['m0', 'i-unlock', T('Riammetti (togli il silenzio)')]);
@@ -13016,6 +13084,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         bodyHtml: `<div class="chat-acts">${acts.map(([k, ic, l]) => `<button type="button" class="btn-action secondary" ${k ? `data-cact="${k}"` : 'disabled'}><svg><use href="#${ic}"/></svg> ${escapeHtml(l)}</button>`).join('')}</div>`,
         onOpen: () => $('modalBody').querySelectorAll('[data-cact]').forEach(b => b.onclick = () => { pick = b.dataset.cact; closeModal(true); }) });
       if (!pick) return;
+      if (pick === 'dm') { chatOpenDm(m.uh, m.nome); $('chatInput').focus(); return; }
       if (pick.startsWith('pin')) { const h = Number(pick.slice(3)); chatCall({ action: 'chatMod', id, op: 'pin', hours: h }, Tf('Fissato in alto per {0} ore.', h)); return; }
       if (pick === 'save') { chatSaveGuide(m); return; }
       if (pick === 'copy') { const ok = await copyText(m.txt); toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600); return; }
@@ -13048,6 +13117,14 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('chatFotoX').addEventListener('click', () => { chat.foto = null; chatComposerState(); });
       $('chatMic').addEventListener('click', chatMicToggle);
       $('chatWordsBtn').addEventListener('click', chatWordsEdit);
+      $('chatDmBtn').addEventListener('click', () => { lsSet(CHAT_SEEN_KEY, String(Date.now())); chatDmList(); });
+      $('chatDmBack').addEventListener('click', () => { chatSwitch(''); chat.re = null; chatRender(false); chatComposerState(); });
+      $('chatDmBlock').addEventListener('click', async () => {
+        const uh = chat.view, on = !chat.blocked.includes(uh), c = chat.dms.find(x => x.uh === uh), nome = (c && c.nome) || chat.viewName || '';
+        if (on && !(await confirmBox(T('Blocca'), Tf('{0} non potrà più scriverti in privato e non vedrai i suoi messaggi privati. Puoi sbloccare quando vuoi.', nome), T('Blocca'), true))) return;
+        const d = await chatCall({ action: 'chatBlock', uh, on }, on ? T('Bloccato.') : T('Sbloccato.'));
+        if (d) { chat.blocked = d.blocked || []; chatDmUI(); }
+      });
       $('chatPushOn').addEventListener('click', async () => { $('chatPush').hidden = true; if (!(await enablePush())) chatPushHint(); });
       $('chatPushNo').addEventListener('click', () => { lsSet(CHAT_PUSH_KEY, 'no'); $('chatPush').hidden = true; });
       $('chatPin').addEventListener('click', e => {
@@ -13063,7 +13140,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       $('chatList').addEventListener('click', async e => {
         const g = s => e.target.closest(s); let b;
         if ((b = g('[data-cup]'))) {
-          const m = chat.msgs.find(x => x.id === b.dataset.cup); if (!m) return;
+          const m = chat.msgs.concat(...chat.dms.map(c => c.msgs)).find(x => x.id === b.dataset.cup); if (!m) return;
           m.iUp = !m.iUp; m.up += m.iUp ? 1 : -1; chatRender(true);
           try { const d = await accountCall({ action: 'chatReact', token: account.token, id: m.id }); if (d.status === 'success') { m.up = d.up; m.iUp = d.iUp; chatRender(true); } } catch (err) { m.iUp = !m.iUp; m.up += m.iUp ? 1 : -1; chatRender(true); toast(T('Serve la connessione a internet.'), 'error'); }
           return;

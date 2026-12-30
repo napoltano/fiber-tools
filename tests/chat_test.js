@@ -109,4 +109,46 @@ clr(); r=m.call({action:'chatSend',token:t2,testo:'sei un b4bb3o'}); check('ora 
 clr(); r=m.call({action:'chatSend',token:t2,testo:'babbeone tutti'}); check('…e le parole che iniziano così', r.status==='error'&&r.code==='bad', r);
 r=m.call({action:'chatPoll',token:tO}); check('l’amministratore vede l’elenco', Array.isArray(r.words)&&r.words.includes('babbeo'));
 r=m.call({action:'chatPoll',token:t2}); check('i tecnici no', r.words===undefined);
+
+// ---- v40: messaggi privati
+const t5=(()=>{ sh.appendRow(['t5@x.it','GINO ROSA','attivo','tecnico',hash,salt,'','',now,now,'X','DITTA','','']); return tok('t5@x.it'); })();
+Object.keys(m.props).filter(k=>/^chat_mute_/.test(k)).forEach(k=>delete m.props[k]);
+T.kvAll_ && Object.keys(T.kvAll_()||{}).filter(k=>/^chat_mute_/.test(k)).forEach(k=>m.call({action:'chatMod',token:tO,id:'x',op:'unpin'}));
+['t2@x.it','t3@x.it','t4@x.it'].forEach(e=>T.kvSet_('chat_mute_'+e,'0'));
+r=m.call({action:'chatPoll',token:t4}); const uhAnna=r.msgs.find(x=>x.nome==='Anna Verdi').uh, uhMe4=r.me;
+check('ogni persona ha un codice anonimo, senza email', /^[0-9a-f]{16}$/.test(uhAnna)&&!JSON.stringify(r).includes('@x.it'), uhAnna);
+clr(); r=m.call({action:'chatSend',token:t4,to:uhAnna,testo:'Ciao Anna, ti scrivo in privato'}); const dm1=r.id;
+check('Sara scrive in privato ad Anna', r.status==='success', r);
+check('…e Anna riceve una notifica che porta alla conversazione', PUSH.slice(-1)[0].emails.join()==='t2@x.it'&&PUSH.slice(-1)[0].titolo==='Sara Gialli ti ha scritto in privato'&&PUSH.slice(-1)[0].link==='#chatdm='+uhMe4, PUSH.slice(-1)[0]);
+r=m.call({action:'chatPoll',token:t2}); const cv=r.dms.find(c=>c.uh===uhMe4);
+check('Anna vede la conversazione con Sara', cv&&cv.nome==='Sara Gialli'&&cv.msgs.length===1&&/privato/.test(cv.msgs[0].txt), r.dms);
+check('il privato non finisce nella chat di gruppo', !r.msgs.some(x=>x.id===dm1));
+r=m.call({action:'chatPoll',token:t3}); check('un terzo non lo vede', !JSON.stringify(r).includes('ti scrivo in privato'));
+r=m.call({action:'chatPoll',token:tO}); check('l’amministratore non lo vede (non segnalato)', !JSON.stringify(r).includes('ti scrivo in privato'));
+r=m.call({action:'chatPhoto',token:t3,id:dm1}); check('un terzo non può chiedere nemmeno le foto', r.status==='error');
+r=m.call({action:'chatReact',token:t3,id:dm1}); check('…né mettere 👍', r.status==='error');
+r=m.call({action:'chatMod',token:tO,id:dm1,op:'delete'}); check('l’amministratore non può toccare un privato non segnalato', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t2,to:uhMe4,testo:'Ciao Sara!',re:dm1}); check('Anna risponde citando', r.status==='success', r);
+r=m.call({action:'chatPoll',token:t4}); check('Sara vede la risposta', r.dms.find(c=>c.uh===uhAnna).msgs.some(x=>x.txt==='Ciao Sara!'&&x.re===dm1));
+r=m.call({action:'data',token:t4}); check('all’apertura dell’app: c’è un privato nuovo', r.chatDm>0, r.chatDm);
+// solo a chi ha scritto in chat
+r=m.call({action:'chatPoll',token:t5}); const uhGino=r.me;
+clr(); r=m.call({action:'chatSend',token:t4,to:uhGino,testo:'ciao'}); check('non si scrive a chi non ha scritto in chat', r.status==='error', r);
+clr(); r=m.call({action:'chatSend',token:t4,to:'0123456789abcdef',testo:'ciao'}); check('codice inventato: respinto', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t4,to:uhAnna,testo:'sei una stronza'}); check('anche in privato le parolacce non partono', r.code==='bad', r);
+clr(); r=m.call({action:'chatSend',token:t4,to:uhAnna,testo:'il mio è 3331234567'}); check('anche in privato i numeri vengono coperti', r.hidden&&r.hidden.includes('telefono'));
+// blocco
+r=m.call({action:'chatBlock',token:t2,uh:uhMe4}); check('Anna blocca Sara', r.status==='success'&&r.blocked.includes(uhMe4));
+clr(); r=m.call({action:'chatSend',token:t4,to:uhAnna,testo:'ci sei?'}); check('Sara non può più scriverle', r.status==='error'&&/non riceve/.test(r.message), r);
+r=m.call({action:'chatPoll',token:t2}); check('…e i vecchi messaggi di Sara non si vedono', !(r.dms.find(c=>c.uh===uhMe4)||{msgs:[]}).msgs.some(x=>!x.mine));
+r=m.call({action:'chatBlock',token:t2,uh:uhMe4,on:false}); check('sblocca', !r.blocked.includes(uhMe4));
+// segnalazione di un privato
+r=m.call({action:'chatReport',token:t2,id:dm1,motivo:'offensivo'}); check('Anna segnala: nascosto subito', r.hidden===true, r);
+r=m.call({action:'chatPoll',token:t2}); check('Anna non lo vede più', !(r.dms.find(c=>c.uh===uhMe4)||{msgs:[]}).msgs.some(x=>x.id===dm1));
+r=m.call({action:'chatPoll',token:tO}); const rep=(r.dmRep||[]).find(x=>x.id===dm1);
+check('l’amministratore vede solo quel privato, con i due nomi', rep&&rep.nome==='Sara Gialli'&&rep.toNome==='Anna Verdi'&&!JSON.stringify(r.dmRep).includes('Ciao Sara!')&&r.pending>=1, r.dmRep);
+r=m.call({action:'chatMod',token:tO,id:dm1,op:'delete'}); check('…e può eliminarlo', r.status==='success');
+r=m.call({action:'chatPoll',token:tO}); check('dopo la decisione non lo vede più', !(r.dmRep||[]).some(x=>x.id===dm1));
+// cancellazione account
+T.purgeUser_('t2@x.it','ANNA VERDI'); check('account cancellato: spariscono anche i privati ricevuti', !JSON.stringify(m.sheets.Chat.data).includes('t2@x.it'));
 console.log('FALLITI:', fails||'nessuno');

@@ -1708,6 +1708,26 @@
     .chat-flag { font-size: .74rem; font-weight: 700; color: var(--danger); background: var(--danger-soft); border-radius: 8px; padding: 4px 8px; margin: 4px 0; }
     .chat-m.flash { animation: okFlash .9s; }
     .chat-m.sending { opacity: .65; }
+    .chat-m.queued { opacity: .8; border-style: dashed; }
+    .chat-at { color: var(--primary); }
+    .chat-m.me-at { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent), var(--shadow); }
+    .chat-img { display: block; border: 0; padding: 0; margin: 6px 0 2px; background: var(--card-2); border-radius: 12px; overflow: hidden; cursor: zoom-in; min-width: 160px; min-height: 120px; }
+    .chat-img img { display: block; max-width: 100%; max-height: 320px; }
+    .chat-tool { width: 40px; height: 46px; flex: none; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; border-radius: 12px; }
+    .chat-tool svg { width: 22px; height: 22px; }
+    .chat-tool.on { color: #fff; background: var(--danger); animation: okFlash 1.2s infinite; }
+    .chat-mention { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+    .chat-mention button { flex: none; font: inherit; font-size: .82rem; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--primary); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    .chat-fotoprev { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+    .chat-fotoprev img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; }
+    .chat-fotoprev span { flex: 1; }
+    .chat-pin { position: sticky; top: 78px; z-index: 18; display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #f59e0b 16%, var(--card)); border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); box-shadow: var(--shadow); cursor: pointer; }
+    .chat-pin .pin-t { flex: 1; min-width: 0; font-size: .88rem; }
+    .chat-pin .pin-t p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .chat-pin small { color: var(--muted); }
+    .chat-pushhint { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: var(--primary-soft); font-size: .82rem; }
+    .chat-pushhint > svg { width: 18px; height: 18px; flex: none; color: var(--primary); }
+    .chat-pushhint span { flex: 1; }
     .chat-comp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--border); }
     .chat-comp > * { max-width: 760px; margin-left: auto; margin-right: auto; }
     .chat-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -2516,15 +2536,23 @@
       <div class="screen-top">
         <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
         <button type="button" class="wake-pill" id="chatRulesBtn"><svg><use href="#i-info"/></svg> Regole</button>
+        <button type="button" class="wake-pill" id="chatWordsBtn" hidden><svg><use href="#i-lock"/></svg> Parole</button>
         <button type="button" class="wake-pill chat-pend" id="chatPendBtn" hidden><svg><use href="#i-flag"/></svg> <span id="chatPendN">0</span></button>
       </div>
       <div id="chatGate" hidden></div>
+      <div id="chatPin" class="chat-pin" hidden></div>
+      <div id="chatPush" class="chat-pushhint" hidden><svg><use href="#i-bell"/></svg><span>Attiva le notifiche: ti avviso quando qualcuno ti risponde o ti nomina.</span><button type="button" class="btn-xs ok" id="chatPushOn">Attiva</button><button type="button" class="btn-xs" id="chatPushNo" aria-label="Non ora"><svg><use href="#i-x"/></svg></button></div>
       <div id="chatList" class="chat-list" aria-live="polite"></div>
       <div id="chatComposer" class="chat-comp" hidden>
         <div id="chatReply" class="chat-replybar" hidden><span></span><button type="button" class="btn-xs" id="chatReplyX" aria-label="Annulla risposta"><svg><use href="#i-x"/></svg></button></div>
         <div id="chatMuted" class="chat-muted" hidden></div>
+        <div id="chatMention" class="chat-mention" hidden></div>
+        <div id="chatFotoPrev" class="chat-fotoprev" hidden><img alt=""><span>Foto pronta: aggiungi un testo se vuoi.</span><button type="button" class="btn-xs" id="chatFotoX" aria-label="Togli la foto"><svg><use href="#i-x"/></svg></button></div>
         <div class="chat-row">
+          <button type="button" class="chat-tool" id="chatFotoBtn" aria-label="Foto"><svg><use href="#i-photo"/></svg></button>
+          <input type="file" id="chatFile" accept="image/*" hidden>
           <textarea id="chatInput" rows="1" maxlength="1000" placeholder="Scrivi ai colleghi…" enterkeyhint="send" autocomplete="off"></textarea>
+          <button type="button" class="chat-tool" id="chatMic" aria-label="Detta il messaggio" hidden><svg><use href="#i-mic"/></svg></button>
           <button type="button" class="chat-send" id="chatSend" aria-label="Invia"><svg><use href="#i-send"/></svg></button>
         </div>
       </div>
@@ -3222,7 +3250,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v103';
+    const APP_BUILD = 'fiber-tools-v104';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -7417,6 +7445,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
             <button type="button" class="btn-xs" data-ps="fix" title="Sono qui: correggi la posizione"><svg><use href="#i-target"/></svg> Sono qui</button>
             <button type="button" class="btn-xs" data-ps="cam" title="Foto GPS collegate a questo punto"><svg><use href="#i-camera"/></svg> Foto</button>
             <button type="button" class="btn-xs ok" data-ps="share" title="Invia a un collega (WhatsApp…)"><svg><use href="#i-share"/></svg> Invia</button>
+            ${canRead() ? `<button type="button" class="btn-xs" data-ps="chat" title="Chiedi ai colleghi in chat"><svg><use href="#i-chat"/></svg> Chiedi</button>` : ''}
             <button type="button" class="btn-xs" data-ps="copy" title="Copia coordinate"><svg><use href="#i-copy"/></svg></button>
             <button type="button" class="btn-xs" data-ps="edit" title="Modifica"><svg><use href="#i-edit"/></svg></button>
             <button type="button" class="btn-xs" data-ps="history" title="Storico"><svg><use href="#i-clock"/></svg></button>
@@ -7488,6 +7517,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
         case 'cam': openGeoCam({ pfs }); break;
         case 'gcph': gcViewArchived(arg, pfs); break;
         case 'rib': openRibFor(pfs); break;
+        case 'chat': chatAsk(posFullName(it) + ': '); break;
         case 'open': if (arg && getPositions()[canonPfs(arg)] ) openPosSheet(canonPfs(arg)); else if (arg && getPositions()[arg]) openPosSheet(arg); break;
       }
     }
@@ -12580,6 +12610,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       const mode = guideMode(g), M = g.modes[mode], dk = g.id + ':' + mode, done = guideDone[dk] || (guideDone[dk] = new Set());
       const sec = guideSec && guideSec.s && guideSec.s[g.id];
       box.innerHTML = `<button type="button" class="btn-xs ac-back" data-gback><svg><use href="#i-back"/></svg> ${T('Guide')}</button>
+        ${canRead() ? `<button type="button" class="btn-xs" data-gchat style="float:right"><svg><use href="#i-chat"/></svg> ${T('Chiedi in chat')}</button>` : ''}
         <div class="ac-study" style="--tc:${g.c}">
           <div class="ac-study-h"><b>${escapeHtml(T(g.title))}</b><small>${escapeHtml(g.op)}</small></div>
           <p class="gd-intro">${escapeHtml(T(g.intro))}</p>
@@ -12636,7 +12667,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
        ===================================================================== */
     const CHAT_SEEN_KEY = 'fiber_tools_chat_seen', CHAT_LAST_KEY = 'fiber_tools_chat_last', CHAT_RULES_KEY = 'fiber_tools_chat_rules';
     const CHAT_REASONS = [['offensivo', 'Offensivo o insulti'], ['parolacce', 'Parolacce'], ['spam', 'Pubblicità o spam'], ['dati personali', 'Dati personali o riservati'], ['altro', 'Altro']];
-    const chat = { temp: [], activeAt: 0, msgs: [], rev: null, admin: false, ok: false, muted: 0, pending: 0, re: null, timer: null, busy: false, onlyFlag: false, loaded: false, sending: false };
+    const CHAT_Q_KEY = 'fiber_tools_chat_queue', CHAT_PUSH_KEY = 'fiber_tools_chat_pushhint';
+    const chat = { photos: {}, foto: null, pin: null, words: [], prefill: '', mic: null, flushing: false, temp: [], activeAt: 0, msgs: [], rev: null, admin: false, ok: false, muted: 0, pending: 0, re: null, timer: null, busy: false, onlyFlag: false, loaded: false, sending: false };
     const chatOpenNow = () => $('chatScreen').classList.contains('active');
     function chatSetLast(ms) {
       ms = Number(ms) || 0; if (!ms) return;
@@ -12658,8 +12690,11 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }
     /** Testo sicuro: prima si copre tutto, poi i link http diventano cliccabili. */
     function chatText(t) {
-      return escapeHtml(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`);
+      return escapeHtml(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`)
+        .replace(/(^|\s)(@[A-ZÀ-Ý][a-zà-ÿ]+(?: [A-ZÀ-Ý][a-zà-ÿ]+){0,2})/g, '$1<b class="chat-at">$2</b>');
     }
+    const chatMyName = () => account && account.nome ? String(account.nome).toLowerCase().replace(/\s+/g, ' ').trim() : '';
+    const chatMentionsMe = t => { const n = chatMyName(); return !!(n && String(t || '').toLowerCase().replace(/\s+/g, ' ').includes('@' + n)); };
     function chatRender(keepScroll) {
       const box = $('chatList'), atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 140;
       $('chatPendBtn').hidden = !chat.admin || !chat.pending;
@@ -12675,16 +12710,38 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         const q = m.re ? byId[m.re] : null;
         const quote = m.re ? `<button type="button" class="chat-q" data-cjump="${escapeHtml(m.re)}">↪ ${q ? `<b data-noi18n>${escapeHtml(q.nome)}</b>: ${q.st === 'eliminato' ? T('messaggio eliminato') : `<span data-noi18n>${escapeHtml(q.txt.slice(0, 90))}</span>`}` : T('messaggio precedente')}</button>` : '';
         const seg = m.seg && m.seg.length ? `<div class="chat-flag">${m.st === 'nascosto' ? T('Nascosto: in attesa di un amministratore') : T('Segnalato')} · ${m.seg.length} · ${[...new Set(m.seg.map(x => T(x.m)))].join(', ')}</div>` : m.st === 'nascosto' ? `<div class="chat-flag">${T('Nascosto dopo le segnalazioni: lo vedi solo tu finché un amministratore non decide.')}</div>` : '';
-        const body = m.st === 'eliminato' ? `<p class="chat-del">${T('Messaggio eliminato')}</p>` : `${quote}<p class="chat-t" data-noi18n>${chatText(m.txt)}</p>`;
-        const foot = m.st === 'eliminato' || m.sending ? '' : `<div class="chat-f">
+        const img = m.fotoLocal ? `<span class="chat-img"><img src="${m.fotoLocal}" alt="${escapeHtml(T('Foto'))}"></span>` : m.foto ? `<button type="button" class="chat-img" data-cimg="${m.id}"><img alt="${escapeHtml(T('Foto'))}"${chat.photos[m.id] && typeof chat.photos[m.id] === 'string' ? ` src="${chat.photos[m.id]}"` : ''}></button>` : '';
+        const body = m.st === 'eliminato' ? `<p class="chat-del">${T('Messaggio eliminato')}</p>` : `${quote}${img}${m.txt ? `<p class="chat-t" data-noi18n>${chatText(m.txt)}</p>` : ''}`;
+        const foot = m.st === 'eliminato' || m.sending || m.queued ? '' : `<div class="chat-f">
             <button type="button" data-cup="${m.id}" class="${m.iUp ? 'on' : ''}" aria-label="${T('Mi piace')}">👍${m.up ? ' ' + m.up : ''}</button>
             <button type="button" data-cre="${m.id}">${T('Rispondi')}</button>
             <button type="button" data-cmore="${m.id}" aria-label="${T('Altro')}">⋯</button></div>`;
-        return `${dayH}<div class="chat-m${m.mine ? ' mine' : ''}${m.st === 'nascosto' ? ' hid' : ''}${m.sending ? ' sending' : ''}" id="cm_${m.id}">
-          <div class="chat-h"><b data-noi18n>${escapeHtml(m.mine ? T('Tu') : m.nome)}</b>${m.soc && !m.mine ? `<span data-noi18n>${escapeHtml(m.soc)}</span>` : ''}<span style="margin-left:auto">${m.sending ? T('invio…') : chatTime(m.ms)}</span></div>
+        return `${dayH}<div class="chat-m${m.mine ? ' mine' : ''}${m.st === 'nascosto' ? ' hid' : ''}${m.sending ? ' sending' : ''}${m.queued ? ' queued' : ''}${!m.mine && chatMentionsMe(m.txt) ? ' me-at' : ''}" id="cm_${m.id}">
+          <div class="chat-h"><b data-noi18n>${escapeHtml(m.mine ? T('Tu') : m.nome)}</b>${m.soc && !m.mine ? `<span data-noi18n>${escapeHtml(m.soc)}</span>` : ''}<span style="margin-left:auto">${m.queued ? T('in attesa di campo') : m.sending ? T('invio…') : chatTime(m.ms)}</span></div>
           ${seg}${body}${foot}</div>`;
       }).join('');
       if (!keepScroll || atBottom) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: keepScroll ? 'smooth' : 'auto' }));
+      box.querySelectorAll('[data-cimg] img:not([src])').forEach(im => chatPhotoLoad(im.parentNode.dataset.cimg).then(src => { if (src) im.src = src; }));
+      chatRenderPin();
+    }
+    /** Foto di un messaggio: chiesta al server una volta sola, poi tenuta in memoria finché l'app è aperta. */
+    function chatPhotoLoad(id, pin) {
+      const k = pin ? 'pin:' + id : id;
+      if (typeof chat.photos[k] === 'string') return Promise.resolve(chat.photos[k]);
+      if (chat.photos[k]) return chat.photos[k];
+      return (chat.photos[k] = accountCall({ action: 'chatPhoto', token: account.token, id, pin: !!pin })
+        .then(d => { if (d.status !== 'success') throw new Error(d.message); return (chat.photos[k] = d.data); })
+        .catch(() => { delete chat.photos[k]; return ''; }));
+    }
+    function chatRenderPin() {
+      const box = $('chatPin'), p = chat.pin;
+      if (!p || p.until <= Date.now() || chat.onlyFlag) { box.hidden = true; return; }
+      box.hidden = false;
+      const fino = new Date(p.until).toLocaleTimeString(typeof LANG === 'string' ? LANG : 'it', { hour: '2-digit', minute: '2-digit' });
+      box.innerHTML = `<span aria-hidden="true">📌</span><div class="pin-t"><b data-noi18n>${escapeHtml(p.nome)}</b> <small>· ${escapeHtml(Tf('fissato fino alle {0}', fino))}</small>
+          ${p.foto ? `<span class="chat-img" style="min-height:0"><img data-pinimg alt=""></span>` : ''}${p.txt ? `<p data-noi18n>${chatText(p.txt)}</p>` : ''}</div>
+        ${chat.admin ? `<button type="button" class="btn-xs" data-unpin>${T('Togli')}</button>` : ''}`;
+      const im = box.querySelector('[data-pinimg]'); if (im) chatPhotoLoad(p.id, true).then(src => { if (src) im.src = src; });
     }
     function chatGate() {
       const g = $('chatGate'), comp = $('chatComposer');
@@ -12704,13 +12761,16 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (m) $('chatMuted').textContent = chat.muted > 9e14 ? T('Un amministratore ti ha escluso dalla chat: puoi solo leggere.')
         : Tf('Non puoi scrivere fino alle {0}.', new Date(chat.muted).toLocaleTimeString(typeof LANG === 'string' ? LANG : 'it', { hour: '2-digit', minute: '2-digit' }));
       $('chatInput').disabled = m; $('chatSend').disabled = m || chat.sending;
+      const fp = $('chatFotoPrev'); fp.hidden = !chat.foto; if (chat.foto) fp.querySelector('img').src = chat.foto;
+      $('chatFotoBtn').disabled = m;
       const r = $('chatReply'); r.hidden = !chat.re;
       if (chat.re) { const q = chat.msgs.find(x => x.id === chat.re); r.querySelector('span').textContent = q ? `↪ ${q.mine ? T('Tu') : q.nome}: ${q.txt.slice(0, 80)}` : ''; }
     }
     function chatApply(d) {
       if (!d || d.status !== 'success') return false;
       if (d.unchanged) return false;
-      chat.rev = d.rev; chat.msgs = d.msgs || []; chat.admin = !!d.admin; chat.ok = !!d.ok; chat.muted = Number(d.muted) || 0; chat.pending = Number(d.pending) || 0; chat.loaded = true;
+      chat.rev = d.rev; chat.msgs = d.msgs || []; chat.pin = d.pin || null; chat.words = d.words || [];
+      $('chatWordsBtn').hidden = !d.admin; chat.admin = !!d.admin; chat.ok = !!d.ok; chat.muted = Number(d.muted) || 0; chat.pending = Number(d.pending) || 0; chat.loaded = true;
       const last = chat.msgs.reduce((a, m) => Math.max(a, m.ms), 0);
       if (last > Number(lsGet(CHAT_LAST_KEY, '0'))) chat.activeAt = Date.now();
       if (last) { lsSet(CHAT_LAST_KEY, String(Math.max(last, Number(lsGet(CHAT_LAST_KEY, '0'))))); if (chatOpenNow()) lsSet(CHAT_SEEN_KEY, String(Date.now())); }
@@ -12739,14 +12799,92 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       if (!chatGate()) return;
       if (scriptVersion > 1 && scriptVersion < 38) { $('chatList').innerHTML = `<p class="chat-empty">${T('La chat arriva con il prossimo aggiornamento del server.')}</p>`; $('chatComposer').hidden = true; return; }
       lsSet(CHAT_SEEN_KEY, String(Date.now())); chatDot();
+      chatQueueRestore();
+      $('chatMic').hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
+      $('chatFotoBtn').hidden = scriptVersion > 1 && scriptVersion < 39;
       chatRender(false); chatComposerState();
       chat.activeAt = Date.now();
       await chatPoll(!chat.loaded);
       chatRender(false); chatComposerState();
-      if (chat.loaded && !chat.ok && lsGet(CHAT_RULES_KEY) !== '1') chatRules(true);
+      if (chat.loaded && !chat.ok && lsGet(CHAT_RULES_KEY) !== '1') await chatRules(true);
+      if (chat.prefill && chatOpenNow()) { const i = $('chatInput'); i.value = chat.prefill + (i.value ? ' ' + i.value : ''); chat.prefill = ''; chatGrow(); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+      chatPushHint();
+      chatFlush();
       chatSchedule();
     }
-    function chatLeave() { clearTimeout(chat.timer); chat.timer = null; const c = $('chatComposer'); if (c) c.hidden = true; }
+    function chatLeave() { clearTimeout(chat.timer); chat.timer = null; chatMicStop(); const c = $('chatComposer'); if (c) c.hidden = true; }
+    /** Dalle altre schermate: apre la chat con il messaggio già iniziato. */
+    function chatAsk(prefill) {
+      if (!canRead()) { toast(T('La chat è riservata agli account approvati: serve per aiutarsi tra tecnici.'), 'info', 4000); return; }
+      chat.prefill = String(prefill || '');
+      if (!$('modal').hidden) { try { closeModal(false); } catch (e) {} }
+      openScreen('chatScreen', 'Chat dei tecnici', 'Aiutiamoci tra colleghi');
+    }
+    async function chatPushHint() {
+      const b = $('chatPush'); b.hidden = true;
+      if (!canRead() || lsGet(CHAT_PUSH_KEY) === 'no' || typeof pushStatus !== 'function') return;
+      try { if ((await pushStatus()) === 'off' && chatOpenNow()) b.hidden = false; } catch (e) {}
+    }
+    /* dettatura: il telefono scrive quello che dici */
+    function chatMicStop() { const r = chat.mic; chat.mic = null; if (r) { try { r.stop(); } catch (e) {} } const b = $('chatMic'); if (b) b.classList.remove('on'); }
+    function chatMicToggle() {
+      if (chat.mic) { chatMicStop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+      const inp = $('chatInput'), base = inp.value ? inp.value.replace(/\s*$/, ' ') : '';
+      const r = new SR(); chat.mic = r;
+      r.lang = (LANGS[LANG] && LANGS[LANG].tts) || 'it-IT'; r.continuous = true; r.interimResults = true;
+      let fin = '';
+      r.onresult = e => {
+        let inter = '';
+        for (let k = e.resultIndex; k < e.results.length; k++) { const t = e.results[k][0].transcript; if (e.results[k].isFinal) fin += t; else inter += t; }
+        inp.value = (base + fin + inter).slice(0, 1000); chatGrow(); chat.activeAt = Date.now();
+      };
+      r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast(T('Microfono negato: abilitalo nelle impostazioni del browser.'), 'error', 4000); chatMicStop(); };
+      r.onend = () => { if (chat.mic === r) chatMicStop(); };
+      try { r.start(); $('chatMic').classList.add('on'); toast(T('Parla: tocca di nuovo il microfono per finire.'), 'info', 2500); } catch (e) { chatMicStop(); }
+    }
+    /* foto: rimpicciolita sul telefono (così si toglie anche la posizione GPS che c'è dentro le foto) */
+    async function chatPickPhoto(file) {
+      if (!file) return;
+      try {
+        const img = await loadImage(file);
+        let d = '';
+        for (const [mx, q] of [[1280, .72], [1024, .62], [800, .55], [640, .5]]) { d = resizeTo(img, mx, q); if (d.length <= 550000) break; }
+        if (d.length > 550000) throw new Error(T('Foto troppo grande.'));
+        chat.foto = d; chatComposerState(); $('chatInput').focus();
+      } catch (e) { toast(e.message || T('Immagine non leggibile'), 'error'); }
+    }
+    /* coda dei messaggi scritti senza campo: partono da soli quando torna il segnale */
+    const chatQ = () => { try { return JSON.parse(localStorage.getItem(CHAT_Q_KEY) || '[]'); } catch (e) { return []; } };
+    function chatQSave(l) { try { localStorage.setItem(CHAT_Q_KEY, JSON.stringify(l)); return true; } catch (e) { return false; } }
+    function chatQueueRestore() {
+      const ids = new Set(chat.temp.map(x => x.id));
+      chatQ().forEach(q => { if (!ids.has(q.id)) chat.temp.push({ id: q.id, ms: q.ms, nome: '', soc: '', txt: q.testo, re: q.re || '', up: 0, mine: true, st: '', queued: true, fotoLocal: q.foto || '' }); });
+    }
+    async function chatFlush() {
+      if (chat.flushing || !canRead() || navigator.onLine === false) return;
+      let l = chatQ(); if (!l.length) return;
+      chat.flushing = true; let sent = 0;
+      try {
+        while (l.length) {
+          const q = l[0], tmp = chat.temp.find(x => x.id === q.id);
+          if (tmp) { tmp.queued = false; tmp.sending = true; if (chatOpenNow()) chatRender(true); }
+          try {
+            const d = await accountCall({ action: 'chatSend', token: account.token, testo: q.testo, re: q.re || '', foto: q.foto || '', accept: !chat.ok });
+            if (d.status !== 'success') throw new Error(d.message);
+            chat.ok = true; sent++;
+          } catch (e) {
+            if (e instanceof NetError) { if (tmp) { tmp.sending = false; tmp.queued = true; } break; }
+            toast(T('Un messaggio in attesa non è partito: ') + (e.message || ''), 'error', 6000);
+            const inp = $('chatInput'); if (inp && !inp.value) { inp.value = q.testo; chatGrow(); }
+          }
+          l = chatQ().filter(x => x.id !== q.id); chatQSave(l);
+          chat.temp = chat.temp.filter(x => x.id !== q.id);
+        }
+      } finally { chat.flushing = false; }
+      if (sent) { toast(sent === 1 ? T('Il messaggio in attesa è partito.') : Tf('{0} messaggi in attesa sono partiti.', sent), 'success', 3000); await chatPoll(true); }
+      if (chatOpenNow()) chatRender(true);
+    }
     async function chatRules(first) {
       const ok = await openModal({ title: T('Regole della chat'), okText: first ? T('Accetto') : 'OK', cancelText: first ? T('Non ora') : null, bodyHtml: `
         <p style="margin:0 0 8px">${T('La chat serve a darsi una mano tra tecnici. La leggono tutti gli account approvati.')}</p>
@@ -12755,6 +12893,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <li>${T('Niente dati dei clienti, numeri di telefono, password o codici dei portoni: l’app li copre da sola, ma non scriverli comunque.')}</li>
           <li>${T('Se un messaggio non va bene tocca ⋯ e «Segnala». Con 3 segnalazioni si nasconde finché un amministratore non decide.')}</li>
           <li>${T('Gli amministratori possono eliminare messaggi e silenziare o escludere chi non rispetta le regole.')}</li>
+          <li>${T('Niente foto di persone, documenti o dati dei clienti: anche le foto si possono segnalare.')}</li>
           <li>${T('Gli altri vedono il tuo nome e la tua società. I messaggi si cancellano da soli dopo 24 ore.')}</li>
         </ul>` });
       if (first && ok) { lsSet(CHAT_RULES_KEY, '1'); }
@@ -12762,32 +12901,92 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       return ok;
     }
     async function chatSendNow() {
-      const inp = $('chatInput'), testo = inp.value.trim();
-      if (!testo || chat.sending) return;
+      const inp = $('chatInput'), testo = inp.value.trim(), foto = chat.foto;
+      if ((!testo && !foto) || chat.sending) return;
+      chatMicStop(); $('chatMention').hidden = true;
       if (!chat.ok && lsGet(CHAT_RULES_KEY) !== '1' && !(await chatRules(true))) return;
       chat.sending = true; chat.activeAt = Date.now();
       // il messaggio compare subito; se il server lo rifiuta torna nella casella
-      const tmp = { id: 'tmp' + Date.now(), ms: Date.now(), nome: '', soc: '', txt: testo, re: chat.re || '', up: 0, iUp: false, mine: true, st: '', sending: true };
+      const tmp = { id: 'tmp' + Date.now(), ms: Date.now(), nome: '', soc: '', txt: testo, re: chat.re || '', up: 0, iUp: false, mine: true, st: '', sending: true, fotoLocal: foto || '' };
       const re = chat.re;
-      chat.temp.push(tmp); inp.value = ''; chatGrow(); chat.re = null; chatComposerState(); chatRender(false);
-      const back = () => { chat.temp = chat.temp.filter(x => x !== tmp); if (!inp.value) { inp.value = testo; chatGrow(); } chat.re = re; chatRender(true); };
+      chat.temp.push(tmp); inp.value = ''; chatGrow(); chat.re = null; chat.foto = null; chatComposerState(); chatRender(false);
+      const back = () => { chat.temp = chat.temp.filter(x => x !== tmp); if (!inp.value) { inp.value = testo; chatGrow(); } chat.re = re; if (foto && !chat.foto) chat.foto = foto; chatRender(true); };
+      if (navigator.onLine === false) { chat.sending = false; chatQueueAdd(tmp, testo, re, foto); return; }
       try {
-        const d = await accountCall({ action: 'chatSend', token: account.token, testo, re: re || '', accept: !chat.ok });
+        const d = await accountCall({ action: 'chatSend', token: account.token, testo, re: re || '', foto: foto || '', accept: !chat.ok });
         if (d.status !== 'success') throw new Error(d.message);
         chat.ok = true;
         if (d.hidden && d.hidden.length) toast(T('Inviato. Ho coperto i dati riservati: ') + d.hidden.map(x => T({ telefono: 'numero di telefono', email: 'email', password: 'password', codice: 'codice' }[x] || x)).join(', ') + '.', 'info', 4500);
         tmp.txt = d.testo || testo;
+        if (d.notified) toast(d.notified === 1 ? T('Avvisato con una notifica.') : Tf('{0} colleghi avvisati con una notifica.', d.notified), 'info', 2500);
         for (let i = 0; i < 40 && chat.busy; i++) await new Promise(r => setTimeout(r, 100));   // una domanda già in corso: si aspetta
         await chatPoll(true);
         chat.temp = chat.temp.filter(x => x !== tmp); chatRender(true);
       } catch (e) {
+        if (e instanceof NetError) { chatQueueAdd(tmp, testo, re, foto); return; }
         back();
         const c = e && e.code;
         if (c === 'muted') { chat.muted = Number(e.data && e.data.until) || 9e15; toast(e.message, 'error', 6000); }
         else if (c === 'bad') toast(e.message + (e.data && e.data.left ? ' ' + Tf('Ancora {0} tentativi prima del blocco di un’ora.', e.data.left) : ''), 'error', 6000);
         else if (c === 'rules') { chat.ok = false; lsSet(CHAT_RULES_KEY, ''); toast(e.message, 'info'); }
-        else toast(e instanceof NetError ? T('Senza campo: il messaggio non è partito. Resta scritto, riprova tra poco.') : accountError(e), 'error', 5000);
+        else toast(accountError(e), 'error', 5000);
       } finally { chat.sending = false; chatComposerState(); }
+    }
+    function chatQueueAdd(tmp, testo, re, foto) {
+      tmp.sending = false; tmp.queued = true;
+      const l = chatQ(); l.push({ id: tmp.id, ms: tmp.ms, testo, re: re || '', foto: foto || '' });
+      if (!chatQSave(l) && foto) { l[l.length - 1].foto = ''; chatQSave(l); tmp.fotoLocal = ''; toast(T('Senza campo: la foto non ci sta in memoria, parte solo il testo.'), 'error', 5000); }
+      else toast(T('Senza campo: lo mando da solo appena torna il segnale.'), 'info', 4000);
+      chatRender(true); chatComposerState();
+    }
+    /* @nome: suggerisce i colleghi che hanno scritto in chat */
+    function chatMentionUI() {
+      const inp = $('chatInput'), box = $('chatMention'), before = inp.value.slice(0, inp.selectionStart || inp.value.length);
+      const mm = /(?:^|\s)@([^\s@]{0,20})$/.exec(before);
+      if (!mm) { box.hidden = true; return; }
+      const q = mm[1].toLowerCase(), me = chatMyName();
+      const names = [...new Set(chat.msgs.filter(x => !x.mine && x.nome).map(x => x.nome))].filter(n => n.toLowerCase() !== me && (!q || n.toLowerCase().split(' ').some(w => w.startsWith(q)) || n.toLowerCase().startsWith(q))).slice(0, 6);
+      if (!names.length) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = names.map(n => `<button type="button" data-cat="${escapeHtml(n)}" data-noi18n>@${escapeHtml(n)}</button>`).join('');
+      box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+        const pos = before.length - mm[1].length - 1, after = inp.value.slice(before.length);
+        inp.value = inp.value.slice(0, pos) + '@' + b.dataset.cat + ' ' + after.replace(/^\s+/, '');
+        const c = pos + b.dataset.cat.length + 2; inp.focus(); inp.setSelectionRange(c, c); box.hidden = true; chatGrow();
+      });
+    }
+    async function chatWordsEdit() {
+      const ok = await openModal({ title: T('Parole vietate in più'), okText: T('Salva'), bodyHtml: `
+        <p class="small" style="margin:0 0 8px">${T('Una per riga. Valgono anche le parole che iniziano così e quelle scritte con numeri al posto delle lettere (b4bbeo). Si aggiungono al filtro già presente.')}</p>
+        <textarea id="cwList" class="custom-input" rows="8" style="width:100%;font:inherit" data-noi18n>${escapeHtml((chat.words || []).join('\n'))}</textarea>` });
+      if (!ok) return;
+      const words = ($('cwList') ? $('cwList').value : '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+      const d = await chatCall({ action: 'chatWords', words }, null);
+      if (d) toast(Tf('Elenco salvato: {0} parole.', (d.words || []).length), 'success', 2500);
+    }
+    /** Una risposta utile non si perde dopo 24 ore: diventa una guida (o un passo di una guida già fatta). */
+    async function chatSaveGuide(m) {
+      if (!guidesCustom) { try { await guidesLoad(); } catch (e) {} }
+      const q = m.re ? chat.msgs.find(x => x.id === m.re) : null;
+      const custom = (guidesCustom && guidesCustom.guides) || [];
+      const ok = await openModal({ title: T('Salva come guida'), okText: T('Salva'), bodyHtml: `
+        <p class="small" style="margin:0 0 8px">${T('Resta in Guide installazione anche dopo le 24 ore. Togli nomi e dati dei clienti prima di salvare.')}</p>
+        <div class="field-group"><label class="field-label" for="csgDest">${T('Dove')}</label><select id="csgDest" class="custom-input"><option value="">${T('Nuova guida')}</option>${custom.map(g => `<option value="${escapeHtml(g.id)}" data-noi18n>${escapeHtml(g.title)}</option>`).join('')}</select></div>
+        <div class="field-group" id="csgTitleG"><label class="field-label" for="csgTitle">${T('Titolo')}</label><input id="csgTitle" class="custom-input" maxlength="80" value="${escapeHtml((q && q.txt ? q.txt : m.txt).replace(/\s+/g, ' ').slice(0, 80))}"></div>
+        <div class="field-group"><label class="field-label" for="csgSteps">${T('Passi (uno per riga)')}</label><textarea id="csgSteps" class="custom-input" rows="6" style="width:100%;font:inherit">${escapeHtml(m.txt.split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ý0-9])/).map(x => x.trim()).filter(Boolean).join('\n'))}</textarea></div>`,
+        onOpen: () => { const d = $('csgDest'); d.onchange = () => { $('csgTitleG').hidden = !!d.value; }; $('csgTitle').focus(); } });
+      if (!ok) return;
+      const dest = $('csgDest') ? $('csgDest').value : '', steps = ($('csgSteps') ? $('csgSteps').value : '').split('\n').map(x => x.trim()).filter(Boolean);
+      if (!steps.length) { toast(T('Scrivi almeno un passo.'), 'error'); return; }
+      const base = dest ? custom.find(g => g.id === dest) : null;
+      const guide = base ? { ...base, steps: (base.steps || []).concat(steps) } : { title: ($('csgTitle') ? $('csgTitle').value : '').trim(), op: T('Dalla chat'), intro: T('Risposta utile salvata dalla chat dei tecnici.'), fields: [], steps, secret: false, c: '#0d9488' };
+      if (!base && (guide.title || '').length < 3) { toast(T('Scrivi il titolo della guida.'), 'error'); return; }
+      try {
+        const d = await accountCall({ action: 'guideSave', token: account.token, guide });
+        if (d.status !== 'success') throw new Error(d.message);
+        try { await guidesLoad(); } catch (e) {}
+        toast(base ? T('Aggiunto alla guida.') : T('Salvata in Guide installazione.'), 'success', 3000);
+      } catch (e) { toast(e instanceof NetError ? T('Serve la connessione a internet.') : accountError(e), 'error', 4000); }
     }
     function chatGrow() { const i = $('chatInput'); i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; }
     async function chatCall(payload, okMsg) {
@@ -12805,6 +13004,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       acts.push(['copy', 'i-copy', T('Copia il testo')]);
       if (!m.mine) acts.push(m.iSeg ? ['', 'i-flag', T('Hai già segnalato questo messaggio')] : ['report', 'i-flag', T('Segnala')]);
       if (m.mine) acts.push(['mydel', 'i-trash', T('Elimina il mio messaggio')]);
+      if (chat.admin && !m.st) acts.push(['pin1', 'i-pin', T('Fissa in alto per 1 ora')], ['pin4', 'i-pin', T('Fissa in alto per 4 ore')], ['pin12', 'i-pin', T('Fissa in alto per 12 ore')]);
+      if (chat.admin && m.txt) acts.push(['save', 'i-book', T('Salva come guida')]);
       if (chat.admin && !m.mine) {
         if (m.st === 'nascosto') acts.push(['restore', 'i-eye', T('Rimetti visibile')]);
         else if (m.seg && m.seg.length) acts.push(['dismiss', 'i-check', T('Ignora le segnalazioni')]);
@@ -12815,6 +13016,8 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         bodyHtml: `<div class="chat-acts">${acts.map(([k, ic, l]) => `<button type="button" class="btn-action secondary" ${k ? `data-cact="${k}"` : 'disabled'}><svg><use href="#${ic}"/></svg> ${escapeHtml(l)}</button>`).join('')}</div>`,
         onOpen: () => $('modalBody').querySelectorAll('[data-cact]').forEach(b => b.onclick = () => { pick = b.dataset.cact; closeModal(true); }) });
       if (!pick) return;
+      if (pick.startsWith('pin')) { const h = Number(pick.slice(3)); chatCall({ action: 'chatMod', id, op: 'pin', hours: h }, Tf('Fissato in alto per {0} ore.', h)); return; }
+      if (pick === 'save') { chatSaveGuide(m); return; }
       if (pick === 'copy') { const ok = await copyText(m.txt); toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600); return; }
       if (pick === 'report') {
         let mot = null;
@@ -12840,6 +13043,18 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     function initChat() {
       chatDot();
       $('chatSend').addEventListener('click', chatSendNow);
+      $('chatFotoBtn').addEventListener('click', () => $('chatFile').click());
+      $('chatFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; chatPickPhoto(f); });
+      $('chatFotoX').addEventListener('click', () => { chat.foto = null; chatComposerState(); });
+      $('chatMic').addEventListener('click', chatMicToggle);
+      $('chatWordsBtn').addEventListener('click', chatWordsEdit);
+      $('chatPushOn').addEventListener('click', async () => { $('chatPush').hidden = true; if (!(await enablePush())) chatPushHint(); });
+      $('chatPushNo').addEventListener('click', () => { lsSet(CHAT_PUSH_KEY, 'no'); $('chatPush').hidden = true; });
+      $('chatPin').addEventListener('click', e => {
+        if (e.target.closest('[data-unpin]')) { chatCall({ action: 'chatMod', op: 'unpin' }, T('Avviso tolto.')); return; }
+        const el = chat.pin && $('cm_' + chat.pin.id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+      });
+      $('chatInput').addEventListener('input', chatMentionUI);
       $('chatInput').addEventListener('input', () => { chatGrow(); const was = Date.now() - chat.activeAt > 120000; chat.activeAt = Date.now(); if (was && chatOpenNow()) { chatPoll(); chatSchedule(); } });
       $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); chatSendNow(); } });
       $('chatReplyX').addEventListener('click', () => { chat.re = null; chatComposerState(); });
@@ -12855,10 +13070,12 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         }
         if ((b = g('[data-cre]'))) { chat.re = b.dataset.cre; chatComposerState(); $('chatInput').focus(); return; }
         if ((b = g('[data-cmore]'))) { chatMore(b.dataset.cmore); return; }
+        if ((b = g('[data-cimg]'))) { const src = await chatPhotoLoad(b.dataset.cimg); const m = chat.msgs.find(x => x.id === b.dataset.cimg); if (src) openModal({ title: m ? m.nome : T('Foto'), okText: T('Chiudi'), cancelText: null, bodyHtml: `<img src="${src}" alt="" style="width:100%;border-radius:12px">` }); return; }
         if ((b = g('[data-cjump]'))) { const el = $('cm_' + b.dataset.cjump); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
       });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && chatOpenNow()) { chat.activeAt = Date.now(); chatPoll(); chatSchedule(); } });
-      window.addEventListener('online', () => { if (chatOpenNow()) chatPoll(); });
+      window.addEventListener('online', () => { chatFlush(); if (chatOpenNow()) chatPoll(); });
+      setTimeout(chatFlush, 4000);   // messaggi rimasti in coda da prima
     }
 
     function initGuides() {
@@ -12876,6 +13093,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         if (g('[data-gdel]')) { guideRemove(guidesCustom.guides.find(x => x.id === cur.id)); return; }
         if ((b = g('[data-guide]'))) { guideCur = b.dataset.guide; guideRender(); window.scrollTo({ top: 0 }); return; }
         if (g('[data-gback]')) { guideCur = null; guideRender(); return; }
+        if (g('[data-gchat]')) { const cg = allGuides().find(x => x.id === guideCur); if (cg) chatAsk(Tf('Guida «{0}»:', T(cg.title)) + ' '); return; }
         if ((b = g('[data-gcopy]'))) { copyText(b.dataset.gcopy).then(ok => toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600)); return; }
         if ((b = g('[data-gshow]'))) { const v = b.parentElement.querySelector('[data-gval]'); const hid = v.classList.toggle('gd-hide'); v.textContent = hid ? '••••••' : v.dataset.gval; return; }
         if ((b = g('[data-gmode]'))) { guideModeSel[cur.id] = b.dataset.gmode; guideRender(); return; }
@@ -12945,6 +13163,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
           <small>${escapeHtml([e.cli, e.pfs && 'PFS ' + e.pfs, e.note].filter(Boolean).join(' · '))}</small>
           <div class="ont-i-f"><small>${escapeHtml(e.data)}</small><span>
             <button type="button" class="btn-xs" data-ontshare><svg><use href="#i-share"/></svg> ${T('Invia')}</button>
+            ${canRead() ? `<button type="button" class="btn-xs" data-ontchat aria-label="${escapeHtml(T('Chiedi in chat'))}"><svg><use href="#i-chat"/></svg></button>` : ''}
             <button type="button" class="btn-xs danger" data-ontdel aria-label="${escapeHtml(T('Elimina'))}"><svg><use href="#i-trash"/></svg></button></span></div>
         </div>`).join('') : `<p class="ps-none">${all.length ? T('Nessun ONT trovato.') : T('Ancora nessun ONT salvato. Scansiona il S/N dall’etichetta dell’ONT.')}</p>`;
     }
@@ -12970,6 +13189,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         const c = e.target.closest('[data-ontcopy]');
         if (c) { copyText(en[c.dataset.ontcopy]).then(ok => toast(ok ? Tf('Copiato: {0}', en[c.dataset.ontcopy]) : T('Copia non riuscita.'), ok ? 'success' : 'error', 1800)); return; }
         if (e.target.closest('[data-ontshare]')) { shareText(ontText(en), 'ONT ' + en.sn); return; }
+        if (e.target.closest('[data-ontchat]')) { chatAsk(`ONT ${en.sn}${en.mac ? ' · MAC ' + en.mac : ''}: `); return; }   // senza cliente né indirizzo
         if (e.target.closest('[data-ontdel]')) {
           l.splice(pos, 1); ontStore(l); ontList();
           undoToast(Tf('ONT {0} eliminato.', en.sn), { undo: () => { const x = ontLoad(); if (!x.some(y => y.id === en.id)) { x.splice(Math.min(pos, x.length), 0, en); ontStore(x); } ontList(); } });

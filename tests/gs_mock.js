@@ -45,5 +45,5 @@ const ctx={
   ScriptApp:chain({}), Logger:{log:()=>{}}, console, Date, JSON, Math, Object, Array, String, Number, BigInt, RegExp, Error, Promise, Map, Set
 };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','apps-script','Code.gs'),'utf8')+'\n;globalThis.__T={hashPwd_,readUsers_,usersSheet_,logSheet_,countFullDownload_,authUser_,makeToken_,listUsers_,devWarn_,ribSheet_,logSheet_,kvGet_,kvSet_,kvAll_,chatBad_,chatWords_,chatMask_,chatPurge_,purgeUser_};',ctx);
+vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','apps-script','Code.gs'),'utf8')+'\n;globalThis.__T={hashPwd_,readUsers_,usersSheet_,logSheet_,countFullDownload_,authUser_,makeToken_,listUsers_,devWarn_,ribSheet_,logSheet_,kvGet_,kvSet_,kvAll_,chatBad_,chatWords_,chatMask_,chatPurge_,purgeUser_,pushSheet_,msgSheet_};',ctx);
 module.exports={ctx,sheets,props,cache,mails,drive,call:b=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify(b)}}).getContent())};

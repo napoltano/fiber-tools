@@ -73,4 +73,40 @@ m.call({action:'data',token:t4}); check('non più di una pulizia ogni 30 minuti'
 m.props.CHAT_PURGE='0'; T.chatPurge_(); check('pulizia successiva', !JSON.stringify(m.sheets.Chat.data).includes('vecchio2'));
 r=m.call({action:'data',token:tO}); check('all’apertura l’app riceve l’ora dell’ultimo messaggio', r.chatLast>0, r.chatLast);
 const mk2=T.chatMask_('chiamami al 333 123 4567 o +39 333 1234567'); check('lo spazio prima resta e anche +39 è coperto', mk2.text==='chiamami al [numero nascosto] o [numero nascosto]', mk2.text);
+
+// ---- v39: menzioni, notifiche, foto, avviso fissato, parole vietate
+const PUSH=[]; m.ctx.notify_=(emails,titolo,testo,link)=>{PUSH.push({emails,titolo,testo,link});return emails.length};
+clr(); let s1=m.call({action:'chatSend',token:t4,testo:'Domanda per @Paolo Neri: com’è il SICO?',accept:true});
+check('menzione: notifica solo a Paolo', s1.status==='success'&&s1.notified===1&&PUSH.length===1&&PUSH[0].emails.join()==='t3@x.it', PUSH);
+check('…con il titolo giusto e il link alla chat', PUSH[0].titolo==='Sara Gialli ti ha nominato in chat'&&PUSH[0].link==='#chat', PUSH[0]);
+m.call({action:'chatMod',token:tO,id:id2,op:'mute',hours:0});
+clr(); let s2=m.call({action:'chatSend',token:t2,testo:'Ciao Sara',re:s1.id});
+check('risposta: notifica a chi aveva scritto', s2.status==='success'&&s2.notified===1&&PUSH[1].emails.join()==='t4@x.it'&&PUSH[1].titolo==='Anna Verdi ti ha risposto in chat', [s2,PUSH[1]]);
+clr(); let s3=m.call({action:'chatSend',token:t2,testo:'nessuna menzione qui, solo un @ a caso'}); check('nessuna notifica a tutti', s3.notified===0&&PUSH.length===2, s3);
+clr(); m.call({action:'chatSend',token:t2,testo:'@Anna Verdi parlo da sola'}); check('non si notifica se stessi', PUSH.length===2);
+// foto
+const JPG='data:image/jpeg;base64,'+Buffer.from('fintafoto').toString('base64');
+clr(); let f1=m.call({action:'chatSend',token:t4,testo:'',foto:JPG}); check('si manda una foto anche senza testo', f1.status==='success', f1);
+r=m.call({action:'chatPoll',token:t2}); const fm=r.msgs.find(x=>x.id===f1.id); check('il messaggio ha la foto, senza indirizzo del file', fm&&fm.foto===1&&!JSON.stringify(fm).includes('F'+'1'), fm);
+r=m.call({action:'chatPhoto',token:t2,id:f1.id}); check('un collega approvato vede la foto', r.status==='success'&&r.data===JPG, r);
+r=m.call({action:'chatPhoto',id:f1.id}); check('senza account niente foto', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t4,testo:'x',foto:'data:image/png;base64,AAAA'}); check('solo JPEG', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t4,testo:'x',foto:'data:image/jpeg;base64,'+'A'.repeat(600000)}); check('foto troppo grande respinta', r.status==='error');
+const fid=m.sheets.Chat.data.find(x=>x[0]===f1.id)[12];
+m.call({action:'chatDelete',token:t4,id:f1.id}); check('messaggio eliminato: la foto va nel cestino', m.drive[fid].trashed===true);
+// avviso fissato
+r=m.call({action:'chatMod',token:tO,id:s1.id,op:'pin',hours:13}); check('avviso: oltre 12 ore non si può', r.status==='error'&&/12 ore/.test(r.message), r);
+r=m.call({action:'chatMod',token:tT,id:s1.id,op:'pin',hours:4}); check('un tecnico non fissa avvisi', r.status==='error');
+r=m.call({action:'chatMod',token:tO,id:s1.id,op:'pin',hours:12}); r=m.call({action:'chatPoll',token:t2});
+check('avviso in alto per 12 ore', r.pin&&/SICO/.test(r.pin.txt)&&Math.abs(r.pin.until-Date.now()-12*36e5)<6e4&&!r.pin.email, r.pin);
+m.props.CHAT_PIN=JSON.stringify(Object.assign(JSON.parse(m.props.CHAT_PIN),{until:Date.now()-1})); r=m.call({action:'chatPoll',token:t2}); check('scadute le ore l’avviso sparisce', !r.pin);
+m.call({action:'chatMod',token:tO,id:s1.id,op:'pin',hours:1}); m.call({action:'chatMod',token:tO,op:'unpin'}); r=m.call({action:'chatPoll',token:t2}); check('l’amministratore lo toglie', !r.pin);
+// parole vietate dall'app
+clr(); r=m.call({action:'chatSend',token:t2,testo:'sei un babbeo'}); check('prima passa', r.status==='success', r);
+r=m.call({action:'chatWords',token:tT,words:['babbeo']}); check('un tecnico non cambia le parole', r.status==='error');
+r=m.call({action:'chatWords',token:tO,words:['Babbeo','  ','x']}); check('l’amministratore aggiunge una parola', r.status==='success'&&r.words.length===1&&r.words[0]==='babbeo', r);
+clr(); r=m.call({action:'chatSend',token:t2,testo:'sei un b4bb3o'}); check('ora non passa (anche scritta con i numeri)', r.status==='error'&&r.code==='bad', r);
+clr(); r=m.call({action:'chatSend',token:t2,testo:'babbeone tutti'}); check('…e le parole che iniziano così', r.status==='error'&&r.code==='bad', r);
+r=m.call({action:'chatPoll',token:tO}); check('l’amministratore vede l’elenco', Array.isArray(r.words)&&r.words.includes('babbeo'));
+r=m.call({action:'chatPoll',token:t2}); check('i tecnici no', r.words===undefined);
 console.log('FALLITI:', fails||'nessuno');

@@ -151,4 +151,55 @@ r=m.call({action:'chatMod',token:tO,id:dm1,op:'delete'}); check('…e può elimi
 r=m.call({action:'chatPoll',token:tO}); check('dopo la decisione non lo vede più', !(r.dmRep||[]).some(x=>x.id===dm1));
 // cancellazione account
 T.purgeUser_('t2@x.it','ANNA VERDI'); check('account cancellato: spariscono anche i privati ricevuti', !JSON.stringify(m.sheets.Chat.data).includes('t2@x.it'));
+
+// ---- v41
+['t3@x.it','t4@x.it'].forEach(e=>T.kvSet_('chat_mute_'+e,'0'));
+clr(); const q1=m.call({action:'chatSend',token:t4,testo:'Come si entra nel SICO?'}).id;
+clr(); const a1=m.call({action:'chatSend',token:t3,testo:'Numero ordine FW',re:q1}).id;
+clr(); const a2=m.call({action:'chatSend',token:t5,testo:'boh',accept:true}).id;
+r=m.call({action:'chatSolve',token:t3,id:q1,ans:a1}); check('risolto: solo chi ha chiesto', r.status==='error');
+r=m.call({action:'chatSolve',token:t4,id:q1,ans:a2}); check('risolto: solo una risposta a quella domanda', r.status==='error');
+r=m.call({action:'chatSolve',token:t4,id:q1,ans:a1}); check('Sara segna la risposta giusta', r.status==='success'&&r.solved===a1, r);
+r=m.call({action:'chatPoll',token:t5}); check('tutti vedono la domanda risolta', r.msgs.find(x=>x.id===q1).solved===a1);
+r=m.call({action:'chatSolve',token:tO,id:q1,ans:''}); check('un amministratore può togliere il risolto', r.status==='success'&&!m.call({action:'chatPoll',token:t5}).msgs.find(x=>x.id===q1).solved);
+// vocale
+const AUD='data:audio/webm;codecs=opus;base64,'+Buffer.from('vocefinta').toString('base64');
+clr(); r=m.call({action:'chatSend',token:t5,audio:AUD}); check('messaggio vocale', r.status==='success', r); const v1=r.id;
+r=m.call({action:'chatPoll',token:t3}); check('…segnato come vocale', r.msgs.find(x=>x.id===v1).audio===1);
+r=m.call({action:'chatPhoto',token:t3,id:v1,kind:'audio'}); check('…e si ascolta', r.status==='success'&&r.data.startsWith('data:audio/webm'), r);
+clr(); r=m.call({action:'chatSend',token:t5,audio:'data:audio/webm;base64,'+'A'.repeat(800000)}); check('vocale troppo lungo respinto', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t5,audio:'data:text/html;base64,AAAA'}); check('solo audio', r.status==='error');
+// posizione e scheda
+clr(); r=m.call({action:'chatSend',token:t5,pos:'40.85,14.26'}); check('la posizione non si manda nel gruppo', r.status==='error'&&/privato/.test(r.message), r);
+const uh3=m.call({action:'chatPoll',token:t5}).msgs.find(x=>x.nome==='Paolo Neri').uh;
+clr(); r=m.call({action:'chatSend',token:t5,to:uh3,pos:'40.851234,14.268'}); check('«Sono qui» in privato', r.status==='success', r);
+r=m.call({action:'chatPoll',token:t3}); const pc=r.dms.find(c=>c.nome==='Gino Rosa'); check('il collega vede la posizione', pc&&pc.msgs.some(x=>x.pos==='40.85123,14.26800'), pc);
+clr(); r=m.call({action:'chatSend',token:t5,to:uh3,pos:'999,14'}); check('posizione inventata respinta', r.status==='error');
+clr(); r=m.call({action:'chatSend',token:t5,testo:'',card:{t:'pfs',v:'NA_01-PFS',l:'PFS NA_01'}}); check('scheda PFS', r.status==='success', r);
+r=m.call({action:'chatPoll',token:t3}); check('…la vedono tutti', r.msgs.some(x=>x.card&&x.card.t==='pfs'&&x.card.v==='NA_01-PFS'));
+clr(); r=m.call({action:'chatSend',token:t5,testo:'x',card:{t:'js',v:'<script>'}}); check('scheda non valida respinta', r.status==='error');
+// limite conversazioni nuove
+const extra=[]; for(let i=0;i<11;i++){ sh.appendRow([`n${i}@x.it`,`NUOVO ${i}`,'attivo','tecnico',hash,salt,'','',now,now,'X','D','','']); const tk=tok(`n${i}@x.it`); clr(); m.call({action:'chatSend',token:tk,testo:'ciao a tutti',accept:true}); extra.push(m.call({action:'chatPoll',token:tk}).me); }
+let okN=0, last=null; for(const uh of extra){ clr(); last=m.call({action:'chatSend',token:t5,to:uh,testo:'offerta!'}); if(last.status==='success') okN++; }
+check('al massimo 10 conversazioni private nuove al giorno (quella con Paolo conta già)', okN===9&&last.code==='busy', [okN,last]);
+clr(); r=m.call({action:'chatSend',token:t5,to:uh3,testo:'con te ho già parlato'}); check('le conversazioni già iniziate non contano', r.status==='success', r);
+// non disturbare
+PUSH.length=0;
+r=m.call({action:'chatPrefs',token:t3,prefs:{from:0,to:0,group:false,muted:[]}}); check('preferenze salvate', r.status==='success'&&r.prefs.group===false);
+clr(); m.call({action:'chatSend',token:t4,testo:'Grazie',re:a1}); check('notifiche della chat di gruppo spente: nessuna notifica', PUSH.length===0, PUSH);
+const uh5=m.call({action:'chatPoll',token:t5}).me;
+r=m.call({action:'chatPrefs',token:t3,prefs:{group:true,muted:[uh5]}});
+clr(); m.call({action:'chatSend',token:t5,to:uh3,testo:'ehi'}); check('conversazione silenziata: nessuna notifica', PUSH.length===0, PUSH);
+const hNow=Number(new Intl.DateTimeFormat('it-IT',{hour:'numeric',hour12:false,timeZone:'Europe/Rome'}).format(new Date()));
+r=m.call({action:'chatPrefs',token:t3,prefs:{from:hNow,to:(hNow+1)%24,group:true,muted:[]}});
+clr(); m.call({action:'chatSend',token:t5,to:uh3,testo:'ehi2'}); check('nell’orario «non disturbare»: nessuna notifica', PUSH.length===0, PUSH);
+r=m.call({action:'chatPrefs',token:t3,prefs:{from:null,to:null,group:true,muted:[]}});
+clr(); m.call({action:'chatSend',token:t5,to:uh3,testo:'ehi3'}); check('tolto: la notifica arriva', PUSH.length===1, PUSH);
+// risposte rapide e riepilogo
+r=m.call({action:'chatPoll',token:t3}); check('risposte rapide di base', r.quick&&r.quick.includes('Arrivo'));
+r=m.call({action:'chatQuick',token:t3,quick:['x']}); check('un tecnico non le cambia', r.status==='error');
+r=m.call({action:'chatQuick',token:tO,quick:['Arrivo tra 10 minuti','sei uno stronzo','  ','Ho finito']}); check('l’amministratore le cambia (le parolacce no)', r.quick.join('|')==='Arrivo tra 10 minuti|Ho finito', r);
+m.call({action:'chatReact',token:t5,id:a1});
+r=m.call({action:'chatStats',token:tO}); check('riepilogo per l’amministratore', r.status==='success'&&Object.values(r.days)[0].messaggi>0&&r.top.some(x=>x.nome==='Paolo Neri')&&r.now.people>0, r);
+r=m.call({action:'chatStats',token:t3}); check('…non per i tecnici', r.status==='error');
 console.log('FALLITI:', fails||'nessuno');

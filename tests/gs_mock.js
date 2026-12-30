@@ -31,7 +31,11 @@ const ctx={
   CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=String(v)},remove:k=>{delete cache[k]},getAll:ks=>Object.fromEntries(ks.filter(k=>k in cache).map(k=>[k,cache[k]])),putAll:o=>Object.assign(cache,o)})},
   LockService:{getScriptLock:()=>({tryLock:()=>{ctx.__lock=true;return true},hasLock:()=>!!ctx.__lock,releaseLock:()=>{ctx.__lock=false},waitLock:()=>{}})},
   MailApp:{sendEmail:o=>mails.push(o),getRemainingDailyQuota:()=>100},
-  Utilities:{formatDate:(d,tz,f)=>{const p=x=>String(x).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`},
+  Utilities:{formatDate:(d,tz,f)=>{const p=x=>String(x).padStart(2,'0');
+    const o=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz||'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));
+    if(o.hour==='24')o.hour='00';
+    if(!f||f==='dd/MM/yyyy HH:mm') return `${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}`;
+    return f.replace(/yyyy|MM|dd|HH|H|mm|ss/g,t=>({yyyy:o.year,MM:o.month,dd:o.day,HH:o.hour,H:String(Number(o.hour)),mm:o.minute,ss:o.second})[t]);},
     computeHmacSha256Signature:(v,k)=>[...crypto.createHmac('sha256',Buffer.from(typeof k==='string'?k:Uint8Array.from(k.map(x=>x&255)))).update(Buffer.from(typeof v==='string'?v:Uint8Array.from(v.map(x=>x&255)))).digest()].map(x=>x>127?x-256:x),
     newBlob:s=>{const buf=Array.isArray(s)?Buffer.from(Uint8Array.from(s.map(x=>x&255))):Buffer.from(String(s));return {getBytes:()=>[...buf].map(x=>x>127?x-256:x),getDataAsString:()=>buf.toString('utf8')}},
     base64Encode:b=>Buffer.from(Uint8Array.from((Array.isArray(b)?b:[...Buffer.from(b)]).map(x=>x&255))).toString('base64'),

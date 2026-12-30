@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 40;
+const SCRIPT_VERSION = 41;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -915,9 +915,9 @@ function purgeUser_(email, nome) {
   dropRows(logSheet_(), r => !(isMe(r[4]) || normEmail_(r[2]) === email || normEmail_(r[3]) === email || hasMe(r[5])), 'registro');
   dropRows(pushSheet_(), r => normEmail_(r[0]) !== email, 'notifiche');
   dropRows(msgSheet_(), r => normEmail_(r[0]) !== email, 'messaggi');
-  { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.EMAIL]) === email) chatFotoTrash_(r[CH.FOTO]); }); }
+  { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.EMAIL]) === email) { chatFotoTrash_(r[CH.FOTO]); chatFotoTrash_(r[CH.AUD]); } }); }
   { const pin = chatPin_(); if (pin && normEmail_(pin.email) === email) { chatFotoTrash_(pin.foto); props_().deleteProperty('CHAT_PIN'); } }
-  { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.TO]) === email) chatFotoTrash_(r[CH.FOTO]); }); }
+  { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.TO]) === email) { chatFotoTrash_(r[CH.FOTO]); chatFotoTrash_(r[CH.AUD]); } }); }
   dropRows(chatSheet_(), r => normEmail_(r[CH.EMAIL]) !== email && normEmail_(r[CH.TO]) !== email, 'chat');
   // celle da rendere anonime nell'archivio di lavoro
   const anonCols = (sh, fn, key) => {
@@ -955,7 +955,7 @@ function purgeUser_(email, nome) {
    Prima stavano nelle Proprietà dello script, che hanno un limite fisso di 500 KB in tutto: con centinaia di iscritti
    (risultati della Formazione, località, avvisi, ricorsi…) prima o poi si riempiono e il server smette di salvare.
    Ora stanno nel foglio DATI_UTENTI, senza quel limite. Ciò che resta nelle Proprietà viene spostato al primo uso. */
-const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_', 'chat_ok_', 'chat_mute_', 'chat_block_', 'chat_dmlast_'];
+const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_', 'chat_ok_', 'chat_mute_', 'chat_block_', 'chat_dmlast_', 'chat_quiet_'];
 const SH_KV = 'DATI_UTENTI', KV_HEADER = ['CHIAVE', 'VALORE', 'AGGIORNATO'];
 let KV_ROWS = null;   // chiave -> riga del foglio, letta una volta per richiesta
 function kvSheet_() { return sheet_(SH_KV, KV_HEADER); }
@@ -1309,7 +1309,8 @@ function myData_(b) {
     ribattiture: pick(ribSheet_(), r => norm_(r[3]) === nome ? { pfs: r[0], splitter: r[1], data: r[2] } : null, 3000),
     posizioni: [].concat(...allPosSheets_().map(sh => pick(sh, r => norm_(r[5]) === nome || String(r[10]).indexOf(nome) >= 0 ? { pfs: r[1], data: r[6], verificata: r[10] } : null, 3000))),
     note: pick(comSheet_(), r => normEmail_(r[4]) === email ? { data: r[1], pfs: r[2], testo: r[6] } : null, 2000),
-    chat: pick(chatSheet_(), r => normEmail_(r[CH.EMAIL]) === email ? { data: r[CH.DATA], testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no', privato: r[CH.TO] ? 'sì' : 'no', stato: r[CH.ST] || 'visibile' } : null, 5000),
+    chat: pick(chatSheet_(), r => normEmail_(r[CH.EMAIL]) === email ? { data: r[CH.DATA], testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no', vocale: r[CH.AUD] ? 'sì' : 'no', posizione: r[CH.POS] || '', privato: r[CH.TO] ? 'sì' : 'no', stato: r[CH.ST] || 'visibile' } : null, 5000),
+    chatPreferenze: chatPrefs_(email),
     chatPrivatiRicevuti: pick(chatSheet_(), r => normEmail_(r[CH.TO]) === email ? { data: r[CH.DATA], da: chatName_(r[CH.NOME]), testo: r[CH.TXT], foto: r[CH.FOTO] ? 'sì' : 'no' } : null, 5000),
     chatRegoleAccettate: kvGet_('chat_ok_' + email) ? new Date(Number(kvGet_('chat_ok_' + email))).toISOString() : null,
     correzioni: pick(sheet_(SH_FIX, FIX_HEADER), r => normEmail_(r[8]) === email ? { data: r[1], pfs: r[2], nota: r[10], stato: r[11] } : null, 2000),
@@ -1916,15 +1917,17 @@ function deleteComment_(b) {
  * 3 segnalazioni da persone diverse nascondono il messaggio finché un amministratore non decide.
  * I messaggi si cancellano da soli dopo 24 ore (CHAT_KEEP_MS): il foglio resta piccolo e veloce da leggere.
  */
-const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA', 'FOTO', 'PRIVATO_A'];
-const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11, FOTO: 12, TO: 13 };
+const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA', 'FOTO', 'PRIVATO_A', 'RISOLTO', 'AUDIO', 'POSIZIONE', 'SCHEDA'];
+const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11, FOTO: 12, TO: 13, SOLVED: 14, AUD: 15, POS: 16, CARD: 17 };
+const CHAT_AUDIO_MAX = 720000, CHAT_NEW_DM_DAY = 10;
+const CHAT_QUICK_DEF = ['Arrivo', 'Ok, grazie!', 'Chiamami quando puoi', 'Fatto ✓', 'Ci guardo e ti dico'];
 const CHAT_PIN_MAX_H = 12, CHAT_FOTO_MAX = 560000, CHAT_WORDS_MAX = 300;
 const CHAT_KEEP_MS = 864e5, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
 const CHAT_REASONS = ['offensivo', 'parolacce', 'spam', 'dati personali', 'altro'];
 function chatSheet_() {
   const sh = sheet_(SH_CHAT, CHAT_HEADER);
   // foglio creato dalla v38: aggiunge l'intestazione FOTO
-  if (sh.getLastColumn() < CHAT_HEADER.length || !sh.getRange(1, CH.TO + 1).getValue()) sh.getRange(1, CH.FOTO + 1, 1, 2).setValues([['FOTO', 'PRIVATO_A']]);
+  if (sh.getLastColumn() < CHAT_HEADER.length || !sh.getRange(1, CH.CARD + 1).getValue()) sh.getRange(1, CH.FOTO + 1, 1, 6).setValues([CHAT_HEADER.slice(CH.FOTO)]);
   return sh;
 }
 /** Cartella privata delle foto della chat: non condivisa, le foto si vedono solo dall'app con un account approvato. */
@@ -2047,10 +2050,82 @@ function chatMsgOut_(r, me, admin, uhs) {
   const uh = uhs[author] || (uhs[author] = chatUh_(author));
   const m = { id: String(r[CH.ID]), ms: Number(r[CH.MS]), nome: chatName_(r[CH.NOME]), soc: String(r[CH.SOC] || ''), txt: st === 'eliminato' ? '' : String(r[CH.TXT]), re: String(r[CH.RE] || ''), up: rea.length, iUp: rea.includes(me), mine, st, uh };
   if (st !== 'eliminato' && r[CH.FOTO]) m.foto = 1;
+  if (st !== 'eliminato' && r[CH.AUD]) m.audio = 1;
+  if (st !== 'eliminato' && r[CH.POS]) m.pos = String(r[CH.POS]);
+  if (st !== 'eliminato' && r[CH.CARD]) m.card = chatJson_(r[CH.CARD], null);
+  if (r[CH.SOLVED]) m.solved = String(r[CH.SOLVED]);
   if (seg.some(s => s.e === me)) m.iSeg = true;
   if (admin && seg.length) m.seg = seg.map(s => ({ m: s.m, ms: s.ms }));
   if (admin && String(r[CH.BY] || '')) m.by = String(r[CH.BY]);
   return m;
+}
+/* ---- statistiche per gli amministratori: contatori per giorno (ultimi 30) e 👍 ricevuti per persona */
+function chatStat_(k, n) {
+  try {
+    const p = props_(), st = chatJson_(p.getProperty('CHAT_STATS'), { d: {}, up: {} }), day = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd');
+    st.d[day] = st.d[day] || {}; st.d[day][k] = (st.d[day][k] || 0) + (n || 1);
+    Object.keys(st.d).sort().slice(0, -30).forEach(x => delete st.d[x]);
+    p.setProperty('CHAT_STATS', JSON.stringify(st));
+  } catch (e) {}
+}
+function chatStatUp_(nome, d) {
+  try {
+    const p = props_(), st = chatJson_(p.getProperty('CHAT_STATS'), { d: {}, up: {} }), m = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM');
+    st.up = st.up || {}; st.up[m] = st.up[m] || {}; st.up[m][nome] = Math.max(0, (st.up[m][nome] || 0) + d);
+    Object.keys(st.up).sort().slice(0, -2).forEach(x => delete st.up[x]);
+    p.setProperty('CHAT_STATS', JSON.stringify(st));
+  } catch (e) {}
+}
+function chatStats_(a) {
+  const st = chatJson_(props_().getProperty('CHAT_STATS'), { d: {}, up: {} }), rows = chatRows_().rows.filter(r => r[CH.ID] && Number(r[CH.MS]) >= Date.now() - CHAT_KEEP_MS);
+  const m = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM'), up = (st.up && st.up[m]) || {};
+  const muted = kvAll_ ? Object.entries(kvAll_()).filter(([k, v]) => k.indexOf('chat_mute_') === 0 && Number(v) > Date.now()).length : 0;
+  return { status: 'success', days: st.d || {}, top: Object.entries(up).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([nome, n]) => ({ nome: chatName_(nome), n })),
+    now: { msg: rows.filter(r => !chatIsDm_(r)).length, dm: rows.filter(chatIsDm_).length, people: new Set(rows.map(r => normEmail_(r[CH.EMAIL]))).size, muted } };
+}
+/* ---- non disturbare: orario senza notifiche e conversazioni silenziate (le notifiche le manda il server) */
+const chatPrefs_ = email => chatJson_(kvGet_('chat_quiet_' + email), {});
+function chatQuietNow_(email, kind, fromUh) {
+  const p = chatPrefs_(email);
+  if (kind === 'group' && p.group === false) return true;
+  if (fromUh && Array.isArray(p.muted) && p.muted.includes(fromUh)) return true;
+  if (p.from != null && p.to != null && p.from !== p.to) {
+    const h = Number(Utilities.formatDate(new Date(), 'Europe/Rome', 'H'));
+    if (p.from < p.to ? h >= p.from && h < p.to : h >= p.from || h < p.to) return true;
+  }
+  return false;
+}
+function chatPrefsSet_(b) {
+  const email = normEmail_(b._me[U.EMAIL]), cur = chatPrefs_(email), v = b.prefs || {};
+  const hr = x => (x === null || x === '' || x == null) ? null : Math.max(0, Math.min(23, Math.round(Number(x))));
+  const out = { from: hr(v.from), to: hr(v.to), group: v.group !== false, muted: (Array.isArray(v.muted) ? v.muted : cur.muted || []).filter(x => /^[0-9a-f]{16}$/.test(String(x))).slice(0, 200) };
+  if (out.from == null || out.to == null) { out.from = null; out.to = null; }
+  kvSet_('chat_quiet_' + email, JSON.stringify(out));
+  return { status: 'success', unchanged: true, prefs: out };
+}
+/* ---- risposte rapide: le decide un amministratore */
+const chatQuick_ = () => { const l = chatJson_(props_().getProperty('CHAT_QUICK'), null); return Array.isArray(l) && l.length ? l : CHAT_QUICK_DEF; };
+function chatQuickSet_(b) {
+  const l = (Array.isArray(b.quick) ? b.quick : []).map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(x => x && !chatBad_(x).length).slice(0, 12);
+  props_().setProperty('CHAT_QUICK', JSON.stringify(l));
+  chatBump_(false);
+  return { status: 'success', unchanged: true, quick: chatQuick_() };
+}
+/** «Risolto ✓»: chi ha fatto la domanda (o un amministratore) indica la risposta giusta, che deve rispondere a quella domanda. */
+function chatSolve_(b) {
+  const me = normEmail_(b._me[U.EMAIL]), admin = ROLE_LEVEL[ruolo_(b._me)] >= 2, q = chatFind_(b.id);
+  if (!q || chatIsDm_(q.row) || String(q.row[CH.ST] || '')) return err_('input', 'Domanda non trovata');
+  if (normEmail_(q.row[CH.EMAIL]) !== me && !admin) return err_('forbidden', 'Solo chi ha fatto la domanda può segnarla come risolta.');
+  let ans = '';
+  if (b.ans) {
+    const a = chatFind_(b.ans);
+    if (!a || String(a.row[CH.RE]) !== String(q.row[CH.ID]) || String(a.row[CH.ST] || '') || chatIsDm_(a.row)) return err_('input', 'Si può scegliere solo una risposta a questa domanda.');
+    ans = String(a.row[CH.ID]);
+  }
+  q.sh.getRange(q.rowNum, CH.SOLVED + 1).setValue(ans);
+  if (ans) chatStat_('risolte');
+  chatBump_(false);
+  return { status: 'success', unchanged: true, solved: ans };
 }
 /** Elenco per chi guarda: niente email; gli amministratori vedono anche i nascosti con le segnalazioni. */
 function chatView_(a) {
@@ -2070,7 +2145,7 @@ function chatView_(a) {
   // nome dell'altro anche se ha scritto solo io: lo prendo dalla chat di gruppo o dagli utenti
   const names = {}; rows.forEach(r => { const e = normEmail_(r[CH.EMAIL]); names[uhs[e] || (uhs[e] = chatUh_(e))] = [chatName_(r[CH.NOME]), String(r[CH.SOC] || '')]; });
   Object.values(conv).forEach(c => { if (!c.nome && names[c.uh]) { c.nome = names[c.uh][0]; c.soc = names[c.uh][1]; } });
-  const out = { status: 'success', rev: chatRevFast_(), msgs: list, dms: Object.values(conv), blocked, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me), me: chatUh_(me) };
+  const out = { status: 'success', rev: chatRevFast_(), msgs: list, dms: Object.values(conv), blocked, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me), me: chatUh_(me), quick: chatQuick_(), prefs: chatPrefs_(me) };
   const pin = chatPin_();
   if (pin) out.pin = { txt: pin.txt, nome: pin.nome, until: pin.until, id: pin.id, foto: pin.foto ? 1 : 0 };
   if (admin) {
@@ -2122,7 +2197,7 @@ function chatPurge_() {
   const ms = sh.getRange(2, 2, last - 1, 1).getValues(), lim = Date.now() - CHAT_KEEP_MS;
   let n = 0; while (n < ms.length && Number(ms[n][0]) < lim) n++;
   if (n) {
-    sh.getRange(2, CH.FOTO + 1, n, 1).getValues().forEach(r => chatFotoTrash_(r[0]));
+    sh.getRange(2, CH.FOTO + 1, n, 4).getValues().forEach(r => { chatFotoTrash_(r[0]); chatFotoTrash_(r[3]); });
     sh.deleteRows(2, n); chatBump_(false);
   }
   return n;
@@ -2141,9 +2216,23 @@ function chatSend_(b) {
   const mu = chatMuteUntil_(email);
   if (mu > Date.now()) return err_('muted', mu > 9e14 ? 'Un amministratore ti ha escluso dalla chat.' : 'Non puoi scrivere fino alle ' + Utilities.formatDate(new Date(mu), 'Europe/Rome', 'HH:mm') + (mu - Date.now() > 864e5 / 2 ? ' del ' + Utilities.formatDate(new Date(mu), 'Europe/Rome', 'dd/MM') : '') + '.', { until: mu });
   let testo = String(b.testo || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-  const fotoIn = String(b.foto || '');
+  const fotoIn = String(b.foto || ''), audIn = String(b.audio || '');
   if (fotoIn && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(fotoIn) || fotoIn.length > CHAT_FOTO_MAX)) return err_('input', 'Foto non valida o troppo grande.');
-  if (testo.length < 1 && !fotoIn) return err_('input', 'Scrivi il messaggio.');
+  if (audIn && (!/^data:audio\/(webm|ogg|mp4|aac|mpeg)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+/=]+$/.test(audIn) || audIn.length > CHAT_AUDIO_MAX)) return err_('input', 'Messaggio vocale non valido o troppo lungo (massimo 30 secondi).');
+  let pos = '';
+  if (b.pos) {
+    const pm = /^(-?\d{1,2}(?:\.\d{1,6})?),(-?\d{1,3}(?:\.\d{1,6})?)$/.exec(String(b.pos));
+    if (!pm || Math.abs(Number(pm[1])) > 90 || Math.abs(Number(pm[2])) > 180) return err_('input', 'Posizione non valida.');
+    if (!b.to) return err_('input', 'La posizione si manda solo in privato.');
+    pos = Number(pm[1]).toFixed(5) + ',' + Number(pm[2]).toFixed(5);
+  }
+  let card = '';
+  if (b.card && typeof b.card === 'object') {
+    const t = String(b.card.t || ''), v = String(b.card.v || '').slice(0, 60), l = String(b.card.l || '').slice(0, 80);
+    if (!['pfs', 'guide'].includes(t) || !/^[\w .\-\/()À-ÿ]{1,60}$/.test(v)) return err_('input', 'Scheda non valida.');
+    card = JSON.stringify({ t, v, l: chatMask_(l).text });
+  }
+  if (testo.length < 1 && !fotoIn && !audIn && !pos && !card) return err_('input', 'Scrivi il messaggio.');
   if (testo.length > CHAT_MAX_LEN) return err_('input', 'Messaggio troppo lungo: al massimo ' + CHAT_MAX_LEN + ' caratteri.');
   const cache = CacheService.getScriptCache();
   const bad = chatBad_(testo);
@@ -2163,7 +2252,7 @@ function chatSend_(b) {
   if (Date.now() - Number(cache.get(kf) || 0) < 3000) return err_('busy', 'Aspetta un attimo prima del prossimo messaggio.');
   const nw = Number(cache.get(kw) || 0) + 1;
   if (nw > 30) return err_('busy', 'Hai scritto molti messaggi di fila: riprova tra qualche minuto.');
-  if (fotoIn) {
+  if (fotoIn || audIn) {
     const kp = 'chat_foto_' + email + '_' + Math.floor(Date.now() / 36e5), np = Number(cache.get(kp) || 0) + 1;
     if (np > 10) return err_('busy', 'Hai mandato molte foto: riprova tra un po’.');
     cache.put(kp, String(np), 3700);
@@ -2176,6 +2265,14 @@ function chatSend_(b) {
     if (!to || to === email) return err_('input', 'Puoi scrivere in privato solo a chi ha scritto in chat nelle ultime 24 ore.');
     if (chatBlocks_(to).includes(chatUh_(email))) return err_('input', 'Questa persona non riceve i tuoi messaggi privati.');
     const tu = findUser_(readUsers_(), to); if (!tu || stato_(tu.row) !== 'attivo') return err_('input', 'Questa persona non può ricevere messaggi.');
+    // contro chi scrive a tutti: al massimo 10 conversazioni nuove in 24 ore (una conversazione in cui l'altro ha già scritto non conta)
+    const lim = Date.now() - CHAT_KEEP_MS, rows = chatRows_().rows.filter(r => r[CH.ID] && Number(r[CH.MS]) >= lim && chatIsDm_(r));
+    const talked = new Set(rows.filter(r => normEmail_(r[CH.EMAIL]) === email).map(r => normEmail_(r[CH.TO])));
+    const answered = new Set(rows.filter(r => normEmail_(r[CH.TO]) === email).map(r => normEmail_(r[CH.EMAIL])));
+    if (!talked.has(to) && !answered.has(to) && [...talked].filter(e => !answered.has(e)).length >= CHAT_NEW_DM_DAY) {
+      log_('Chat: limite privati raggiunto', 'CHAT', email, nome, CHAT_NEW_DM_DAY + ' conversazioni nuove in 24 ore');
+      return err_('busy', 'Hai già iniziato ' + CHAT_NEW_DM_DAY + ' conversazioni private nuove oggi: per altre aspetta domani o scrivi nella chat di gruppo.');
+    }
   }
   let re = String(b.re || '').slice(0, 12);
   if (re) { const rf = chatFind_(re); if (!rf || (to ? !(chatIsDm_(rf.row) && [normEmail_(rf.row[CH.EMAIL]), normEmail_(rf.row[CH.TO])].sort().join() === [email, to].sort().join()) : chatIsDm_(rf.row))) re = ''; }
@@ -2185,14 +2282,21 @@ function chatSend_(b) {
     const m = /^data:image\/jpeg;base64,(.+)$/.exec(fotoIn);
     fotoId = chatFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), 'image/jpeg', 'chat_' + id + '.jpg')).getId();
   }
-  appendText_(chatSheet_(), [id, String(ms), nowIt_(), email, nome, String(me[U.SOC] || ''), mk.text, re, '[]', '', '[]', '', fotoId, to]);
+  let audId = '';
+  if (audIn) {
+    const am = /^data:(audio\/[a-z0-9]+)[^,]*;base64,(.+)$/.exec(audIn);
+    audId = chatFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(am[2]), am[1], 'chat_' + id + '.' + am[1].split('/')[1])).getId();
+  }
+  appendText_(chatSheet_(), [id, String(ms), nowIt_(), email, nome, String(me[U.SOC] || ''), mk.text, re, '[]', '', '[]', '', fotoId, to, '', audId, pos, card]);
+  chatStat_(to ? 'privati' : 'messaggi'); if (fotoId) chatStat_('foto'); if (audId) chatStat_('vocali');
   chatPurge_();
   chatBump_(!to);
   let notified = 0;
   if (to) {
     kvSet_('chat_dmlast_' + to, String(ms));
-    try { notified = notify_([to], chatName_(nome) + ' ti ha scritto in privato', (fotoId ? '📷 ' : '') + String(mk.text || 'Foto').slice(0, 140), '#chatdm=' + chatUh_(email)) || 0; } catch (e) {}
-  } else { try { notified = chatNotify_(me, mk.text, re, !!fotoId); } catch (e) {} }
+    const what = mk.text || (audId ? '🎤 Messaggio vocale' : pos ? '📍 Posizione' : card ? '📋 Scheda' : '📷 Foto');
+    try { if (!chatQuietNow_(to, 'dm', chatUh_(email))) notified = notify_([to], chatName_(nome) + ' ti ha scritto in privato', ((fotoId && mk.text) ? '📷 ' : '') + String(what).slice(0, 140), '#chatdm=' + chatUh_(email)) || 0; } catch (e) {}
+  } else { try { notified = chatNotify_(me, mk.text || (audId ? '🎤 Messaggio vocale' : card ? '📋 Scheda' : ''), re, !!fotoId); } catch (e) {} }
   return { status: 'success', unchanged: true, id, hidden: mk.hidden, testo: mk.text, notified };
 }
 /** Notifica solo chi riceve una risposta o viene nominato con @Nome Cognome (al massimo 10 persone). */
@@ -2206,7 +2310,7 @@ function chatNotify_(me, testo, re, foto) {
       if (n.length >= 3 && e !== email && stato_(u.row) === 'attivo' && low.indexOf('@' + n) >= 0 && /[^a-zà-ÿ0-9]/.test(low.charAt(low.indexOf('@' + n) + n.length + 1) || ' ')) to[e] = to[e] || 'menzione';
     });
   }
-  const list = Object.keys(to).slice(0, 10); if (!list.length) return 0;
+  const list = Object.keys(to).filter(e => !chatQuietNow_(e, 'group')).slice(0, 10); if (!list.length) return 0;
   const body = (foto ? '📷 ' : '') + String(testo || (foto ? 'Foto' : '')).slice(0, 140);
   const rep = list.filter(e => to[e] === 'risposta'), men = list.filter(e => to[e] === 'menzione');
   let n = 0;
@@ -2224,10 +2328,10 @@ function chatPhoto_(a, b) {
     const st = String(f.row[CH.ST] || '');
     if (st === 'eliminato' || Number(f.row[CH.MS]) < Date.now() - CHAT_KEEP_MS) return err_('input', 'Foto non più disponibile');
     if (!chatCanSee_(f.row, me, admin)) return err_('input', 'Foto non trovata');
-    fid = String(f.row[CH.FOTO] || '');
+    fid = String(f.row[b.kind === 'audio' ? CH.AUD : CH.FOTO] || '');
   }
   if (!fid) return err_('input', 'Foto non trovata');
-  try { return { status: 'success', data: 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes()) }; }
+  try { const bl = DriveApp.getFileById(fid).getBlob(); return { status: 'success', data: 'data:' + (b.kind === 'audio' ? ((bl.getContentType && bl.getContentType()) || 'audio/webm') : 'image/jpeg') + ';base64,' + Utilities.base64Encode(bl.getBytes()) }; }
   catch (e) { return err_('input', 'Foto non più disponibile'); }
 }
 /** Elenco delle parole vietate in più, deciso dagli amministratori. */
@@ -2245,6 +2349,7 @@ function chatReact_(b) {
   const rea = chatJson_(f.row[CH.REA], []), i = rea.indexOf(me);
   if (i >= 0) rea.splice(i, 1); else rea.push(me);
   f.sh.getRange(f.rowNum, CH.REA + 1).setValue(JSON.stringify(rea));
+  if (normEmail_(f.row[CH.EMAIL]) !== me && !chatIsDm_(f.row)) chatStatUp_(String(f.row[CH.NOME] || ''), i >= 0 ? -1 : 1);
   chatBump_(false);
   return { status: 'success', unchanged: true, up: rea.length, iUp: i < 0 };
 }
@@ -2261,6 +2366,7 @@ function chatReport_(b) {
   let hidden = false;
   // privato: basta una segnalazione (l'altro è uno solo); lo nasconde a chi segnala e lo mostra agli amministratori
   if ((dm || seg.length >= CHAT_HIDE_AT) && !String(f.row[CH.ST])) { f.sh.getRange(f.rowNum, CH.ST + 1).setValue('nascosto'); hidden = true; }
+  chatStat_('segnalazioni');
   log_(dm ? 'Chat: messaggio privato segnalato' : 'Chat: messaggio segnalato', 'CHAT', String(f.row[CH.ID]), String(meRow[U.NOME] || me), motivo + (hidden ? ' · nascosto in attesa di un amministratore' : ''));
   if (seg.length === 1 || hidden) {
     try {
@@ -2277,6 +2383,7 @@ function chatDelete_(b) {
   if (!f) return err_('input', 'Messaggio non trovato');
   if (normEmail_(f.row[CH.EMAIL]) !== me) return err_('forbidden', 'Puoi eliminare solo i tuoi messaggi');
   chatFotoTrash_(f.row[CH.FOTO]); f.sh.getRange(f.rowNum, CH.FOTO + 1).setValue('');
+  chatFotoTrash_(f.row[CH.AUD]); f.sh.getRange(f.rowNum, CH.AUD + 1, 1, 3).setValues([['', '', '']]);
   chatUnpinIf_(f.row[CH.ID]);
   f.sh.getRange(f.rowNum, CH.TXT + 1, 1, 1).setValue('');
   f.sh.getRange(f.rowNum, CH.ST + 1).setValue('eliminato');
@@ -2302,6 +2409,7 @@ function chatMod_(b) {
     log_('Chat: avviso fissato', 'CHAT', String(f.row[CH.ID]), by, h + ' ore');
   } else if (op === 'delete') {
     chatFotoTrash_(f.row[CH.FOTO]); f.sh.getRange(f.rowNum, CH.FOTO + 1).setValue('');
+    chatFotoTrash_(f.row[CH.AUD]); f.sh.getRange(f.rowNum, CH.AUD + 1, 1, 3).setValues([['', '', '']]);
     chatUnpinIf_(f.row[CH.ID]);
     f.sh.getRange(f.rowNum, CH.TXT + 1).setValue('');
     f.sh.getRange(f.rowNum, CH.ST + 1).setValue('eliminato');
@@ -2319,6 +2427,7 @@ function chatMod_(b) {
     if (u && ROLE_LEVEL[ruolo_(u.row)] >= 2) return err_('forbidden', 'Non puoi silenziare un amministratore.');
     if (h === 0) kvDel_('chat_mute_' + author);
     else kvSet_('chat_mute_' + author, String(h < 0 ? 9e15 : Date.now() + h * 36e5));
+    if (h !== 0) chatStat_('silenziati');
     log_(h === 0 ? 'Chat: utente riammesso' : h < 0 ? 'Chat: utente escluso' : 'Chat: utente silenziato', 'CHAT', aName, by, h > 0 ? h + ' ore' : '');
   } else return err_('input', 'Operazione non valida');
   chatBump_(false);
@@ -2569,6 +2678,7 @@ function readAction_(b) {
   if (b.action === 'popRis') return popRisRead_(a, b);
   if (b.action === 'comments') return listComments_(a, b.pfs);
   if (b.action === 'chatPhoto') return chatPhoto_(a, b);
+  if (b.action === 'chatStats') return ROLE_LEVEL[ruolo_(a.user.row)] >= 2 ? chatStats_(a) : err_('forbidden', 'Solo per amministratori');
   if (b.action === 'pushInbox') return pushInbox_(a);
   if (b.action === 'history') return { status: 'success', version: SCRIPT_VERSION, history: history_(norm_(b.pfs), norm_(b.splitter), viewerOf_(a)) };
   // sincronizzazione leggera: se il telefono ha già l'ultima versione di una parte, quella parte non viene rimandata
@@ -2669,7 +2779,7 @@ function doPost(e) {
   catch (err) { return json_({ status: 'error', message: 'Richiesta non valida' }); }
   if (!teamOk_(b.key)) return json_({ status: 'error', code: 'auth', message: 'Codice squadra mancante o errato' });
   if (b.action === 'chatPoll') { try { return json_(chatPoll_(b)); } catch (err) { return json_({ status: 'error', message: String(err) }); } }
-  if (['data', 'history', 'stats', 'backupInfo', 'backupNow', 'activity', 'companies', 'popRis', 'fixes', 'comments', 'pushInbox', 'pushKey', 'chatPhoto'].includes(b.action)) {
+  if (['data', 'history', 'stats', 'backupInfo', 'backupNow', 'activity', 'companies', 'popRis', 'fixes', 'comments', 'pushInbox', 'pushKey', 'chatPhoto', 'chatStats'].includes(b.action)) {
     try { return json_(readAction_(b)); } catch (err) { return json_({ status: 'error', message: String(err) }); }
   }
   const lock = LockService.getScriptLock();
@@ -2714,7 +2824,7 @@ function doPost(e) {
     if (action === 'guideDelete') return json_(guideDelete_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
-      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], chatBlock: [chatBlock_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
+      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], chatBlock: [chatBlock_, 1], chatSolve: [chatSolve_, 1], chatPrefs: [chatPrefsSet_, 1], chatQuick: [chatQuickSet_, 2], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
     const w = WRITE[action];
     if (!w) return json_({ status: 'error', message: 'Azione sconosciuta: ' + action });
     const a = authUser_(b.token, action === 'savePosBatch' && b.onlyNew === true ? 2 : w[1]);   // importazione elenco: solo amministratori

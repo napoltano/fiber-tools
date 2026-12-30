@@ -65,8 +65,12 @@ r=m.call({action:'chatDelete',token:t2,id:id1}); check('non si cancella il messa
 r=m.call({action:'myData',token:tT}); check('I miei dati: messaggi della chat inclusi', Array.isArray(r.dati.chat)&&r.dati.chat.length>=1, r.dati&&r.dati.chat);
 T.purgeUser_('tec@x.it','LUCA BIANCHI'); check('account cancellato: i suoi messaggi spariscono', !JSON.stringify(m.sheets.Chat.data).includes('tec@x.it')&&!JSON.stringify(m.sheets.Chat.data).includes('LUCA'));
 // cancellazione dopo 90 giorni
-m.sheets.Chat.data.splice(1,0,['old1',String(Date.now()-91*864e5),'x','a@x.it','A','D','vecchio','','[]','','[]','']);
-m.props.CHAT_PURGE='0'; T.chatPurge_(); check('messaggi più vecchi di 90 giorni cancellati', !JSON.stringify(m.sheets.Chat.data).includes('vecchio'));
+m.sheets.Chat.data.splice(1,0,['old1',String(Date.now()-25*36e5),'x','a@x.it','A','D','vecchio','','[]','','[]','']);
+r=m.call({action:'chatPoll',token:tO}); check('più vecchi di 24 ore: non si vedono più', !r.msgs.some(x=>x.txt==='vecchio'));
+m.props.CHAT_PURGE='0'; m.call({action:'data',token:t4}); check('…e all’apertura dell’app spariscono dal foglio', !JSON.stringify(m.sheets.Chat.data).includes('vecchio'));
+m.sheets.Chat.data.splice(1,0,['old2',String(Date.now()-25*36e5),'x','a@x.it','A','D','vecchio2','','[]','','[]','']);
+m.call({action:'data',token:t4}); check('non più di una pulizia ogni 30 minuti', JSON.stringify(m.sheets.Chat.data).includes('vecchio2'));
+m.props.CHAT_PURGE='0'; T.chatPurge_(); check('pulizia successiva', !JSON.stringify(m.sheets.Chat.data).includes('vecchio2'));
 r=m.call({action:'data',token:tO}); check('all’apertura l’app riceve l’ora dell’ultimo messaggio', r.chatLast>0, r.chatLast);
 const mk2=T.chatMask_('chiamami al 333 123 4567 o +39 333 1234567'); check('lo spazio prima resta e anche +39 è coperto', mk2.text==='chiamami al [numero nascosto] o [numero nascosto]', mk2.text);
 console.log('FALLITI:', fails||'nessuno');

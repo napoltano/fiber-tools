@@ -33,9 +33,12 @@ try:
     a.click('#modalOk'); a.wait_for_timeout(300)
     check('chat vuota', 'nessun messaggio' in a.inner_text('#chatList').lower(), a.inner_text('#chatList'))
     check('il microfono non copre il pulsante Invia', a.evaluate("$('gemFab').hidden"))
-    a.fill('#chatInput','Ciao a tutti! Qualcuno sa il numero ordine per il SICO?'); a.click('#chatSend'); a.wait_for_timeout(1200)
+    a.evaluate("""(()=>{window.__saw=0;const ob=new MutationObserver(()=>{const el=document.querySelector('.chat-m.mine.sending');if(el&&/invio/.test(el.textContent))window.__saw=performance.now()-window.__t0});ob.observe(document.getElementById('chatList'),{childList:true,subtree:true});})()""")
+    a.fill('#chatInput','Ciao a tutti! Qualcuno sa il numero ordine per il SICO?'); a.evaluate("window.__t0=performance.now()"); a.click('#chatSend'); a.wait_for_timeout(1500)
+    saw=a.evaluate("window.__saw")
+    check(f'il mio messaggio compare subito, «invio…» ({saw:.0f} ms), prima della risposta del server', 0<saw<300, saw)
     check('il messaggio compare come mio', a.locator('.chat-m.mine').count()==1 and 'SICO' in a.inner_text('.chat-m.mine'))
-    reset(); a.fill('#chatInput','sei uno str0nz0'); a.click('#chatSend'); a.wait_for_timeout(1000)
+    reset(); a.fill('#chatInput','sei uno str0nz0'); a.click('#chatSend'); a.wait_for_timeout(1500)
     check('con una parolaccia non parte e lo dice', a.locator('.chat-m').count()==1 and 'parolacce' in a.inner_text('#toastWrap').lower() and a.input_value('#chatInput')=='sei uno str0nz0', a.inner_text('#toastWrap'))
     reset(); a.fill('#chatInput','chiamami al 333 123 4567'); a.click('#chatSend'); a.wait_for_timeout(1300)
     check('il numero di telefono viene coperto', '[numero nascosto]' in a.inner_text('#chatList') and '4567' not in a.inner_text('#chatList'), a.inner_text('#chatList'))
@@ -49,9 +52,11 @@ try:
     check('rispondi: si vede a cosa rispondi', not o.evaluate("$('chatReply').hidden") and 'SICO' in o.inner_text('#chatReply'))
     reset(); o.fill('#chatInput','Sì: numero ordine FW e il codice cliente'); o.click('#chatSend'); o.wait_for_timeout(1300)
     check('la risposta cita il messaggio', o.locator('.chat-m.mine .chat-q').count()==1 and 'SICO' in o.inner_text('.chat-m.mine .chat-q'))
-    # arriva dall'altra parte senza ricaricare
-    a.evaluate("chat.quietSince=Date.now(); chatPoll()"); a.wait_for_timeout(1200)
-    check('Luca vede la risposta (aggiornamento automatico)', 'numero ordine FW' in a.inner_text('#chatList'))
+    # arriva dall'altra parte da solo, entro pochi secondi
+    t0=time.time()
+    while time.time()-t0<8 and 'numero ordine FW' not in a.inner_text('#chatList'): a.wait_for_timeout(200)
+    dt=time.time()-t0
+    check(f'Luca vede la risposta da solo, senza ricaricare (attesa {dt:.1f} s)', 'numero ordine FW' in a.inner_text('#chatList') and dt<5, dt)
     a.screenshot(path='/tmp/chat_tec.png', full_page=False)
     # segnalazioni: 3 persone su un messaggio di Luca
     o.locator('.chat-m').first.locator('[data-cmore]').click(); o.wait_for_timeout(300); o.click('[data-cact="report"]'); o.wait_for_timeout(300)

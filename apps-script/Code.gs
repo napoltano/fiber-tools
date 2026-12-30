@@ -1910,11 +1910,11 @@ function deleteComment_(b) {
  * chat è aperta; se la revisione non è cambiata la risposta è immediata e non tocca il foglio né conta come richiesta.
  * Parolacce e insulti: il messaggio non parte. Telefoni, email, password e codici vengono coperti prima di salvare.
  * 3 segnalazioni da persone diverse nascondono il messaggio finché un amministratore non decide.
- * I messaggi si cancellano da soli dopo CHAT_KEEP_DAYS giorni.
+ * I messaggi si cancellano da soli dopo 24 ore (CHAT_KEEP_MS): il foglio resta piccolo e veloce da leggere.
  */
 const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA'];
 const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11 };
-const CHAT_KEEP_DAYS = 90, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
+const CHAT_KEEP_MS = 864e5, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
 const CHAT_REASONS = ['offensivo', 'parolacce', 'spam', 'dati personali', 'altro'];
 const chatSheet_ = () => sheet_(SH_CHAT, CHAT_HEADER);
 
@@ -2004,7 +2004,8 @@ function chatFind_(id) {
 /** Elenco per chi guarda: niente email; gli amministratori vedono anche i nascosti con le segnalazioni. */
 function chatView_(a) {
   const me = normEmail_(a.user.row[U.EMAIL]), admin = ROLE_LEVEL[ruolo_(a.user.row)] >= 2;
-  const list = chatRows_().rows.filter(r => r[CH.ID] && (String(r[CH.ST]) !== 'nascosto' || admin || normEmail_(r[CH.EMAIL]) === me)).slice(-CHAT_LIST).map(r => {
+  const lim = Date.now() - CHAT_KEEP_MS;
+  const list = chatRows_().rows.filter(r => r[CH.ID] && Number(r[CH.MS]) >= lim && (String(r[CH.ST]) !== 'nascosto' || admin || normEmail_(r[CH.EMAIL]) === me)).slice(-CHAT_LIST).map(r => {
     const rea = chatJson_(r[CH.REA], []), seg = chatJson_(r[CH.SEG], []), st = String(r[CH.ST] || ''), mine = normEmail_(r[CH.EMAIL]) === me;
     const m = { id: String(r[CH.ID]), ms: Number(r[CH.MS]), nome: chatName_(r[CH.NOME]), soc: String(r[CH.SOC] || ''), txt: st === 'eliminato' ? '' : String(r[CH.TXT]), re: String(r[CH.RE] || ''), up: rea.length, iUp: rea.includes(me), mine, st };
     if (seg.some(s => s.e === me)) m.iSeg = true;
@@ -2013,7 +2014,7 @@ function chatView_(a) {
     return m;
   });
   const out = { status: 'success', rev: chatRevFast_(), msgs: list, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me) };
-  if (admin) out.pending = chatRows_().rows.filter(r => String(r[CH.ST]) === 'nascosto' || (chatJson_(r[CH.SEG], []).length && !String(r[CH.ST]))).length;
+  if (admin) out.pending = chatRows_().rows.filter(r => Number(r[CH.MS]) >= lim).filter(r => String(r[CH.ST]) === 'nascosto' || (chatJson_(r[CH.SEG], []).length && !String(r[CH.ST]))).length;
   return out;
 }
 /** Domanda leggera fatta ogni pochi secondi a chat aperta. */
@@ -2024,15 +2025,23 @@ function chatPoll_(b) {
   if (a.error) return a.error;
   return chatView_(a);
 }
+/** Toglie dal foglio i messaggi più vecchi di 24 ore. Al massimo ogni 30 minuti; serve il blocco dello script. */
 function chatPurge_() {
   const p = props_(), lastP = Number(p.getProperty('CHAT_PURGE') || 0);
-  if (Date.now() - lastP < 864e5) return 0;
+  if (Date.now() - lastP < 18e5) return 0;
   p.setProperty('CHAT_PURGE', String(Date.now()));
   const sh = chatSheet_(), last = sh.getLastRow(); if (last < 2) return 0;
-  const ms = sh.getRange(2, 2, last - 1, 1).getValues(), lim = Date.now() - CHAT_KEEP_DAYS * 864e5;
+  const ms = sh.getRange(2, 2, last - 1, 1).getValues(), lim = Date.now() - CHAT_KEEP_MS;
   let n = 0; while (n < ms.length && Number(ms[n][0]) < lim) n++;
-  if (n) sh.deleteRows(2, n);
+  if (n) { sh.deleteRows(2, n); chatBump_(false); }
   return n;
+}
+/** Pulizia anche quando nessuno scrive: all'apertura dell'app, solo se il blocco è libero subito. */
+function chatPurgeMaybe_() {
+  if (Date.now() - Number(props_().getProperty('CHAT_PURGE') || 0) < 18e5) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(500)) return;
+  try { chatPurge_(); } catch (e) {} finally { lock.releaseLock(); }
 }
 function chatSend_(b) {
   const me = b._me, email = normEmail_(me[U.EMAIL]), nome = String(me[U.NOME] || email);
@@ -2315,6 +2324,8 @@ function backupNow_(who) {
   const folder = backupFolder_();
   const name = 'Backup Fiber Tools ' + Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH.mm');
   const copy = DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  // la chat non va nelle copie: i messaggi devono sparire davvero dopo 24 ore
+  try { const cs = SpreadsheetApp.openById(copy.getId()), ch = cs.getSheetByName(SH_CHAT); if (ch && cs.getId() !== ss.getId()) cs.deleteSheet(ch); } catch (e) {}
   // tiene solo le ultime copie
   const files = [], it = folder.getFiles();
   while (it.hasNext()) { const f = it.next(); if (/^Backup Fiber Tools /.test(f.getName())) files.push(f); }
@@ -2393,6 +2404,7 @@ function readAction_(b) {
   else if (Number(b.posFmt) === 2) { Object.assign(out, readPosCompact_(b, ROLE_LEVEL[ruolo_(a.user.row)] >= 2)); if (!out.posDelta) countFullDownload_(a); }
   else { out.positions = readPos_(ROLE_LEVEL[ruolo_(a.user.row)] >= 2); countFullDownload_(a); }
   out.chatLast = Number(props_().getProperty('CHAT_LAST') || 0);
+  chatPurgeMaybe_();
   return out;
 }
 

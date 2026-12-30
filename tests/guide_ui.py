@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # home: schema caselle
     c,pg,errs=ctx(b,'tecnico',login=False)
     tiles=pg.eval_on_selector_all('#homeScreen .btn-main','els=>els.map(e=>(e.classList.contains("full-width")?"L":"Q"))')
-    check('schema home: 4Q L 4Q L 4Q', ''.join(tiles)=='QQQQLQQQQLQQQQ', ''.join(tiles))
+    check('schema home: 4Q L 4Q L 4Q L', ''.join(tiles)=='QQQQLQQQQLQQQQL', ''.join(tiles))
     pg.screenshot(path='/tmp/g_home.png', full_page=True)
     pg.click('[data-open="guideScreen"]'); pg.wait_for_timeout(400); pg.click('[data-guide="ont_of_nokia"]'); pg.wait_for_timeout(300)
     t=pg.inner_text('#guideBody')

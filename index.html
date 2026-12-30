@@ -1688,6 +1688,39 @@
     .doc-pdf { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; }
     .gd-intro { margin: 8px 0 10px; font-size: .86rem; line-height: 1.45; }
     .gd-fields, .gd-sec { display: flex; flex-direction: column; gap: 6px; }
+    .chat-dot { position: absolute; top: 10px; right: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--card); }
+    #chatTile { position: relative; }
+    #chatScreen.active { padding-bottom: 120px; }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .chat-day { align-self: center; font-size: .72rem; font-weight: 700; color: var(--muted); padding: 3px 10px; border-radius: 999px; background: var(--card-2); margin: 6px 0 2px; }
+    .chat-m { max-width: 86%; align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-radius: 16px 16px 16px 6px; padding: 8px 12px 6px; box-shadow: var(--shadow); }
+    .chat-m.mine { align-self: flex-end; background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); border-radius: 16px 16px 6px 16px; }
+    .chat-m.hid { opacity: .6; border-style: dashed; }
+    .chat-h { display: flex; gap: 6px; align-items: baseline; font-size: .74rem; color: var(--muted); }
+    .chat-h b { color: var(--primary-ink, var(--primary)); font-size: .8rem; }
+    .chat-t { margin: 3px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+    .chat-t a { color: var(--primary); text-decoration: underline; }
+    .chat-del { font-style: italic; color: var(--muted); font-size: .86rem; margin: 3px 0; }
+    .chat-q { display: block; width: 100%; text-align: left; font: inherit; font-size: .78rem; color: var(--muted); border: 0; border-left: 3px solid var(--primary); background: var(--card-2); border-radius: 6px; padding: 4px 8px; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .chat-f { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-top: 2px; }
+    .chat-f button { font: inherit; font-size: .76rem; border: 0; background: none; color: var(--muted); padding: 6px 8px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+    .chat-f button.on { color: var(--primary); font-weight: 800; background: color-mix(in srgb, var(--primary) 12%, transparent); }
+    .chat-flag { font-size: .74rem; font-weight: 700; color: var(--danger); background: var(--danger-soft); border-radius: 8px; padding: 4px 8px; margin: 4px 0; }
+    .chat-m.flash { animation: okFlash .9s; }
+    .chat-comp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--border); }
+    .chat-comp > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+    .chat-row { display: flex; gap: 8px; align-items: flex-end; }
+    #chatInput { flex: 1; resize: none; max-height: 140px; font: inherit; font-size: 1rem; padding: 10px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .chat-send { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; cursor: pointer; }
+    .chat-send svg { width: 22px; height: 22px; }
+    .chat-send:disabled { opacity: .45; }
+    .chat-replybar { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); border-left: 3px solid var(--primary); padding: 2px 8px; margin-bottom: 6px; }
+    .chat-replybar span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-muted { font-size: .84rem; font-weight: 700; color: var(--danger); margin-bottom: 6px; }
+    .chat-empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+    .chat-acts { display: grid; gap: 8px; }
+    .chat-acts button { justify-content: flex-start; }
+    .chat-rules li { margin: 0 0 6px; }
     .gd-msg { display: grid; gap: 10px; margin: 14px 0 72px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
     .gd-msg-pre { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); font: .84rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     .gd-msg-btns { display: flex; gap: 8px; align-items: center; }
@@ -2042,6 +2075,9 @@
       <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
       <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
       <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5 20 4"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
       <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
       <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
@@ -2266,6 +2302,17 @@
           </div>
           <span class="badge-num">14</span>
         </button>
+
+        <button class="btn-main full-width" type="button" style="--i:14" data-open="chatScreen" data-title="Chat dei tecnici" data-sub="Aiutiamoci tra colleghi" id="chatTile">
+          <div class="tile-icon t-teal"><svg><use href="#i-chat"/></svg></div>
+          <div class="btn-main-content">
+            <span class="btn-title">Chat dei tecnici</span>
+            <span class="btn-desc">Domande e aiuto tra colleghi</span>
+          </div>
+          <span class="badge-num">15</span>
+          <svg class="chev" width="18" height="18"><use href="#i-chev"/></svg>
+          <i class="chat-dot" id="chatDot" hidden></i>
+        </button>
       </div>
 
       <div class="donate-card" id="donateCard" hidden>
@@ -2462,6 +2509,24 @@
         <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
       </div>
       <div id="guideBody"></div>
+    </section>
+
+    <section id="chatScreen" class="screen">
+      <div class="screen-top">
+        <button class="btn-back" type="button" data-back><svg><use href="#i-back"/></svg> Indietro</button>
+        <button type="button" class="wake-pill" id="chatRulesBtn"><svg><use href="#i-info"/></svg> Regole</button>
+        <button type="button" class="wake-pill chat-pend" id="chatPendBtn" hidden><svg><use href="#i-flag"/></svg> <span id="chatPendN">0</span></button>
+      </div>
+      <div id="chatGate" hidden></div>
+      <div id="chatList" class="chat-list" aria-live="polite"></div>
+      <div id="chatComposer" class="chat-comp" hidden>
+        <div id="chatReply" class="chat-replybar" hidden><span></span><button type="button" class="btn-xs" id="chatReplyX" aria-label="Annulla risposta"><svg><use href="#i-x"/></svg></button></div>
+        <div id="chatMuted" class="chat-muted" hidden></div>
+        <div class="chat-row">
+          <textarea id="chatInput" rows="1" maxlength="1000" placeholder="Scrivi ai colleghi…" enterkeyhint="send" autocomplete="off"></textarea>
+          <button type="button" class="chat-send" id="chatSend" aria-label="Invia"><svg><use href="#i-send"/></svg></button>
+        </div>
+      </div>
     </section>
 
     <section id="ontScreen" class="screen">
@@ -3156,7 +3221,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v102';
+    const APP_BUILD = 'fiber-tools-v103';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -3485,6 +3550,7 @@
       if (back) el.classList.add('back');
       window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
       if (id !== 'metroScreen' && typeof mtLeave === 'function') try { mtLeave(); } catch (e) {}
+      if (id !== 'chatScreen' && typeof chatLeave === 'function') try { chatLeave(); } catch (e) {}
       updateWakeLock();
       if (typeof paintGemFab === 'function') try { paintGemFab(); } catch (e) {}
       if (id === 'homeScreen' && typeof renderMyPfs === 'function') try { renderMyPfs(); } catch (e) {}
@@ -3506,6 +3572,7 @@
       else if (screenId === 'usersScreen') loadUsers();
       else if (screenId === 'academyScreen') acOpen();
       else if (screenId === 'guideScreen') guideOpen();
+      else if (screenId === 'chatScreen') chatOpen();
       else if (screenId === 'ontScreen') ontOpen();
       else if (screenId === 'statsScreen') { loadStats(); loadBackupInfo(); loadHealth(); }
       else if (screenId === 'pfsPosScreen') { setPosKind({ POP: 'pop', PD: 'pd', PFP: 'pfp', 'Centrali FiberCop': 'cen' }[title] || 'pfs'); renderPositions(); syncFromGoogleSheets(true); }
@@ -5399,6 +5466,7 @@
           if (gotPosC) { const dec = decodePosC(json.posC); if (json.posDelta) applyPosDelta(dec, json.posDeleted || []); else mergeRemotePos(dec); }
           else if (gotPos) mergeRemotePos(json.positions);
           saveSyncRevs(json, gotRib, gotPos);
+          if (json.chatLast) chatSetLast(json.chatLast);
           if (isAdminRole()) fetchActivity();
           syncRis();
           deepSynced = true; runDeepLink();
@@ -7473,12 +7541,13 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (q.get('pfs')) return { t: 'pfs', v: q.get('pfs') };
       if (h === '#correzioni') return { t: 'fix' };
       if (h === '#utenti') return { t: 'users' };
+      if (h === '#chat') return { t: 'chat' };
       return null;
     })();
     let deepSynced = false;
     window.addEventListener('hashchange', () => {
       const h = decodeURIComponent(location.hash || ''), m = /^#pfs=(.+)$/.exec(h);
-      deepLink = m ? { t: 'pfs', v: m[1] } : h === '#correzioni' ? { t: 'fix' } : h === '#utenti' ? { t: 'users' } : null;
+      deepLink = m ? { t: 'pfs', v: m[1] } : h === '#correzioni' ? { t: 'fix' } : h === '#utenti' ? { t: 'users' } : h === '#chat' ? { t: 'chat' } : null;
       if (!deepLink) return;
       history.replaceState({}, '', location.pathname + location.search);
       if (!$('modal').hidden) { try { closeModal(); } catch (e) {} }
@@ -7491,6 +7560,7 @@ ${BETA ? '' : '-->'}            <label class="check-row big"><input type="checkb
       if (!$('modal').hidden) { setTimeout(runDeepLink, 1200); return; }
       const d = deepLink;
       if (d.t === 'fix') { deepLink = null; if (isAdminRole()) openFixes(); return; }
+      if (d.t === 'chat') { deepLink = null; openScreen('chatScreen', 'Chat dei tecnici', 'Aiutiamoci tra colleghi'); return; }
       if (d.t === 'users') { deepLink = null; if (isAdminRole()) openScreen('usersScreen', 'Gestione utenti', 'Approvazioni e ruoli'); return; }
       const all = getPositions(), raw = String(d.v).trim();
       const k = [raw, raw.toUpperCase(), canonPfs(raw), canonCen(raw), canonPop(raw)].find(x => x && all[x]);
@@ -8252,7 +8322,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
     function paintGemFab() {
       const f = $('gemFab'); if (!f) return;
       const a = document.querySelector('.screen.active');
-      f.hidden = !GEM2 || !!gem.live || (a && (a.id === 'ribattituraScreen' || a.id === 'homeScreen'));
+      f.hidden = !GEM2 || !!gem.live || (a && (a.id === 'ribattituraScreen' || a.id === 'homeScreen' || a.id === 'chatScreen'));
       const h = $('gemHomeBtn'); if (h) { h.hidden = !GEM2; h.classList.toggle('live', !!gem.live); }
       if ($('gemPhotoBtn')) $('gemPhotoBtn').hidden = !GEM2;
     }
@@ -12556,6 +12626,228 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       await p; ok.removeEventListener('click', h, true); ok.disabled = false;
       if (done) { toast(T('Credenziali salvate.'), 'success'); guideOpen(); }
     }
+    /* =====================================================================
+       CHAT DEI TECNICI: una chat per gli account approvati. Niente tempo reale: a chat aperta il telefono chiede
+       «ci sono novità?» ogni 12 secondi (30 dopo qualche minuto di silenzio); a chat chiusa non chiede niente.
+       Il filtro delle parolacce, i dati coperti e le segnalazioni li decide il server.
+       ===================================================================== */
+    const CHAT_SEEN_KEY = 'fiber_tools_chat_seen', CHAT_LAST_KEY = 'fiber_tools_chat_last', CHAT_RULES_KEY = 'fiber_tools_chat_rules';
+    const CHAT_REASONS = [['offensivo', 'Offensivo o insulti'], ['parolacce', 'Parolacce'], ['spam', 'Pubblicità o spam'], ['dati personali', 'Dati personali o riservati'], ['altro', 'Altro']];
+    const chat = { msgs: [], rev: null, admin: false, ok: false, muted: 0, pending: 0, re: null, timer: null, quietSince: 0, busy: false, onlyFlag: false, loaded: false, sending: false };
+    const chatOpenNow = () => $('chatScreen').classList.contains('active');
+    function chatSetLast(ms) {
+      ms = Number(ms) || 0; if (!ms) return;
+      lsSet(CHAT_LAST_KEY, String(ms)); chatDot();
+    }
+    function chatDot() {
+      const d = $('chatDot'); if (!d) return;
+      d.hidden = !(canRead() && Number(lsGet(CHAT_LAST_KEY, '0')) > Number(lsGet(CHAT_SEEN_KEY, '0')));
+    }
+    function chatTime(ms) {
+      const d = new Date(ms), now = new Date(), p = x => String(x).padStart(2, '0'), hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+      return hm;
+    }
+    function chatDay(ms) {
+      const d = new Date(ms), t = new Date(); t.setHours(0, 0, 0, 0);
+      const diff = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+      if (diff === 0) return T('Oggi'); if (diff === 1) return T('Ieri');
+      return d.toLocaleDateString(typeof LANG === 'string' ? LANG : 'it', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    /** Testo sicuro: prima si copre tutto, poi i link http diventano cliccabili. */
+    function chatText(t) {
+      return escapeHtml(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`);
+    }
+    function chatRender(keepScroll) {
+      const box = $('chatList'), atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 140;
+      $('chatPendBtn').hidden = !chat.admin || !chat.pending;
+      $('chatPendN').textContent = chat.pending;
+      $('chatPendBtn').classList.toggle('on', chat.onlyFlag);
+      const byId = Object.fromEntries(chat.msgs.map(m => [m.id, m]));
+      let list = chat.msgs;
+      if (chat.onlyFlag) list = list.filter(m => m.st === 'nascosto' || (m.seg && m.seg.length && m.st !== 'eliminato'));
+      if (!list.length) { box.innerHTML = `<p class="chat-empty">${chat.onlyFlag ? T('Nessun messaggio segnalato.') : chat.loaded ? T('Ancora nessun messaggio: scrivi tu il primo!') : T('Carico i messaggi…')}</p>`; return; }
+      let lastDay = '';
+      box.innerHTML = list.map(m => {
+        const day = chatDay(m.ms), dayH = day !== lastDay ? `<div class="chat-day">${escapeHtml(day)}</div>` : ''; lastDay = day;
+        const q = m.re ? byId[m.re] : null;
+        const quote = m.re ? `<button type="button" class="chat-q" data-cjump="${escapeHtml(m.re)}">↪ ${q ? `<b data-noi18n>${escapeHtml(q.nome)}</b>: ${q.st === 'eliminato' ? T('messaggio eliminato') : `<span data-noi18n>${escapeHtml(q.txt.slice(0, 90))}</span>`}` : T('messaggio precedente')}</button>` : '';
+        const seg = m.seg && m.seg.length ? `<div class="chat-flag">${m.st === 'nascosto' ? T('Nascosto: in attesa di un amministratore') : T('Segnalato')} · ${m.seg.length} · ${[...new Set(m.seg.map(x => T(x.m)))].join(', ')}</div>` : m.st === 'nascosto' ? `<div class="chat-flag">${T('Nascosto dopo le segnalazioni: lo vedi solo tu finché un amministratore non decide.')}</div>` : '';
+        const body = m.st === 'eliminato' ? `<p class="chat-del">${T('Messaggio eliminato')}</p>` : `${quote}<p class="chat-t" data-noi18n>${chatText(m.txt)}</p>`;
+        const foot = m.st === 'eliminato' ? '' : `<div class="chat-f">
+            <button type="button" data-cup="${m.id}" class="${m.iUp ? 'on' : ''}" aria-label="${T('Mi piace')}">👍${m.up ? ' ' + m.up : ''}</button>
+            <button type="button" data-cre="${m.id}">${T('Rispondi')}</button>
+            <button type="button" data-cmore="${m.id}" aria-label="${T('Altro')}">⋯</button></div>`;
+        return `${dayH}<div class="chat-m${m.mine ? ' mine' : ''}${m.st === 'nascosto' ? ' hid' : ''}" id="cm_${m.id}">
+          <div class="chat-h"><b data-noi18n>${escapeHtml(m.mine ? T('Tu') : m.nome)}</b>${m.soc && !m.mine ? `<span data-noi18n>${escapeHtml(m.soc)}</span>` : ''}<span style="margin-left:auto">${chatTime(m.ms)}</span></div>
+          ${seg}${body}${foot}</div>`;
+      }).join('');
+      if (!keepScroll || atBottom) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: keepScroll ? 'smooth' : 'auto' }));
+    }
+    function chatGate() {
+      const g = $('chatGate'), comp = $('chatComposer');
+      if (!canRead()) {
+        g.hidden = false; comp.hidden = true; $('chatList').innerHTML = '';
+        g.innerHTML = `<div class="chat-empty"><p>${T('La chat è riservata agli account approvati: serve per aiutarsi tra tecnici.')}</p>
+          <button type="button" class="btn-action" id="chatLogin"><svg><use href="#i-user"/></svg> ${account ? T('Il tuo account è in attesa di approvazione') : T('Accedi')}</button></div>`;
+        const b = $('chatLogin'); if (b) b.onclick = () => { if (!account) openAccount(); };
+        return false;
+      }
+      g.hidden = true; comp.hidden = false;
+      return true;
+    }
+    function chatComposerState() {
+      const m = chat.muted > Date.now();
+      $('chatMuted').hidden = !m;
+      if (m) $('chatMuted').textContent = chat.muted > 9e14 ? T('Un amministratore ti ha escluso dalla chat: puoi solo leggere.')
+        : Tf('Non puoi scrivere fino alle {0}.', new Date(chat.muted).toLocaleTimeString(typeof LANG === 'string' ? LANG : 'it', { hour: '2-digit', minute: '2-digit' }));
+      $('chatInput').disabled = m; $('chatSend').disabled = m || chat.sending;
+      const r = $('chatReply'); r.hidden = !chat.re;
+      if (chat.re) { const q = chat.msgs.find(x => x.id === chat.re); r.querySelector('span').textContent = q ? `↪ ${q.mine ? T('Tu') : q.nome}: ${q.txt.slice(0, 80)}` : ''; }
+    }
+    function chatApply(d) {
+      if (!d || d.status !== 'success') return false;
+      if (d.unchanged) return false;
+      chat.rev = d.rev; chat.msgs = d.msgs || []; chat.admin = !!d.admin; chat.ok = !!d.ok; chat.muted = Number(d.muted) || 0; chat.pending = Number(d.pending) || 0; chat.loaded = true;
+      const last = chat.msgs.reduce((a, m) => Math.max(a, m.ms), 0);
+      if (last) { lsSet(CHAT_LAST_KEY, String(Math.max(last, Number(lsGet(CHAT_LAST_KEY, '0'))))); if (chatOpenNow()) lsSet(CHAT_SEEN_KEY, String(Date.now())); }
+      chatDot();
+      return true;
+    }
+    async function chatPoll(force) {
+      if (chat.busy || !canRead() || navigator.onLine === false) return;
+      chat.busy = true;
+      try {
+        const d = await accountCall({ action: 'chatPoll', token: account.token, rev: force ? '' : chat.rev });
+        if (chatApply(d)) { chat.quietSince = Date.now(); if (chatOpenNow()) { chatRender(true); chatComposerState(); } }
+      } catch (e) {
+        if (e instanceof AuthError) { handleReadAuthError(e); chatGate(); }
+        else if (!chat.loaded && chatOpenNow()) $('chatList').innerHTML = `<p class="chat-empty">${navigator.onLine === false ? T('Senza campo: la chat si aggiorna appena torna la connessione.') : T('Il server non risponde: riprovo tra poco.')}</p>`;
+      } finally { chat.busy = false; }
+    }
+    function chatSchedule() {
+      clearTimeout(chat.timer);
+      if (!chatOpenNow()) return;
+      const quiet = Date.now() - (chat.quietSince || Date.now()) > 180000;
+      chat.timer = setTimeout(async () => { if (document.visibilityState === 'visible') await chatPoll(); chatSchedule(); }, quiet ? 30000 : 12000);
+    }
+    async function chatOpen() {
+      paintGemFab();
+      if (!chatGate()) return;
+      if (scriptVersion > 1 && scriptVersion < 38) { $('chatList').innerHTML = `<p class="chat-empty">${T('La chat arriva con il prossimo aggiornamento del server.')}</p>`; $('chatComposer').hidden = true; return; }
+      lsSet(CHAT_SEEN_KEY, String(Date.now())); chatDot();
+      chatRender(false); chatComposerState();
+      chat.quietSince = Date.now();
+      await chatPoll(!chat.loaded);
+      chatRender(false); chatComposerState();
+      if (chat.loaded && !chat.ok && lsGet(CHAT_RULES_KEY) !== '1') chatRules(true);
+      chatSchedule();
+    }
+    function chatLeave() { clearTimeout(chat.timer); chat.timer = null; const c = $('chatComposer'); if (c) c.hidden = true; }
+    async function chatRules(first) {
+      const ok = await openModal({ title: T('Regole della chat'), okText: first ? T('Accetto') : 'OK', cancelText: first ? T('Non ora') : null, bodyHtml: `
+        <p style="margin:0 0 8px">${T('La chat serve a darsi una mano tra tecnici. La leggono tutti gli account approvati.')}</p>
+        <ul class="chat-rules" style="padding-left:18px;margin:0 0 8px">
+          <li>${T('Niente parolacce, insulti o bestemmie: il messaggio non parte. Dopo 3 tentativi non puoi scrivere per un’ora.')}</li>
+          <li>${T('Niente dati dei clienti, numeri di telefono, password o codici dei portoni: l’app li copre da sola, ma non scriverli comunque.')}</li>
+          <li>${T('Se un messaggio non va bene tocca ⋯ e «Segnala». Con 3 segnalazioni si nasconde finché un amministratore non decide.')}</li>
+          <li>${T('Gli amministratori possono eliminare messaggi e silenziare o escludere chi non rispetta le regole.')}</li>
+          <li>${T('Gli altri vedono il tuo nome e la tua società. I messaggi si cancellano da soli dopo 90 giorni.')}</li>
+        </ul>` });
+      if (first && ok) { lsSet(CHAT_RULES_KEY, '1'); }
+      if (first && !ok) goBack();
+      return ok;
+    }
+    async function chatSendNow() {
+      const inp = $('chatInput'), testo = inp.value.trim();
+      if (!testo || chat.sending) return;
+      if (!chat.ok && lsGet(CHAT_RULES_KEY) !== '1' && !(await chatRules(true))) return;
+      chat.sending = true; chatComposerState();
+      try {
+        const d = await accountCall({ action: 'chatSend', token: account.token, testo, re: chat.re || '', accept: !chat.ok });
+        if (d.status !== 'success') throw new Error(d.message);
+        chat.ok = true; inp.value = ''; chatGrow(); chat.re = null;
+        if (d.hidden && d.hidden.length) toast(T('Inviato. Ho coperto i dati riservati: ') + d.hidden.map(x => T({ telefono: 'numero di telefono', email: 'email', password: 'password', codice: 'codice' }[x] || x)).join(', ') + '.', 'info', 4500);
+        await chatPoll(true);
+      } catch (e) {
+        const c = e && e.code;
+        if (c === 'muted') { chat.muted = Number(e.data && e.data.until) || 9e15; toast(e.message, 'error', 6000); }
+        else if (c === 'bad') toast(e.message + (e.data && e.data.left ? ' ' + Tf('Ancora {0} tentativi prima del blocco di un’ora.', e.data.left) : ''), 'error', 6000);
+        else if (c === 'rules') { chat.ok = false; lsSet(CHAT_RULES_KEY, ''); toast(e.message, 'info'); }
+        else toast(e instanceof NetError ? T('Senza campo: il messaggio non è partito. Resta scritto, riprova tra poco.') : accountError(e), 'error', 5000);
+      } finally { chat.sending = false; chatComposerState(); }
+    }
+    function chatGrow() { const i = $('chatInput'); i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; }
+    async function chatCall(payload, okMsg) {
+      try {
+        const d = await accountCall({ token: account.token, ...payload });
+        if (d.status !== 'success') throw new Error(d.message);
+        if (okMsg) toast(okMsg, 'success', 2200);
+        await chatPoll(true);
+        return d;
+      } catch (e) { toast(e instanceof NetError ? T('Serve la connessione a internet.') : accountError(e), 'error', 4000); return null; }
+    }
+    async function chatMore(id) {
+      const m = chat.msgs.find(x => x.id === id); if (!m) return;
+      const acts = [];
+      acts.push(['copy', 'i-copy', T('Copia il testo')]);
+      if (!m.mine) acts.push(m.iSeg ? ['', 'i-flag', T('Hai già segnalato questo messaggio')] : ['report', 'i-flag', T('Segnala')]);
+      if (m.mine) acts.push(['mydel', 'i-trash', T('Elimina il mio messaggio')]);
+      if (chat.admin && !m.mine) {
+        if (m.st === 'nascosto') acts.push(['restore', 'i-eye', T('Rimetti visibile')]);
+        else if (m.seg && m.seg.length) acts.push(['dismiss', 'i-check', T('Ignora le segnalazioni')]);
+        acts.push(['delete', 'i-trash', T('Elimina il messaggio')], ['m1', 'i-clock', T('Silenzia per 1 ora')], ['m24', 'i-clock', T('Silenzia per 24 ore')], ['m168', 'i-clock', T('Silenzia per 7 giorni')], ['ban', 'i-lock', T('Escludi dalla chat')], ['m0', 'i-unlock', T('Riammetti (togli il silenzio)')]);
+      }
+      let pick = null;
+      await openModal({ title: m.mine ? T('Il tuo messaggio') : `${m.nome}`, okText: T('Chiudi'), cancelText: null,
+        bodyHtml: `<div class="chat-acts">${acts.map(([k, ic, l]) => `<button type="button" class="btn-action secondary" ${k ? `data-cact="${k}"` : 'disabled'}><svg><use href="#${ic}"/></svg> ${escapeHtml(l)}</button>`).join('')}</div>`,
+        onOpen: () => $('modalBody').querySelectorAll('[data-cact]').forEach(b => b.onclick = () => { pick = b.dataset.cact; closeModal(true); }) });
+      if (!pick) return;
+      if (pick === 'copy') { const ok = await copyText(m.txt); toast(ok ? T('Copiato.') : T('Copia non riuscita.'), ok ? 'success' : 'error', 1600); return; }
+      if (pick === 'report') {
+        let mot = null;
+        await openModal({ title: T('Perché lo segnali?'), okText: T('Annulla'), cancelText: null,
+          bodyHtml: `<div class="chat-acts">${CHAT_REASONS.map(([k, l]) => `<button type="button" class="btn-action secondary" data-cmot="${k}">${escapeHtml(T(l))}</button>`).join('')}</div><p class="small" style="margin:10px 0 0">${T('Chi ha scritto non saprà che sei stato tu. Gli amministratori vedono solo il motivo.')}</p>`,
+          onOpen: () => $('modalBody').querySelectorAll('[data-cmot]').forEach(b => b.onclick = () => { mot = b.dataset.cmot; closeModal(true); }) });
+        if (!mot) return;
+        const d = await chatCall({ action: 'chatReport', id, motivo: mot });
+        if (d) toast(d.already ? T('L’avevi già segnalato.') : d.hidden ? T('Grazie: il messaggio ora è nascosto finché un amministratore non decide.') : T('Grazie, segnalazione inviata agli amministratori.'), 'success', 3500);
+        return;
+      }
+      if (pick === 'mydel') {
+        const was = chat.msgs.map(x => ({ ...x })); m.st = 'eliminato'; chatRender(true);
+        undoToast(T('Messaggio eliminato.'), { undo: () => { chat.msgs = was; chatRender(true); }, commit: () => chatCall({ action: 'chatDelete', id }) });
+        return;
+      }
+      if (pick === 'delete') { if (await confirmBox(T('Elimina il messaggio'), Tf('Il messaggio di {0} sparisce per tutti.', m.nome), T('Elimina'), true)) chatCall({ action: 'chatMod', id, op: 'delete' }, T('Messaggio eliminato.')); return; }
+      if (pick === 'restore' || pick === 'dismiss') { chatCall({ action: 'chatMod', id, op: pick }, pick === 'restore' ? T('Messaggio di nuovo visibile.') : T('Segnalazioni ignorate.')); return; }
+      if (pick === 'ban') { if (await confirmBox(T('Escludi dalla chat'), Tf('{0} potrà solo leggere, finché non lo riammetti.', m.nome), T('Escludi'), true)) chatCall({ action: 'chatMod', id, op: 'mute', hours: -1 }, T('Utente escluso dalla chat.')); return; }
+      const h = Number(pick.slice(1));
+      chatCall({ action: 'chatMod', id, op: 'mute', hours: h }, h ? Tf('Utente silenziato per {0} ore.', h) : T('Utente riammesso.'));
+    }
+    function initChat() {
+      chatDot();
+      $('chatSend').addEventListener('click', chatSendNow);
+      $('chatInput').addEventListener('input', chatGrow);
+      $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); chatSendNow(); } });
+      $('chatReplyX').addEventListener('click', () => { chat.re = null; chatComposerState(); });
+      $('chatRulesBtn').addEventListener('click', () => chatRules(false));
+      $('chatPendBtn').addEventListener('click', () => { chat.onlyFlag = !chat.onlyFlag; chatRender(false); });
+      $('chatList').addEventListener('click', async e => {
+        const g = s => e.target.closest(s); let b;
+        if ((b = g('[data-cup]'))) {
+          const m = chat.msgs.find(x => x.id === b.dataset.cup); if (!m) return;
+          m.iUp = !m.iUp; m.up += m.iUp ? 1 : -1; chatRender(true);
+          try { const d = await accountCall({ action: 'chatReact', token: account.token, id: m.id }); if (d.status === 'success') { m.up = d.up; m.iUp = d.iUp; chatRender(true); } } catch (err) { m.iUp = !m.iUp; m.up += m.iUp ? 1 : -1; chatRender(true); toast(T('Serve la connessione a internet.'), 'error'); }
+          return;
+        }
+        if ((b = g('[data-cre]'))) { chat.re = b.dataset.cre; chatComposerState(); $('chatInput').focus(); return; }
+        if ((b = g('[data-cmore]'))) { chatMore(b.dataset.cmore); return; }
+        if ((b = g('[data-cjump]'))) { const el = $('cm_' + b.dataset.cjump); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+      });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && chatOpenNow()) { chat.quietSince = Date.now(); chatPoll(); chatSchedule(); } });
+      window.addEventListener('online', () => { if (chatOpenNow()) chatPoll(); });
+    }
+
     function initGuides() {
       $('guideBody').addEventListener('input', e => {
         const f = e.target.closest('[data-gmsg]'); if (!f) return;
@@ -13201,6 +13493,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       initSplice();
       initAcademy();
       initGuides();
+      initChat();
       initOnt();
       initRibAutocomplete();
       initGemini();

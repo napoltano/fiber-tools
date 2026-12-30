@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 37;
+const SCRIPT_VERSION = 38;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -249,7 +249,7 @@ function pulisciSocieta() {
   Logger.log(n + ' account aggiornati. Società: ' + Object.keys(idx).map(k => idx[k].name + ' (' + idx[k].n + ')').sort().join(', '));
 }
 const normEmail_ = v => String(v == null ? '' : v).trim().toLowerCase();
-const err_ = (code, message) => ({ status: 'error', code: code, message: message });
+const err_ = (code, message, extra) => Object.assign({ status: 'error', code: code, message: message }, extra || {});
 
 function secret_() {
   const p = props_();
@@ -915,6 +915,7 @@ function purgeUser_(email, nome) {
   dropRows(logSheet_(), r => !(isMe(r[4]) || normEmail_(r[2]) === email || normEmail_(r[3]) === email || hasMe(r[5])), 'registro');
   dropRows(pushSheet_(), r => normEmail_(r[0]) !== email, 'notifiche');
   dropRows(msgSheet_(), r => normEmail_(r[0]) !== email, 'messaggi');
+  dropRows(chatSheet_(), r => normEmail_(r[CH.EMAIL]) !== email, 'chat');
   // celle da rendere anonime nell'archivio di lavoro
   const anonCols = (sh, fn, key) => {
     const v = sh.getDataRange().getValues(); let c = 0;
@@ -929,6 +930,12 @@ function purgeUser_(email, nome) {
       return ch;
     }, 'posizioni'));
   }
+  anonCols(chatSheet_(), r => {
+    const rea = chatJson_(r[CH.REA], []), seg = chatJson_(r[CH.SEG], []), ch = [];
+    if (rea.includes(email)) ch.push([CH.REA, JSON.stringify(rea.filter(e => e !== email))]);
+    if (seg.some(x => x.e === email)) ch.push([CH.SEG, JSON.stringify(seg.map(x => x.e === email ? Object.assign({}, x, { e: '' }) : x))]);
+    return ch;
+  }, 'chat_reazioni');
   out.errori = errAnon_(email);
   anonCols(comSheet_(), r => (normEmail_(r[4]) === email || isMe(r[3])) ? [[3, ANON], [4, '']] : null, 'note');
   anonCols(sheet_(SH_FIX, FIX_HEADER), r => (normEmail_(r[8]) === email || isMe(r[7])) ? [[7, ANON], [8, '']] : null, 'correzioni');
@@ -945,7 +952,7 @@ function purgeUser_(email, nome) {
    Prima stavano nelle Proprietà dello script, che hanno un limite fisso di 500 KB in tutto: con centinaia di iscritti
    (risultati della Formazione, località, avvisi, ricorsi…) prima o poi si riempiono e il server smette di salvare.
    Ora stanno nel foglio DATI_UTENTI, senza quel limite. Ciò che resta nelle Proprietà viene spostato al primo uso. */
-const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_'];
+const KV_PREFIXES = ['quiz_', 'geo_', 'geo_off_', 'ab_why_', 'ab_long_', 'ab_ok_', 'ab_free_', 'dw_', 'devnote_', 'appeal_', 'popris_', 'chat_ok_', 'chat_mute_'];
 const SH_KV = 'DATI_UTENTI', KV_HEADER = ['CHIAVE', 'VALORE', 'AGGIORNATO'];
 let KV_ROWS = null;   // chiave -> riga del foglio, letta una volta per richiesta
 function kvSheet_() { return sheet_(SH_KV, KV_HEADER); }
@@ -1299,6 +1306,8 @@ function myData_(b) {
     ribattiture: pick(ribSheet_(), r => norm_(r[3]) === nome ? { pfs: r[0], splitter: r[1], data: r[2] } : null, 3000),
     posizioni: [].concat(...allPosSheets_().map(sh => pick(sh, r => norm_(r[5]) === nome || String(r[10]).indexOf(nome) >= 0 ? { pfs: r[1], data: r[6], verificata: r[10] } : null, 3000))),
     note: pick(comSheet_(), r => normEmail_(r[4]) === email ? { data: r[1], pfs: r[2], testo: r[6] } : null, 2000),
+    chat: pick(chatSheet_(), r => normEmail_(r[CH.EMAIL]) === email ? { data: r[CH.DATA], testo: r[CH.TXT], stato: r[CH.ST] || 'visibile' } : null, 5000),
+    chatRegoleAccettate: kvGet_('chat_ok_' + email) ? new Date(Number(kvGet_('chat_ok_' + email))).toISOString() : null,
     correzioni: pick(sheet_(SH_FIX, FIX_HEADER), r => normEmail_(r[8]) === email ? { data: r[1], pfs: r[2], nota: r[10], stato: r[11] } : null, 2000),
     attivita: pick(logSheet_(), r => norm_(r[4]) === nome || normEmail_(r[3]) === email || normEmail_(r[2]) === email ? { data: r[0], azione: r[1], dove: [r[2], r[3]].filter(Boolean).join(' · ') } : null, 3000)
   };
@@ -1895,6 +1904,240 @@ function deleteComment_(b) {
   return { status: 'success', unchanged: true };
 }
 
+/* ------------------------------------------------------------------ chat di gruppo */
+/*
+ * Una sola chat per gli account approvati. Niente tempo reale: il telefono chiede "ci sono novità?" solo mentre la
+ * chat è aperta; se la revisione non è cambiata la risposta è immediata e non tocca il foglio né conta come richiesta.
+ * Parolacce e insulti: il messaggio non parte. Telefoni, email, password e codici vengono coperti prima di salvare.
+ * 3 segnalazioni da persone diverse nascondono il messaggio finché un amministratore non decide.
+ * I messaggi si cancellano da soli dopo CHAT_KEEP_DAYS giorni.
+ */
+const SH_CHAT = 'Chat', CHAT_HEADER = ['ID', 'MS', 'DATA', 'EMAIL', 'NOME', 'SOCIETA', 'TESTO', 'RISPOSTA_A', 'REAZIONI', 'STATO', 'SEGNALAZIONI', 'MODERATO_DA'];
+const CH = { ID: 0, MS: 1, DATA: 2, EMAIL: 3, NOME: 4, SOC: 5, TXT: 6, RE: 7, REA: 8, ST: 9, SEG: 10, BY: 11 };
+const CHAT_KEEP_DAYS = 90, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
+const CHAT_REASONS = ['offensivo', 'parolacce', 'spam', 'dati personali', 'altro'];
+const chatSheet_ = () => sheet_(SH_CHAT, CHAT_HEADER);
+
+/* Parole vietate (dopo la pulizia: minuscole, senza accenti, 4→a 3→e 1→i 0→o 5→s 7→t, lettere ripetute ridotte a 2,
+   lettere separate da punti o spazi riunite). EXACT = parola intera, PRE = inizio parola, IN = dentro la parola,
+   PHRASE = dentro il testo tutto attaccato (bestemmie scritte in due parole). Elenco volutamente prudente: parole che
+   hanno anche un significato normale non ci sono: sega, cesso, curva, finocchio, scopato, futuro, inculcare, Troia (il paese),
+   Negri (il cognome), qira e rrota in albanese, negro e cono in spagnolo… Quello che sfugge lo fermano le segnalazioni. */
+const CHAT_BAD = {
+  EXACT: ['culo', 'culi', 'figa', 'fica', 'scemo', 'scema', 'scemi', 'sceme', 'mut', 'kar', 'qi', 'qiu', 'muie', 'puta', 'puto', 'putas', 'putos', 'ass', 'polla', 'verga', 'pizda', 'troie'],
+  PRE: ['stronz', 'vaffancul', 'fancul', 'affancul', 'merd', 'puttan', 'zoccol', 'coglion', 'bastard', 'mignott', 'minchi', 'inculat', 'inculo', 'pompin', 'cornut', 'idiot', 'imbecill', 'cretin', 'deficient',
+    'frocio', 'froci', 'ricchion', 'mongoloid', 'handicappat', 'cagat', 'cacat', 'mortacci', 'porcodio', 'diocan', 'porcamadonn', 'sfigat', 'fottut', 'fottit', 'fotter',
+    'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'motherf', 'wanker', 'nigg', 'fagg', 'retard', 'bullshit', 'dickhead',
+    'pizd', 'futut', 'muist',
+    'qifsh', 'pidh', 'byth', 'kurv',
+    'joder', 'jodid', 'gilipoll', 'cabron', 'pendej', 'mierd', 'maricon', 'culero', 'hijoputa', 'hijodeputa', 'chinga'],
+  IN: ['cazz', 'fuck', 'merda', 'stronz', 'puttan', 'vaffa'],
+  IN_OK: ['cazzuol', 'cazzott'],
+  PHRASE: ['porcodio', 'porcoddio', 'diocane', 'dioporco', 'diomaiale', 'diobestia', 'diostronzo', 'porcamadonna', 'madonnaputtana', 'madonnatroia', 'porcagiuda', 'diomerda', 'cristodio', 'diobastardo',
+    'figliodiputtana', 'testadicazzo', 'pezzodimerda', 'vaiacagare', 'vaiafareinculo', 'hijodeputa', 'sonofabitch']
+};
+const CHAT_LEET = { '4': 'a', '@': 'a', '3': 'e', '€': 'e', '1': 'i', '!': 'i', '|': 'i', '0': 'o', '5': 's', '$': 's', '7': 't', '+': 't' };
+/** Parole della frase pulite per il confronto con l'elenco. */
+function chatWords_(text) {
+  const base = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ñ/g, 'n');
+  const raw = base.split(/[\s,;:.?"'()\[\]{}\/\\_*~^<>=#-]+/).filter(Boolean);
+  // il cambio numeri→lettere solo nelle parole che hanno anche lettere (un codice PFS non diventa una parola)
+  let words = raw.map(w => /[a-z]/.test(w) ? w.replace(/[4@3€1!|05$7+]/g, c => CHAT_LEET[c]) : w).map(w => w.replace(/[^a-z0-9]/g, '').replace(/([a-z])\1{2,}/g, '$1$1')).filter(Boolean);
+  // "c a z z o" e "c.a.z.z.o": lettere singole di fila riunite in una parola
+  const out = []; let run = '';
+  words.forEach(w => { if (w.length === 1 && /[a-z]/.test(w)) run += w; else { if (run) { out.push(run); run = ''; } out.push(w); } });
+  if (run) out.push(run);
+  return out;
+}
+/** Parole vietate trovate nel testo (vuoto = va bene). */
+function chatBad_(text) {
+  const words = chatWords_(text), found = [], one = x => x.replace(/([a-z])\1+/g, '$1');
+  const hit = (w, f) => CHAT_BAD.EXACT.some(p => f(p) === w) || CHAT_BAD.PRE.some(p => w.indexOf(f(p)) === 0) || (CHAT_BAD.IN.some(p => w.indexOf(f(p)) >= 0) && !CHAT_BAD.IN_OK.some(p => w.indexOf(f(p)) >= 0));
+  // lettere allungate apposta ("caaaazzzzo"): si confronta anche togliendo tutte le doppie, solo per quelle parole
+  const stretched = new Set(String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(w => /([a-z])\1{2,}/.test(w)).length ? words : []);
+  words.forEach(w => { if (hit(w, p => p) || (stretched.has(w) && hit(one(w), one))) found.push(w); });
+  const glued = words.join('').replace(/([a-z])\1+/g, '$1');
+  CHAT_BAD.PHRASE.forEach(p => { if (glued.indexOf(p.replace(/([a-z])\1+/g, '$1')) >= 0) found.push(p); });
+  return [...new Set(found)];
+}
+/** Copre i dati che in un gruppo grande non devono girare. Restituisce il testo e cosa è stato coperto. */
+function chatMask_(text) {
+  const hid = [];
+  let t = String(text);
+  t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { hid.push('email'); return '[email nascosta]'; });
+  t = t.replace(/(^|[^\d])((?:(?:\+|00)39[\s.-]?)?(?:3\d{2}|0\d{1,3})(?:[\s.-]?\d){6,8})(?!\d)/g, (m, a) => { hid.push('telefono'); return a + '[numero nascosto]'; });
+  t = t.replace(/\b(password|passw|pass|pwd|psw|pw|parola d[’']ordine|pin|credenziali)\b(\s*(?:è|e|:|=|-)?\s*)(\S+)/gi, (m, k, s) => { hid.push('password'); return k + s + '[nascosta]'; });
+  t = t.replace(/\b(codice|cod\.?)\s+(portone|cancello|citofono|porta|ingresso|accesso)\b(\s*(?:è|e|:|=|-)?\s*)(\S+)/gi, (m, c, k, s) => { hid.push('codice'); return c + ' ' + k + s + '[nascosto]'; });
+  return { text: t, hidden: [...new Set(hid)] };
+}
+const chatRev_ = () => Number(props_().getProperty('CHAT_REV') || 0);
+function chatBump_(newMsg) {
+  const p = props_(), r = chatRev_() + 1;
+  p.setProperty('CHAT_REV', String(r));
+  if (newMsg) p.setProperty('CHAT_LAST', String(Date.now()));
+  try { CacheService.getScriptCache().put('chat_rev', String(r), 21600); } catch (e) {}
+  return r;
+}
+/** Revisione senza leggere le proprietà (cache): serve alla domanda veloce "ci sono novità?". */
+function chatRevFast_() {
+  try { const v = CacheService.getScriptCache().get('chat_rev'); if (v != null) return Number(v); } catch (e) {}
+  const r = chatRev_();
+  try { CacheService.getScriptCache().put('chat_rev', String(r), 21600); } catch (e) {}
+  return r;
+}
+const chatMuteUntil_ = email => Number(kvGet_('chat_mute_' + email) || 0);
+const chatJson_ = (v, d) => { try { return JSON.parse(v || '') || d; } catch (e) { return d; } };
+const chatName_ = n => String(n || '').toLowerCase().replace(/(^|[\s'-])\S/g, c => c.toUpperCase());
+function chatRows_() {
+  const sh = chatSheet_(), last = sh.getLastRow();
+  if (last < 2) return { sh, rows: [], first: 2 };
+  const first = Math.max(2, last - CHAT_LIST * 2 + 1);   // margine per i messaggi eliminati o nascosti
+  return { sh, rows: sh.getRange(first, 1, last - first + 1, CHAT_HEADER.length).getValues(), first };
+}
+function chatFind_(id) {
+  const sh = chatSheet_(), last = sh.getLastRow();
+  if (last < 2 || !id) return null;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(id)) return { sh, rowNum: i + 2, row: sh.getRange(i + 2, 1, 1, CHAT_HEADER.length).getValues()[0] };
+  return null;
+}
+/** Elenco per chi guarda: niente email; gli amministratori vedono anche i nascosti con le segnalazioni. */
+function chatView_(a) {
+  const me = normEmail_(a.user.row[U.EMAIL]), admin = ROLE_LEVEL[ruolo_(a.user.row)] >= 2;
+  const list = chatRows_().rows.filter(r => r[CH.ID] && (String(r[CH.ST]) !== 'nascosto' || admin || normEmail_(r[CH.EMAIL]) === me)).slice(-CHAT_LIST).map(r => {
+    const rea = chatJson_(r[CH.REA], []), seg = chatJson_(r[CH.SEG], []), st = String(r[CH.ST] || ''), mine = normEmail_(r[CH.EMAIL]) === me;
+    const m = { id: String(r[CH.ID]), ms: Number(r[CH.MS]), nome: chatName_(r[CH.NOME]), soc: String(r[CH.SOC] || ''), txt: st === 'eliminato' ? '' : String(r[CH.TXT]), re: String(r[CH.RE] || ''), up: rea.length, iUp: rea.includes(me), mine, st };
+    if (seg.some(s => s.e === me)) m.iSeg = true;
+    if (admin && seg.length) m.seg = seg.map(s => ({ m: s.m, ms: s.ms }));
+    if (admin && String(r[CH.BY] || '')) m.by = String(r[CH.BY]);
+    return m;
+  });
+  const out = { status: 'success', rev: chatRevFast_(), msgs: list, admin, ok: !!kvGet_('chat_ok_' + me), muted: chatMuteUntil_(me) };
+  if (admin) out.pending = chatRows_().rows.filter(r => String(r[CH.ST]) === 'nascosto' || (chatJson_(r[CH.SEG], []).length && !String(r[CH.ST]))).length;
+  return out;
+}
+/** Domanda leggera fatta ogni pochi secondi a chat aperta. */
+function chatPoll_(b) {
+  const rev = chatRevFast_();
+  if (b.rev != null && b.rev !== '' && Number(b.rev) === rev) return { status: 'success', unchanged: true, rev };
+  const a = authUser_(b.token, 1);
+  if (a.error) return a.error;
+  return chatView_(a);
+}
+function chatPurge_() {
+  const p = props_(), lastP = Number(p.getProperty('CHAT_PURGE') || 0);
+  if (Date.now() - lastP < 864e5) return 0;
+  p.setProperty('CHAT_PURGE', String(Date.now()));
+  const sh = chatSheet_(), last = sh.getLastRow(); if (last < 2) return 0;
+  const ms = sh.getRange(2, 2, last - 1, 1).getValues(), lim = Date.now() - CHAT_KEEP_DAYS * 864e5;
+  let n = 0; while (n < ms.length && Number(ms[n][0]) < lim) n++;
+  if (n) sh.deleteRows(2, n);
+  return n;
+}
+function chatSend_(b) {
+  const me = b._me, email = normEmail_(me[U.EMAIL]), nome = String(me[U.NOME] || email);
+  if (b.accept === true) kvSet_('chat_ok_' + email, String(Date.now()));
+  else if (!kvGet_('chat_ok_' + email)) return err_('rules', 'Prima di scrivere leggi e accetta le regole della chat.');
+  const mu = chatMuteUntil_(email);
+  if (mu > Date.now()) return err_('muted', mu > 9e14 ? 'Un amministratore ti ha escluso dalla chat.' : 'Non puoi scrivere fino alle ' + Utilities.formatDate(new Date(mu), 'Europe/Rome', 'HH:mm') + (mu - Date.now() > 864e5 / 2 ? ' del ' + Utilities.formatDate(new Date(mu), 'Europe/Rome', 'dd/MM') : '') + '.', { until: mu });
+  let testo = String(b.testo || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  if (testo.length < 1) return err_('input', 'Scrivi il messaggio.');
+  if (testo.length > CHAT_MAX_LEN) return err_('input', 'Messaggio troppo lungo: al massimo ' + CHAT_MAX_LEN + ' caratteri.');
+  const cache = CacheService.getScriptCache();
+  const bad = chatBad_(testo);
+  if (bad.length) {
+    const k = 'chat_bad_' + email, n = Number(cache.get(k) || 0) + 1;
+    cache.put(k, String(n), 86400);
+    if (n >= 3) {
+      const until = Date.now() + 36e5;
+      kvSet_('chat_mute_' + email, String(until)); cache.remove(k);
+      log_('Chat: silenziato in automatico', 'CHAT', email, nome, '3 messaggi con parolacce: 1 ora');
+      return err_('muted', 'Hai provato 3 volte a scrivere parolacce o insulti: puoi scrivere di nuovo tra un’ora.', { until });
+    }
+    return err_('bad', 'Il messaggio non è partito: contiene parolacce o insulti. Riscrivilo senza.', { left: 3 - n });
+  }
+  // anti-raffica: al massimo un messaggio ogni 3 secondi e 30 ogni 10 minuti
+  const kf = 'chat_last_' + email, kw = 'chat_n_' + email + '_' + Math.floor(Date.now() / 6e5);
+  if (Date.now() - Number(cache.get(kf) || 0) < 3000) return err_('busy', 'Aspetta un attimo prima del prossimo messaggio.');
+  const nw = Number(cache.get(kw) || 0) + 1;
+  if (nw > 30) return err_('busy', 'Hai scritto molti messaggi di fila: riprova tra qualche minuto.');
+  cache.put(kf, String(Date.now()), 60); cache.put(kw, String(nw), 900);
+  const mk = chatMask_(testo);
+  let re = String(b.re || '').slice(0, 12);
+  if (re && !chatFind_(re)) re = '';
+  const id = Utilities.getUuid().replace(/-/g, '').slice(0, 10), ms = Date.now();
+  appendText_(chatSheet_(), [id, String(ms), nowIt_(), email, nome, String(me[U.SOC] || ''), mk.text, re, '[]', '', '[]', '']);
+  chatPurge_();
+  chatBump_(true);
+  return { status: 'success', unchanged: true, id, hidden: mk.hidden, testo: mk.text };
+}
+function chatReact_(b) {
+  const me = normEmail_(b._me[U.EMAIL]), f = chatFind_(b.id);
+  if (!f || String(f.row[CH.ST]) === 'eliminato') return err_('input', 'Messaggio non trovato');
+  const rea = chatJson_(f.row[CH.REA], []), i = rea.indexOf(me);
+  if (i >= 0) rea.splice(i, 1); else rea.push(me);
+  f.sh.getRange(f.rowNum, CH.REA + 1).setValue(JSON.stringify(rea));
+  chatBump_(false);
+  return { status: 'success', unchanged: true, up: rea.length, iUp: i < 0 };
+}
+function chatReport_(b) {
+  const meRow = b._me, me = normEmail_(meRow[U.EMAIL]), f = chatFind_(b.id);
+  if (!f || String(f.row[CH.ST]) === 'eliminato') return err_('input', 'Messaggio non trovato');
+  if (normEmail_(f.row[CH.EMAIL]) === me) return err_('input', 'Non puoi segnalare un tuo messaggio.');
+  const motivo = CHAT_REASONS.includes(String(b.motivo)) ? String(b.motivo) : 'altro';
+  const seg = chatJson_(f.row[CH.SEG], []);
+  if (seg.some(s => s.e === me)) return { status: 'success', unchanged: true, already: true };
+  seg.push({ e: me, m: motivo, ms: Date.now() });
+  f.sh.getRange(f.rowNum, CH.SEG + 1).setValue(JSON.stringify(seg));
+  let hidden = false;
+  if (seg.length >= CHAT_HIDE_AT && !String(f.row[CH.ST])) { f.sh.getRange(f.rowNum, CH.ST + 1).setValue('nascosto'); hidden = true; }
+  log_('Chat: messaggio segnalato', 'CHAT', String(f.row[CH.ID]), String(meRow[U.NOME] || me), motivo + (hidden ? ' · nascosto in attesa di un amministratore' : ''));
+  if (seg.length === 1 || hidden) {
+    try {
+      const admins = readUsers_().rows.filter(u => ROLE_LEVEL[ruolo_(u.row)] >= 2 && stato_(u.row) === 'attivo').map(u => u.row[U.EMAIL]);
+      notify_(admins, hidden ? 'Chat: messaggio nascosto' : 'Chat: messaggio segnalato', hidden ? CHAT_HIDE_AT + ' segnalazioni: decidi tu se rimetterlo o eliminarlo.' : 'Motivo: ' + motivo, '#chat');
+    } catch (e) {}
+  }
+  chatBump_(false);
+  return { status: 'success', unchanged: true, hidden };
+}
+/** Il proprio messaggio lo può eliminare chiunque; quelli degli altri solo un amministratore (chatMod). */
+function chatDelete_(b) {
+  const me = normEmail_(b._me[U.EMAIL]), f = chatFind_(b.id);
+  if (!f) return err_('input', 'Messaggio non trovato');
+  if (normEmail_(f.row[CH.EMAIL]) !== me) return err_('forbidden', 'Puoi eliminare solo i tuoi messaggi');
+  f.sh.getRange(f.rowNum, CH.TXT + 1, 1, 1).setValue('');
+  f.sh.getRange(f.rowNum, CH.ST + 1).setValue('eliminato');
+  chatBump_(false);
+  return { status: 'success', unchanged: true };
+}
+function chatMod_(b) {
+  const meRow = b._me, by = String(meRow[U.NOME] || ''), f = chatFind_(b.id), op = String(b.op || '');
+  if (!f) return err_('input', 'Messaggio non trovato');
+  const author = normEmail_(f.row[CH.EMAIL]), aName = String(f.row[CH.NOME] || author);
+  if (op === 'delete') {
+    f.sh.getRange(f.rowNum, CH.TXT + 1).setValue('');
+    f.sh.getRange(f.rowNum, CH.ST + 1).setValue('eliminato');
+    f.sh.getRange(f.rowNum, CH.BY + 1).setValue(by + ' · ' + nowIt_());
+    log_('Chat: messaggio eliminato', 'CHAT', String(f.row[CH.ID]), by, 'scritto da ' + aName);
+  } else if (op === 'restore' || op === 'dismiss') {
+    f.sh.getRange(f.rowNum, CH.ST + 1).setValue('');
+    f.sh.getRange(f.rowNum, CH.SEG + 1).setValue('[]');
+    f.sh.getRange(f.rowNum, CH.BY + 1).setValue(by + ' · ' + nowIt_());
+    log_(op === 'restore' ? 'Chat: messaggio rimesso' : 'Chat: segnalazioni ignorate', 'CHAT', String(f.row[CH.ID]), by, 'scritto da ' + aName);
+  } else if (op === 'mute') {
+    const h = Number(b.hours);
+    if (![0, 1, 24, 168, -1].includes(h)) return err_('input', 'Durata non valida');
+    const u = findUser_(readUsers_(), author);
+    if (u && ROLE_LEVEL[ruolo_(u.row)] >= 2) return err_('forbidden', 'Non puoi silenziare un amministratore.');
+    if (h === 0) kvDel_('chat_mute_' + author);
+    else kvSet_('chat_mute_' + author, String(h < 0 ? 9e15 : Date.now() + h * 36e5));
+    log_(h === 0 ? 'Chat: utente riammesso' : h < 0 ? 'Chat: utente escluso' : 'Chat: utente silenziato', 'CHAT', aName, by, h > 0 ? h + ' ore' : '');
+  } else return err_('input', 'Operazione non valida');
+  chatBump_(false);
+  return { status: 'success', unchanged: true };
+}
+
 /* ------------------------------------------------------------------ correzioni dal campo */
 const FIX_HEADER = ['ID', 'DATA', 'PFS', 'LAT', 'LNG', 'PRECISIONE_M', 'DISTANZA_M', 'TECNICO', 'EMAIL', 'SOCIETA', 'NOTA', 'STATO', 'DECISO_DA', 'DECISO_IL', 'LAT_PRIMA', 'LNG_PRIMA'];
 const F = { ID: 0, DATA: 1, PFS: 2, LAT: 3, LNG: 4, ACC: 5, DIST: 6, TEC: 7, EMAIL: 8, SOC: 9, NOTA: 10, STATO: 11, BY: 12, AT: 13, LAT0: 14, LNG0: 15 };
@@ -2149,6 +2392,7 @@ function readAction_(b) {
   if (b.revPos && b.revPos === rp) out.posUnchanged = true;
   else if (Number(b.posFmt) === 2) { Object.assign(out, readPosCompact_(b, ROLE_LEVEL[ruolo_(a.user.row)] >= 2)); if (!out.posDelta) countFullDownload_(a); }
   else { out.positions = readPos_(ROLE_LEVEL[ruolo_(a.user.row)] >= 2); countFullDownload_(a); }
+  out.chatLast = Number(props_().getProperty('CHAT_LAST') || 0);
   return out;
 }
 
@@ -2232,6 +2476,7 @@ function doPost(e) {
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return json_({ status: 'error', message: 'Richiesta non valida' }); }
   if (!teamOk_(b.key)) return json_({ status: 'error', code: 'auth', message: 'Codice squadra mancante o errato' });
+  if (b.action === 'chatPoll') { try { return json_(chatPoll_(b)); } catch (err) { return json_({ status: 'error', message: String(err) }); } }
   if (['data', 'history', 'stats', 'backupInfo', 'backupNow', 'activity', 'companies', 'popRis', 'fixes', 'comments', 'pushInbox', 'pushKey'].includes(b.action)) {
     try { return json_(readAction_(b)); } catch (err) { return json_({ status: 'error', message: String(err) }); }
   }
@@ -2277,7 +2522,7 @@ function doPost(e) {
     if (action === 'guideDelete') return json_(guideDelete_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
-      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
+      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
     const w = WRITE[action];
     if (!w) return json_({ status: 'error', message: 'Azione sconosciuta: ' + action });
     const a = authUser_(b.token, action === 'savePosBatch' && b.onlyNew === true ? 2 : w[1]);   // importazione elenco: solo amministratori

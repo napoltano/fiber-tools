@@ -3285,7 +3285,7 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v106';
+    const APP_BUILD = 'fiber-tools-v107';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
@@ -12516,11 +12516,11 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
     }, {
       id: 'ont_of_huawei_sky', title: 'ONT Huawei · Open Fiber Sky', op: 'Open Fiber · Sky', c: '#c8102e',
       intro: 'Configurazione dell’ONT Huawei per Sky su rete Open Fiber, dal telefono con IP statico.',
-      fields: [['IP da dare al telefono', '192.168.100.100'], ['Subnet mask', '255.255.0.0'], ['Gateway', '192.168.100.1'], ['Pagina dell’ONT', 'http://192.168.100.1:80', 1]],
+      fields: [['IP da dare al telefono', '192.168.100.2'], ['Subnet mask', '255.255.255.0'], ['Gateway', '192.168.100.1'], ['Pagina dell’ONT', 'http://192.168.100.1:80', 1]],
       modes: { all: { label: 'Procedura', steps: [
         'Collegati all’ONT Huawei.',
         'Apri le impostazioni di rete del telefono e scegli IP statico.',
-        'Scrivi IP 192.168.100.100, subnet mask 255.255.0.0 e gateway 192.168.100.1.',
+        'Scrivi IP 192.168.100.2, subnet mask 255.255.255.0 e gateway 192.168.100.1.',
         'Apri il browser e vai su http://192.168.100.1:80',
         'Accedi con utente e password dell’ONT che trovi qui sotto.',
         'Una volta dentro vai su ONT Authentication e inserisci la password apparato.',
@@ -12529,13 +12529,13 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
       secret: true,
       secretNote: 'Credenziali solo per la configurazione dell’ONT in campo: non vanno comunicate all’esterno né al cliente finale.'
     }, {
-      id: 'ont_of_192', title: 'ONT Open Fiber (pagina 192.168.1.1)', op: 'Open Fiber', c: '#16a34a',
-      intro: 'Configurazione dell’ONT Open Fiber con la pagina su 192.168.1.1, dal telefono con IP statico.',
-      fields: [['IP da dare al telefono', '192.168.100.100'], ['Subnet mask', '255.255.0.0'], ['Gateway', '192.168.1.2'], ['Pagina dell’ONT', 'http://192.168.1.1/', 1]],
+      id: 'ont_of_192', title: 'ONT ZTE · Open Fiber (pagina 192.168.1.1)', op: 'Open Fiber', c: '#16a34a',
+      intro: 'Configurazione dell’ONT ZTE di Open Fiber con la pagina su 192.168.1.1, dal telefono con IP statico.',
+      fields: [['IP da dare al telefono', '192.168.1.2'], ['Subnet mask', '255.255.255.0'], ['Gateway', '192.168.1.1'], ['Pagina dell’ONT', 'http://192.168.1.1/', 1]],
       modes: { all: { label: 'Procedura', steps: [
-        'Collegati all’ONT.',
+        'Collegati all’ONT ZTE.',
         'Apri le impostazioni di rete del telefono e scegli IP statico.',
-        'Scrivi IP 192.168.100.100, subnet mask 255.255.0.0 e gateway 192.168.1.2.',
+        'Scrivi IP 192.168.1.2, subnet mask 255.255.255.0 e gateway 192.168.1.1.',
         'Apri il browser e vai su http://192.168.1.1/',
         'Accedi con utente e password dell’ONT che trovi qui sotto.',
         'Una volta dentro vai su Internet → PON → SN.',

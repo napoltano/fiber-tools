@@ -1,6 +1,6 @@
 /* Service worker di Fiber Tools: rende l'app utilizzabile offline.
    Quando modifichi i file dell'app, aumenta VERSION per forzare l'aggiornamento. */
-const VERSION = 'fiber-tools-v107';
+const VERSION = 'fiber-tools-v108';
 // mappa offline: i tasselli OpenStreetMap restano tra un aggiornamento e l'altro
 const TILE_CACHE = 'fiber-tiles-v1';
 const TILE_MAX = 8000;
@@ -49,17 +49,29 @@ self.addEventListener('fetch', event => {
   // Google Sheets e qualsiasi altro sito esterno: sempre in rete, mai dalla cache.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Pagina principale: prima la rete (così arrivano gli aggiornamenti), poi la cache se offline.
-  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
+  // Pagina principale: subito dalla copia sul telefono (si apre anche con poco campo); la versione nuova
+  // arriva con questo stesso file: quando cambia VERSION il telefono la scarica e l'app mostra «Aggiorna».
+  const appPage = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  if (appPage) {
     event.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put('./index.html', copy));
+      caches.match('./index.html').then(hit => {
+        const net = fetch(req).then(res => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
           return res;
-        })
-        .catch(() => caches.match('./index.html'))
+        });
+        if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
+        return net.catch(() => caches.match('./'));
+      })
     );
+    return;
+  }
+  // Altre pagine (simulatore, privacy…): prima la rete, poi la copia di quella stessa pagina.
+  // (Prima finivano nella copia di index.html: offline l'app poteva aprirsi sul simulatore.)
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
     return;
   }
 

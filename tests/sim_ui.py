@@ -11,7 +11,7 @@ with sync_playwright() as p:
     check('novità mostrate con il simulatore', 'Simulatore installatore' in pg.inner_text('body'))
     pg.evaluate("document.querySelectorAll('#newsModal, .news-modal').forEach(m=>m.remove())")
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.evaluate("localStorage.setItem('fiber_tools_news_seen','2026-12-21a')"); pg.reload(); pg.wait_for_timeout(1800)
+    pg.evaluate("localStorage.setItem('fiber_tools_news_seen',NEWS_ID)"); pg.reload(); pg.wait_for_timeout(1800)
     pg.click('[data-open="academyScreen"]'); pg.wait_for_timeout(500)
     check('scheda simulatore in Formazione', pg.locator('[data-acsim]').count()==1)
     pg.screenshot(path='/tmp/sim_card.png')

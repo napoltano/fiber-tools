@@ -235,6 +235,14 @@ try:
     o.evaluate("chatSwitch(''); chatPoll(true)"); o.wait_for_timeout(1300); o.evaluate("chatComposerState()")
     check('le risposte rapide decise dall’amministratore arrivano a tutti', 'Sono in cantina' in o.inner_text('#chatQuickRow'), o.inner_text('#chatQuickRow'))
     o.screenshot(path='/tmp/chat_v106.png')
+
+    # ---- v108: promemoria credenziali e prova del backup
+    ad.evaluate("goHome()"); ad.wait_for_timeout(600); ad.evaluate("adminNoteCheck()"); ad.wait_for_timeout(1500)
+    check('promemoria in home: guide senza credenziali o numero', not ad.evaluate("$('adminNote').hidden") and 'Mancano dati in 4 guide' in ad.text_content('#adminNote') and 'Vodafone' in ad.text_content('#adminNote'), ad.text_content('#adminNote'))
+    o.evaluate("goHome()"); o.wait_for_timeout(600); o.evaluate("adminNoteCheck()"); o.wait_for_timeout(1200)
+    check('…i tecnici non lo vedono', o.evaluate("$('adminNote').hidden"))
+    ad.click('#adminNote'); ad.wait_for_timeout(1200)
+    check('tocco il promemoria: si apre la prima guida da completare', ad.locator('#guideScreen.active').count()==1 and 'Nokia' in ad.inner_text('#guideBody'))
     for pg in (a,o,ad): check('nessun errore', not pg.errs, pg.errs)
     b.close()
 finally:

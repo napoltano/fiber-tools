@@ -1688,6 +1688,8 @@
     .doc-pdf { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; }
     .gd-intro { margin: 8px 0 10px; font-size: .86rem; line-height: 1.45; }
     .gd-fields, .gd-sec { display: flex; flex-direction: column; gap: 6px; }
+    .admin-note { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; font: inherit; font-size: .86rem; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); background: color-mix(in srgb, #f59e0b 14%, var(--card)); color: var(--text); cursor: pointer; }
+    .admin-note b { display: block; }
     .chat-dot { position: absolute; top: 10px; right: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--card); }
     #chatTile { position: relative; }
     #chatScreen.active { padding-bottom: 120px; }
@@ -2220,6 +2222,8 @@
         <button type="button" class="btn-xs" id="installBtn"><svg><use href="#i-phone"/></svg> Installa</button>
         <button type="button" class="close" id="installClose" aria-label="Nascondi"><svg><use href="#i-x"/></svg></button>
       </div>
+
+      <button type="button" class="admin-note" id="adminNote" hidden></button>
 
       <div class="menu-grid">
         <button class="btn-main" type="button" style="--i:0" data-open="pfsScreen" data-title="PFS Calculator" data-sub="Punto di Flessione Secondario">
@@ -3016,7 +3020,9 @@
         <div class="row-3" style="margin-top:10px">
           <button type="button" class="btn-secondary" id="bkNow" style="margin:0"><svg><use href="#i-save"/></svg> Backup adesso</button>
           <button type="button" class="btn-secondary" id="bkOpen" style="margin:0" disabled><svg><use href="#i-folder"/></svg> Apri cartella</button>
+          <button type="button" class="btn-secondary" id="bkCheck" style="margin:0"><svg><use href="#i-check"/></svg> Prova il backup</button>
         </div>
+        <div id="bkCheckOut"></div>
       </div>
     </section>
 
@@ -3285,12 +3291,14 @@
     const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBNct-ZWI5DRkag_GKr3twEop4-IzLcz9egtUKO5P-lbs4xHndMsiJvZa-KiXs834BeQ/exec";
     /* Errori dell'app: vengono mandati al server (senza dati di lavoro) così l'amministratore li vede in «Stato del server».
        Massimo 8 per apertura, senza ripetere lo stesso; gli errori di rete e quelli delle estensioni del browser non contano. */
-    const APP_BUILD = 'fiber-tools-v107';
+    const APP_BUILD = 'fiber-tools-v108';
     const errSeen = new Set(); let errSent = 0;
     function reportError(msg, where) {
       try {
         msg = String(msg || '').slice(0, 300);
         if (!msg || /ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|timeout|non risponde/i.test(msg)) return;
+        // estensioni del browser (autocompilazione, traduttori…): non sono difetti dell'app
+        if (/runtime\.sendMessage|_AutofillCallbackHandler|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|Extension context invalidated|Tab not found/i.test(msg + ' ' + (where || ''))) return;
         const k = msg + '|' + where; if (errSeen.has(k) || errSent >= 8) return; errSeen.add(k); errSent++;
         const safe = f => { try { return f() || ''; } catch (e) { return ''; } };
         const body = JSON.stringify({ action: 'clientErr', msg, where: String(where || '').slice(0, 160), ver: APP_BUILD,
@@ -5531,6 +5539,7 @@
           else if (gotPos) mergeRemotePos(json.positions);
           saveSyncRevs(json, gotRib, gotPos);
           if (json.chatLast) chatSetLast(json.chatLast);
+          if (!adminNoteCheck.done) { adminNoteCheck.done = 1; setTimeout(adminNoteCheck, 1500); }
           if (json.chatDm) chatSetDm(json.chatDm);
           if (isAdminRole()) fetchActivity();
           syncRis();
@@ -9929,9 +9938,45 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       bkFolderUrl = last && last.folderUrl || '';
       $('bkOpen').disabled = !bkFolderUrl;
       const weekly = d.weekly ? `✅ Automatico ogni settimana (${escapeHtml(d.weekly)}), restano le ultime 8 copie in Google Drive` : `<span class="bk-warn">⚠️ Backup automatico non ancora attivo: il proprietario deve attivarlo una volta dallo script.</span>`;
+      const ck = d.check;
       $('bkInfo').innerHTML = `${weekly}
         <small>${last ? `Ultimo backup: ${escapeHtml(last.at)} · ${escapeHtml(last.who || '')}` : 'Nessun backup fatto finora.'}</small>
+        ${ck ? `<small>${ck.ok ? '✅' : '⚠️'} ${escapeHtml(Tf('Ultima prova del backup: {0}', ck.at))} · ${ck.ok ? T('copia completa') : escapeHtml(T('problemi in: ') + ck.mancanti.concat(ck.vuoti).join(', '))}</small>` : `<small>${T('Il backup non è ancora mai stato provato.')}</small>`}
         ${d.error ? `<small class="bk-warn">Ultimo errore: ${escapeHtml(d.error)}</small>` : ''}`;
+    }
+    /** Prova del backup: il server apre l'ultima copia in sola lettura e confronta i fogli con quelli veri. */
+    async function backupCheck() {
+      const btn = $('bkCheck'); btn.disabled = true; $('bkCheckOut').innerHTML = `<p class="small">${T('Apro l’ultima copia e la controllo…')}</p>`;
+      try {
+        const d = await accountCall({ action: 'backupCheck', token: account.token });
+        if (d.status !== 'success') throw new Error(d.message);
+        $('bkCheckOut').innerHTML = `<div class="bk-line" style="margin-top:10px">
+          <b>${d.ok ? '✅ ' + T('La copia è completa e si apre.') : '⚠️ ' + T('La copia ha dei problemi.')}</b>
+          <small>${escapeHtml(Tf('Copia del {0}, aperta in {1} secondi. I dati veri non sono stati toccati.', d.creata, (d.ms / 1000).toFixed(1)))}</small>
+          <div style="overflow-x:auto;margin-top:6px"><table class="chat-stats"><tr><th>${T('Foglio')}</th><th>${T('Righe ora')}</th><th>${T('Nella copia')}</th></tr>
+          ${d.fogli.map(f => `<tr${f.copia === null || (f.copia === 0 && f.ora > 20) ? ' style="color:var(--danger)"' : ''}><td data-noi18n>${escapeHtml(f.nome)}</td><td>${f.ora}</td><td>${f.copia === null ? T('manca') : f.copia}</td></tr>`).join('')}</table></div>
+          <small>${T('Le righe nella copia possono essere meno: la copia è di qualche giorno fa. La chat non è nella copia apposta (si cancella dopo 24 ore).')}</small>
+          <small>${T('Per ripristinare un foglio: apri la copia, tasto destro sulla scheda del foglio → «Copia in» → il foglio principale, poi sostituisci quello rovinato.')}</small>
+          <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${T('Apri la copia')}</a></div>`;
+        loadBackupInfo();
+      } catch (e) { $('bkCheckOut').innerHTML = `<p class="small bk-warn">${escapeHtml(e instanceof AuthError ? e.message : accountError(e))}</p>`; }
+      finally { btn.disabled = false; }
+    }
+    /** Promemoria per gli amministratori: guide con credenziali o numero ancora da inserire (si controlla solo se ci sono, mai i valori). */
+    async function adminNoteCheck() {
+      const n = $('adminNote'); if (!n) return;
+      if (!isAdminRole() || scriptVersion < 30 || lsGet('fiber_tools_adminnote_off', '') === new Date().toDateString()) { n.hidden = true; return; }
+      try {
+        const d = await accountCall({ action: 'guideSecrets', token: account.token });
+        const sx = (d && d.secrets) || {}, need = GUIDES.filter(g => g.secret || g.msg).filter(g => !(sx[g.id] && (sx[g.id].user || sx[g.id].pass)));
+        if (!need.length) { n.hidden = true; return; }
+        n.hidden = false;
+        n.innerHTML = `<span style="font-size:1.3rem">⚠️</span><span style="flex:1"><b>${escapeHtml(Tf('Mancano dati in {0} guide', need.length))}</b>${escapeHtml(need.map(g => T(g.title)).join(' · '))}<br><small>${T('Tocca per inserirli: restano sul server, li vedono solo gli account approvati.')}</small></span><span class="btn-xs" data-anx aria-label="${escapeHtml(T('Nascondi per oggi'))}">✕</span>`;
+        n.onclick = e => {
+          if (e.target.closest('[data-anx]')) { lsSet('fiber_tools_adminnote_off', new Date().toDateString()); n.hidden = true; return; }
+          openScreen('guideScreen', 'Guide installazione', ''); setTimeout(() => { guideCur = need[0].id; guideRender(); }, 400);
+        };
+      } catch (e) { n.hidden = true; }
     }
     async function backupNow() {
       const btn = $('bkNow'); btn.disabled = true;
@@ -9954,6 +9999,7 @@ Regole: trascrivi esattamente cifre e lettere, maiuscolo, senza spazi. Se un car
       $('stReload').addEventListener('click', () => { loadStats(); loadBackupInfo(); });
       $('stExport').addEventListener('click', exportStats);
       $('bkNow').addEventListener('click', backupNow);
+      $('bkCheck').addEventListener('click', backupCheck);
       $('bkOpen').addEventListener('click', () => { if (bkFolderUrl) window.open(bkFolderUrl, '_blank', 'noopener'); });
     }
 
@@ -13816,9 +13862,14 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
 
     /* ================= NOVITÀ ================= */
     // Cambia NEWS_ID quando aggiungi novità: il popup ricompare una volta a tutti.
-    const NEWS_ID = '2026-12-21a';
+    const NEWS_ID = '2027-01-02a';
     const NEWS_KEY = 'fiber_tools_news_seen';
     const NEWS = [
+      { c: '#0d9488', i: 'i-chat', t: 'Chat dei tecnici', d: 'Nuova voce 15 in home: una chat per aiutarsi tra colleghi, solo per gli account approvati. Rispondi, metti 👍, nomina un collega con @ (gli arriva la notifica), manda foto o un vocale di 30 secondi, detta il messaggio con il microfono. Parolacce e insulti non partono, telefoni e password vengono coperti da soli, e tutto si cancella dopo 24 ore.' },
+      { c: '#7c3aed', i: 'i-mail', t: 'Messaggi privati', d: 'Dal tasto ⋯ su un messaggio della chat scegli «Scrivi in privato». Li leggete solo voi due; con «Sono qui» mandi la tua posizione al collega che deve raggiungerti. Puoi bloccare chi ti dà fastidio e silenziare una conversazione.' },
+      { c: '#16a34a', i: 'i-check', t: 'Domande risolte e Chiedi in chat', d: 'Chi fa una domanda segna la risposta giusta con ✓ e il tasto ❓ mostra le domande ancora aperte. Dalla scheda di un PFS, da una guida o da un seriale ONT tocca «Chiedi in chat»: il collega apre la scheda con un tocco. Le risposte rapide («Arrivo», «Fatto ✓»…) partono con un tocco.' },
+      { c: '#d97706', i: 'i-bell', t: 'Non disturbare e messaggi senza campo', d: 'Con 🔔 scegli un orario senza notifiche. Se scrivi in cantina senza campo il messaggio resta «in attesa di campo» e parte da solo quando torna il segnale.' },
+      { c: '#0284c7', i: 'i-bolt', t: 'Si apre subito anche con poco campo', d: 'L’app ora si apre dalla copia sul telefono invece di aspettare la rete: con segnale debole non resta più ferma. Quando c’è una versione nuova compare «Aggiorna».' },
       { c: '#0284c7', i: 'i-grad', t: 'Simulatore installatore', d: 'In Formazione c’è un mini gioco che simula un intervento completo su rete Open Fiber o Enel: trovi la prima fibra libera tra quelle mescolate nel PTE, fai la giunzione (che a volte viene male o fallisce), riconosci lo splitter con la penna laser, inserisci la permuta giusta, misuri la potenza dal cliente e colleghi ONT e modem nella porta WAN giusta. Ogni intervento è diverso.' },
       { c: '#16a34a', i: 'i-grad', t: 'Formazione: risultati sempre registrati', d: 'I risultati di esami ed esercizi arrivano sempre al server, anche se non apri Ribattiture. Gli esami superati solo sul telefono compaiono come «Da rifare»: rifalli con l’account aperto per avere l’attestato.' },
       { c: '#ea580c', i: 'i-table', t: 'Schema giunzione: fibre per tubetto', d: 'Ogni cavo dello schema di giunzione ha la nuova scelta “Fibre per tubetto” (12, 24 o 36). Nei tubetti da 36 i colori si ripetono: 1–12 lisce, 13–24 tacchettate, 25–36 doppio tacchettate. In automatico resta la regola di prima.' },
@@ -13854,7 +13905,7 @@ ${stops.map(p => `<Placemark><name>${kmlEsc(p.label)}</name><Point><coordinates>
         okText: 'Ho capito',
         cancelText: 'Chiudi',
         bodyHtml: `
-          <div class="news-head"><span class="news-badge">Aggiornamento</span><span class="news-date">20 dicembre 2026</span></div>
+          <div class="news-head"><span class="news-badge">Aggiornamento</span><span class="news-date">2 gennaio 2027</span></div>
           <ul class="news-list">${NEWS.map((n, k) => `
             <li class="news-item" style="--i:${k};--c:${n.c}">
               <span class="news-ico"><svg><use href="#${n.i}"/></svg></span>

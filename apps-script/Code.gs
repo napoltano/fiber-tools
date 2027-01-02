@@ -41,7 +41,7 @@
  * Le foto finiscono nella cartella Drive "Fiber Tools Foto" (creata in automatico).
  */
 
-const SCRIPT_VERSION = 41;
+const SCRIPT_VERSION = 42;
 const N_OTTICI = 16;
 const SH_RIB = 'Ribattiture', SH_POS = 'PFS_Posizioni', SH_CEN = 'Centrali', SH_FIX = 'Correzioni', SH_LOG = 'Storico';
 const RIB_FOTO_COL = 4 + N_OTTICI * 2 + 1;   // colonna 37
@@ -916,7 +916,7 @@ function purgeUser_(email, nome) {
   dropRows(pushSheet_(), r => normEmail_(r[0]) !== email, 'notifiche');
   dropRows(msgSheet_(), r => normEmail_(r[0]) !== email, 'messaggi');
   { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.EMAIL]) === email) { chatFotoTrash_(r[CH.FOTO]); chatFotoTrash_(r[CH.AUD]); } }); }
-  { const pin = chatPin_(); if (pin && normEmail_(pin.email) === email) { chatFotoTrash_(pin.foto); props_().deleteProperty('CHAT_PIN'); } }
+  { const pin = chatPin_(); if (pin && normEmail_(pin.email) === email) { chatFotoTrash_(pin.foto); chatPDel_('CHAT_PIN'); } }
   { const csh = chatSheet_(), cv = csh.getDataRange().getValues(); cv.slice(1).forEach(r => { if (normEmail_(r[CH.TO]) === email) { chatFotoTrash_(r[CH.FOTO]); chatFotoTrash_(r[CH.AUD]); } }); }
   dropRows(chatSheet_(), r => normEmail_(r[CH.EMAIL]) !== email && normEmail_(r[CH.TO]) !== email, 'chat');
   // celle da rendere anonime nell'archivio di lavoro
@@ -1027,6 +1027,7 @@ function kvMigrate_(b) {
 /* ------------------------------------------------------------------ errori dell'app
    I telefoni mandano gli errori che succedono nell'app (senza dati di lavoro), così si scoprono prima delle segnalazioni. */
 const SH_ERR = 'ERRORI_APP', ERR_HEADER = ['DATA', 'VERSIONE', 'SCHERMATA', 'DISPOSITIVO', 'UTENTE', 'MESSAGGIO', 'DOVE', 'VOLTE'];
+const CLIENT_ERR_IGNORE = /runtime\.sendMessage|_AutofillCallbackHandler|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|instantSearchSDKJSBridge|ResizeObserver loop|Extension context invalidated|Tab not found/i;
 function clientErr_(b) {
   const c = CacheService.getScriptCache();
   const did = String(b.did || '').replace(/[^\w-]/g, '').slice(0, 24) || 'x';
@@ -1035,6 +1036,8 @@ function clientErr_(b) {
   c.put('errn_' + did, String(nDev + 1), 21600); c.put('errn_all', String(nAll + 1), 21600);
   const clip = (v, n) => String(v || '').replace(/[\r\n\t]+/g, ' ').slice(0, n);
   const msg = clip(b.msg, 300), where = clip(b.where, 160), ver = clip(b.ver, 30);
+  // errori che non vengono dall'app ma da estensioni o dal browser: non servono a trovare difetti
+  if (CLIENT_ERR_IGNORE.test(msg + ' ' + where)) return { status: 'success', skipped: true };
   let user = '';
   if (b.token) { const a = authUser_(b.token, 1); if (!a.error) user = normEmail_(a.user.row[U.EMAIL]); }
   const key = 'errk_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, msg + '|' + where + '|' + ver)).slice(0, 16);
@@ -1062,7 +1065,7 @@ function errAnon_(email) {
 
 /* ------------------------------------------------------------------ stato del server (amministratori) */
 function health_(b) {
-  const a = authUser_(b.token, 2);
+  const a = authLite_(b.token, 2);
   if (a.error) return a.error;
   const all = props_().getProperties();
   let bytes = 0; const per = {};
@@ -1071,7 +1074,7 @@ function health_(b) {
   const kvn = Math.max(0, kvSheet_().getLastRow() - 1);
   const sh = sheet_(SH_ERR, ERR_HEADER), last = sh.getLastRow();
   let errs = [];
-  if (last >= 2) { const n = Math.min(400, last - 1); errs = sh.getRange(last - n + 1, 1, n, 8).getDisplayValues().reverse(); }
+  if (last >= 2) { const n = Math.min(200, last - 1); errs = sh.getRange(last - n + 1, 1, n, 8).getDisplayValues().reverse(); }
   const weekAgo = Date.now() - 7 * 864e5;
   const recent = errs.filter(r => itMs_(r[0]) >= weekAgo);
   return { status: 'success', version: SCRIPT_VERSION,
@@ -1573,6 +1576,7 @@ function activity_(ad, since) {
 }
 
 function doGet(e) {
+  CHAT_P_ = null;
   const p = (e && e.parameter) || {};
   if (!teamOk_(p.key)) return json_({ status: 'error', code: 'auth', message: 'Codice squadra mancante o errato' });
   // i dati non sono più leggibili senza account: si chiedono con POST { action: "data", token }
@@ -1924,6 +1928,33 @@ const CHAT_QUICK_DEF = ['Arrivo', 'Ok, grazie!', 'Chiamami quando puoi', 'Fatto 
 const CHAT_PIN_MAX_H = 12, CHAT_FOTO_MAX = 560000, CHAT_WORDS_MAX = 300;
 const CHAT_KEEP_MS = 864e5, CHAT_MAX_LEN = 1000, CHAT_LIST = 150, CHAT_HIDE_AT = 3;
 const CHAT_REASONS = ['offensivo', 'parolacce', 'spam', 'dati personali', 'altro'];
+/* Velocità: nella stessa esecuzione le proprietà della chat si leggono una volta sola (una chiamata a Google invece di 6-8). */
+let CHAT_P_ = null;
+const chatP_ = () => CHAT_P_ || (CHAT_P_ = props_().getProperties());
+const chatPGet_ = k => { const v = chatP_()[k]; return v === undefined ? null : v; };
+function chatPSet_(k, v) { props_().setProperty(k, v); if (CHAT_P_) CHAT_P_[k] = v; }
+function chatPDel_(k) { props_().deleteProperty(k); if (CHAT_P_) delete CHAT_P_[k]; }
+/** Accesso leggero per le domande frequenti della chat: firma verificata sempre, dati dell'utente tenuti 60 secondi in memoria
+ *  (così non si rilegge tutto l'elenco degli utenti ogni pochi secondi). Un blocco o un cambio di ruolo vale entro un minuto. */
+function authLite_(token, minLevel) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return authUser_(token, minLevel);
+  let payload; try { payload = unb64_(parts[0]); } catch (e) { return authUser_(token, minLevel); }
+  if (b64_(Utilities.computeHmacSha256Signature(payload, secret_())) !== parts[1]) return authUser_(token, minLevel);
+  const [email, exp, saltPart] = payload.split('|');
+  if (!(Number(exp) > Date.now())) return authUser_(token, minLevel);
+  const c = CacheService.getScriptCache(), k = 'ua_' + normEmail_(email);
+  let row = null; try { row = JSON.parse(c.get(k) || 'null'); } catch (e) {}
+  if (!row) {
+    const a = authUser_(token, minLevel);
+    if (a.user) { try { c.put(k, JSON.stringify(a.user.row), 60); } catch (e) {} }
+    return a;
+  }
+  if (String(row[U.SALT]).slice(0, 8) !== saltPart || stato_(row) !== 'attivo' || ROLE_LEVEL[ruolo_(row)] < (minLevel || 1)) { c.remove(k); return authUser_(token, minLevel); }
+  const u = { row, rowNum: 0 };
+  if (countRequest_(u, null)) return { error: err_('blocked', blockedMsg_(email)) };
+  return { user: u };
+}
 function chatSheet_() {
   const sh = sheet_(SH_CHAT, CHAT_HEADER);
   // foglio creato dalla v38: aggiunge l'intestazione FOTO
@@ -1940,8 +1971,8 @@ function chatFolder_() {
 }
 function chatFotoTrash_(id) { if (!id) return; try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) {} }
 /** Parole vietate aggiunte dagli amministratori (già pulite come le parole dei messaggi). */
-function chatCustomWords_() { try { return JSON.parse(props_().getProperty('CHAT_WORDS') || '[]'); } catch (e) { return []; } }
-function chatPin_() { try { const p = JSON.parse(props_().getProperty('CHAT_PIN') || 'null'); return p && p.until > Date.now() ? p : null; } catch (e) { return null; } }
+function chatCustomWords_() { try { return JSON.parse(chatPGet_('CHAT_WORDS') || '[]'); } catch (e) { return []; } }
+function chatPin_() { try { const p = JSON.parse(chatPGet_('CHAT_PIN') || 'null'); return p && p.until > Date.now() ? p : null; } catch (e) { return null; } }
 
 /* Parole vietate (dopo la pulizia: minuscole, senza accenti, 4→a 3→e 1→i 0→o 5→s 7→t, lettere ripetute ridotte a 2,
    lettere separate da punti o spazi riunite). EXACT = parola intera, PRE = inizio parola, IN = dentro la parola,
@@ -1998,7 +2029,7 @@ function chatMask_(text) {
   t = t.replace(/\b(codice|cod\.?)\s+(portone|cancello|citofono|porta|ingresso|accesso)\b(\s*(?:è|e|:|=|-)?\s*)(\S+)/gi, (m, c, k, s) => { hid.push('codice'); return c + ' ' + k + s + '[nascosto]'; });
   return { text: t, hidden: [...new Set(hid)] };
 }
-const chatRev_ = () => Number(props_().getProperty('CHAT_REV') || 0);
+const chatRev_ = () => Number(props_().getProperty('CHAT_REV') || 0);   // sempre fresco: serve al confronto delle novità
 function chatBump_(newMsg) {
   const p = props_(), r = chatRev_() + 1;
   p.setProperty('CHAT_REV', String(r));
@@ -2033,8 +2064,8 @@ function chatFind_(id) {
    Un amministratore vede un privato solo se viene segnalato. Nessuno vede l'email dell'altro: ogni persona ha un
    codice anonimo (uh) calcolato con un segreto del server. Si può scrivere solo a chi ha scritto nella chat. */
 function chatUh_(email) {
-  const p = props_(); let salt = p.getProperty('CHAT_SALT');
-  if (!salt) { salt = Utilities.getUuid(); p.setProperty('CHAT_SALT', salt); }
+  let salt = chatPGet_('CHAT_SALT');
+  if (!salt) { salt = Utilities.getUuid(); chatPSet_('CHAT_SALT', salt); }
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + normEmail_(email)).slice(0, 8).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
 }
 const chatIsDm_ = r => !!String(r[CH.TO] || '');
@@ -2104,10 +2135,10 @@ function chatPrefsSet_(b) {
   return { status: 'success', unchanged: true, prefs: out };
 }
 /* ---- risposte rapide: le decide un amministratore */
-const chatQuick_ = () => { const l = chatJson_(props_().getProperty('CHAT_QUICK'), null); return Array.isArray(l) && l.length ? l : CHAT_QUICK_DEF; };
+const chatQuick_ = () => { const l = chatJson_(chatPGet_('CHAT_QUICK'), null); return Array.isArray(l) && l.length ? l : CHAT_QUICK_DEF; };
 function chatQuickSet_(b) {
   const l = (Array.isArray(b.quick) ? b.quick : []).map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(x => x && !chatBad_(x).length).slice(0, 12);
-  props_().setProperty('CHAT_QUICK', JSON.stringify(l));
+  chatPSet_('CHAT_QUICK', JSON.stringify(l));
   chatBump_(false);
   return { status: 'success', unchanged: true, quick: chatQuick_() };
 }
@@ -2184,7 +2215,7 @@ function chatBlock_(b) {
 function chatPoll_(b) {
   const rev = chatRevFast_();
   if (b.rev != null && b.rev !== '' && Number(b.rev) === rev) return { status: 'success', unchanged: true, rev };
-  const a = authUser_(b.token, 1);
+  const a = authLite_(b.token, 1);
   if (a.error) return a.error;
   return chatView_(a);
 }
@@ -2338,7 +2369,7 @@ function chatPhoto_(a, b) {
 function chatWordsSet_(b) {
   const list = (Array.isArray(b.words) ? b.words : String(b.words || '').split(/[\n,;]+/)).map(w => chatWords_(w).join('')).filter(w => w.length >= 2 && w.length <= 30);
   const uniq = [...new Set(list)].slice(0, CHAT_WORDS_MAX);
-  props_().setProperty('CHAT_WORDS', JSON.stringify(uniq));
+  chatPSet_('CHAT_WORDS', JSON.stringify(uniq));
   log_('Chat: parole vietate aggiornate', 'CHAT', String(uniq.length), String(b._me[U.NOME] || ''), '');
   chatBump_(false);
   return { status: 'success', unchanged: true, words: uniq };
@@ -2390,10 +2421,10 @@ function chatDelete_(b) {
   chatBump_(false);
   return { status: 'success', unchanged: true };
 }
-function chatUnpinIf_(id) { const p = chatPin_(); if (p && String(p.id) === String(id)) props_().deleteProperty('CHAT_PIN'); }
+function chatUnpinIf_(id) { const p = chatPin_(); if (p && String(p.id) === String(id)) chatPDel_('CHAT_PIN'); }
 function chatMod_(b) {
   const meRow = b._me, by = String(meRow[U.NOME] || ''), op = String(b.op || '');
-  if (op === 'unpin') { props_().deleteProperty('CHAT_PIN'); log_('Chat: avviso tolto', 'CHAT', '', by, ''); chatBump_(false); return { status: 'success', unchanged: true }; }
+  if (op === 'unpin') { chatPDel_('CHAT_PIN'); log_('Chat: avviso tolto', 'CHAT', '', by, ''); chatBump_(false); return { status: 'success', unchanged: true }; }
   const f = chatFind_(b.id);
   if (!f) return err_('input', 'Messaggio non trovato');
   if (chatIsDm_(f.row) && !chatJson_(f.row[CH.SEG], []).length) return err_('forbidden', 'I messaggi privati si gestiscono solo se segnalati.');
@@ -2405,7 +2436,7 @@ function chatMod_(b) {
     const pin = { id: String(f.row[CH.ID]), txt: String(f.row[CH.TXT]), nome: chatName_(f.row[CH.NOME]), email: author, foto: String(f.row[CH.FOTO] || ''), until: Date.now() + Math.round(h * 36e5), by };
     if (pin.foto) { try { pin.foto = DriveApp.getFileById(pin.foto).makeCopy('chat_avviso_' + pin.id + '.jpg', chatFolder_()).getId(); } catch (e) { pin.foto = ''; } }
     const old = chatPin_(); if (old && old.foto) chatFotoTrash_(old.foto);
-    props_().setProperty('CHAT_PIN', JSON.stringify(pin));
+    chatPSet_('CHAT_PIN', JSON.stringify(pin));
     log_('Chat: avviso fissato', 'CHAT', String(f.row[CH.ID]), by, h + ' ore');
   } else if (op === 'delete') {
     chatFotoTrash_(f.row[CH.FOTO]); f.sh.getRange(f.rowNum, CH.FOTO + 1).setValue('');
@@ -2638,8 +2669,29 @@ function attivaBackupSettimanale() {
   Logger.log('Backup settimanale attivo. Primo backup: ' + info.name + ' – ' + info.folderUrl);
 }
 function backupInfo_() {
-  let last = null; try { last = JSON.parse(props_().getProperty('LAST_BACKUP') || 'null'); } catch (e) {}
-  return { status: 'success', weekly: props_().getProperty('BACKUP_WEEKLY') || '', last: last, error: props_().getProperty('LAST_BACKUP_ERROR') || '' };
+  let last = null, check = null; try { last = JSON.parse(props_().getProperty('LAST_BACKUP') || 'null'); check = JSON.parse(props_().getProperty('LAST_BACKUP_CHECK') || 'null'); } catch (e) {}
+  return { status: 'success', weekly: props_().getProperty('BACKUP_WEEKLY') || '', last: last, check, error: props_().getProperty('LAST_BACKUP_ERROR') || '' };
+}
+/** Prova del backup: apre l'ultima copia in Drive (solo lettura, i dati veri non si toccano) e controlla che ci siano
+ *  tutti i fogli con le righe. Non è un ripristino: dice se la copia è leggibile e completa, quindi usabile il giorno che serve. */
+function backupCheck_(b) {
+  const who = String(b._me[U.NOME] || ''), ss = SpreadsheetApp.getActiveSpreadsheet(), folder = backupFolder_();
+  const files = [], it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (/^Backup Fiber Tools /.test(f.getName()) && !f.isTrashed()) files.push(f); }
+  files.sort((x, y) => y.getDateCreated() - x.getDateCreated());
+  if (!files.length) return err_('input', 'Non c’è ancora nessuna copia: fai prima «Backup adesso».');
+  const f = files[0], t0 = Date.now();
+  let copy; try { copy = SpreadsheetApp.openById(f.getId()); } catch (e) { return err_('input', 'La copia non si apre: ' + e); }
+  const skip = [SH_CHAT];   // la chat non va nelle copie apposta
+  const live = ss.getSheets().map(sh => ({ nome: sh.getName(), righe: Math.max(0, sh.getLastRow() - 1) })).filter(x => !skip.includes(x.nome));
+  const inCopy = {}; copy.getSheets().forEach(sh => { inCopy[sh.getName()] = Math.max(0, sh.getLastRow() - 1); });
+  const fogli = live.map(x => ({ nome: x.nome, ora: x.righe, copia: inCopy[x.nome] == null ? null : inCopy[x.nome] }));
+  const mancanti = fogli.filter(x => x.copia === null).map(x => x.nome);
+  const vuoti = fogli.filter(x => x.copia === 0 && x.ora > 20).map(x => x.nome);
+  const res = { at: nowIt_(), who, file: f.getName(), url: f.getUrl(), creata: Utilities.formatDate(f.getDateCreated(), 'Europe/Rome', 'dd/MM/yyyy HH:mm'), ok: !mancanti.length && !vuoti.length, mancanti, vuoti, fogli, ms: Date.now() - t0 };
+  props_().setProperty('LAST_BACKUP_CHECK', JSON.stringify({ at: res.at, who, file: res.file, ok: res.ok, mancanti, vuoti }));
+  log_('Prova del backup', 'BACKUP', res.file, who, res.ok ? 'copia completa' : 'problemi: ' + mancanti.concat(vuoti).join(', '));
+  return Object.assign({ status: 'success', unchanged: true }, res);
 }
 
 /* ------------------------------------------------------------------ POP riservati
@@ -2773,6 +2825,7 @@ function autorizzaNotifiche() {
 function segnaFoglioModificato() { bumpRev_('rib'); bumpRev_('pos'); props_().setProperty('POS_EPOCH', String(Date.now())); Logger.log('Fatto: i telefoni riscaricheranno ribattiture e posizioni.'); }
 
 function doPost(e) {
+  CHAT_P_ = null;   // ogni richiesta rilegge le proprietà (anche se l'ambiente restasse in memoria)
   KV_ROWS = null;
   let b;
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
@@ -2824,7 +2877,7 @@ function doPost(e) {
     if (action === 'guideDelete') return json_(guideDelete_(b));
     // archivio: salvare richiede un account approvato, eliminare un amministratore
     const WRITE = { save: [saveRib_, 1], savePos: [savePos_, 1], savePosBatch: [savePosBatch_, 1], delete: [deleteRib_, 2], deletePos: [deletePos_, 2], proposeFix: [proposeFix_, 1], decideFix: [decideFix_, 2], verifyPos: [verifyPos_, 1], unverifyPos: [unverifyPos_, 2],
-      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], chatBlock: [chatBlock_, 1], chatSolve: [chatSolve_, 1], chatPrefs: [chatPrefsSet_, 1], chatQuick: [chatQuickSet_, 2], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
+      addComment: [addComment_, 1], deleteComment: [deleteComment_, 1], chatSend: [chatSend_, 1], chatReact: [chatReact_, 1], chatReport: [chatReport_, 1], chatDelete: [chatDelete_, 1], chatMod: [chatMod_, 2], chatWords: [chatWordsSet_, 2], chatBlock: [chatBlock_, 1], chatSolve: [chatSolve_, 1], chatPrefs: [chatPrefsSet_, 1], chatQuick: [chatQuickSet_, 2], backupCheck: [backupCheck_, 2], pushSubscribe: [pushSubscribe_, 1], pushUnsubscribe: [pushUnsubscribe_, 1], pushTest: [pushTest_, 1] };
     const w = WRITE[action];
     if (!w) return json_({ status: 'error', message: 'Azione sconosciuta: ' + action });
     const a = authUser_(b.token, action === 'savePosBatch' && b.onlyNew === true ? 2 : w[1]);   // importazione elenco: solo amministratori

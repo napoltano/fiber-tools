@@ -202,4 +202,18 @@ r=m.call({action:'chatQuick',token:tO,quick:['Arrivo tra 10 minuti','sei uno str
 m.call({action:'chatReact',token:t5,id:a1});
 r=m.call({action:'chatStats',token:tO}); check('riepilogo per l’amministratore', r.status==='success'&&Object.values(r.days)[0].messaggi>0&&r.top.some(x=>x.nome==='Paolo Neri')&&r.now.people>0, r);
 r=m.call({action:'chatStats',token:t3}); check('…non per i tecnici', r.status==='error');
+
+// ---- v42: accesso leggero e filtro errori
+m.call({action:'chatPoll',token:t3}); const kU=Object.keys(m.cache).find(k=>k==='ua_t3@x.it'); check('dopo la prima domanda i dati dell’utente restano in memoria', !!kU);
+const usersRead=()=>0;
+T.kvSet_('x','y');
+const urow=m.sheets[Object.keys(m.sheets).find(n=>m.sheets[n].data[0]&&m.sheets[n].data[0][0]==='EMAIL')].data.find(r=>r[0]==='t3@x.it'); urow[2]='bloccato';
+delete m.cache['ua_t3@x.it']; r=m.call({action:'chatPoll',token:t3}); check('un utente bloccato non entra (memoria scaduta)', r.status==='error', r);
+urow[2]='attivo';
+r=m.call({action:'clientErr',msg:"Invalid call to runtime.sendMessage(). Tab not found.",where:'homeScreen',ver:'v'}); check('errore di un’estensione: ignorato', r.skipped===true, r);
+r=m.call({action:'clientErr',msg:"ReferenceError: Can't find variable: _AutofillCallbackHandler",where:'homeScreen',ver:'v'}); check('errore dell’autocompilazione: ignorato', r.skipped===true, r);
+r=m.call({action:'clientErr',msg:"TypeError: x is undefined",where:'chatScreen',ver:'v'}); check('errore vero dell’app: registrato', r.status==='success'&&!r.skipped, r);
+
+r=m.call({action:'backupCheck',token:t3}); check('prova del backup: solo amministratori', r.status==='error');
+r=m.call({action:'backupCheck',token:tO}); check('senza copie lo dice chiaro', r.status==='error'&&/Backup adesso/.test(r.message), r);
 console.log('FALLITI:', fails||'nessuno');
